@@ -1,0 +1,97 @@
+@if (sponsoredItems().length > 0) {
+  <section class="sponsored-showcase" aria-labelledby="sponsored-heading">
+    <div class="container">
+      <div
+        class="glass-shell"
+        [class.is-paused]="isPaused()"
+        (mouseenter)="onMouseEnter()"
+        (mouseleave)="onMouseLeave()"
+      >
+        <div class="showcase-head">
+          <div class="head-copy">
+            <div class="badge-row">
+              <span class="sponsored-pill">Sponsored</span>
+              <span class="verified-note">Paid &amp; Verified Electronics Showcase</span>
+            </div>
+            <h2 id="sponsored-heading">Featured Sponsored Products</h2>
+          </div>
+
+          @if (sponsoredItems().length > 1) {
+            <div class="carousel-controls" aria-label="Sponsored carousel navigation">
+              <button
+                type="button"
+                class="nav-circle-btn"
+                aria-label="Previous sponsored product"
+                (click)="prev()"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                class="nav-circle-btn"
+                aria-label="Next sponsored product"
+                (click)="next()"
+              >
+                →
+              </button>
+            </div>
+          }
+        </div>
+
+        <div
+          class="carousel-stage"
+          (touchstart)="onTouchStart($event)"
+          (touchmove)="onTouchMove($event)"
+          (touchend)="onTouchEnd()"
+          (touchcancel)="onTouchEnd()"
+        >
+          <div class="carousel-3d-track">
+            @for (slot of renderedSlots(); track slot.key) {
+              <div
+                class="carousel-3d-slide"
+                [class.is-center]="slot.isCenter"
+                [class.is-hidden]="!slot.isVisible"
+                [style.transform]="slot.transform"
+                [style.opacity]="slot.opacity"
+                [style.z-index]="slot.zIndex"
+                [style.filter]="'brightness(' + slot.brightness + ')'"
+                [attr.aria-hidden]="!slot.isVisible ? 'true' : null"
+              >
+                <app-product-card
+                  [product]="slot.item.product"
+                  [sponsored]="true"
+                  [quickViewMode]="true"
+                  (cardSelect)="openQuickView($event)"
+                  (addToCart)="onCardAddToCart($event)"
+                />
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (sponsoredItems().length > 1) {
+          <div class="carousel-dots" role="tablist" aria-label="Sponsored slides">
+            @for (item of sponsoredItems(); track item.promotion.id; let idx = $index) {
+              <button
+                type="button"
+                class="dot-btn"
+                [class.active]="activeIndex() === idx"
+                [attr.aria-label]="'Show sponsored slide ' + (idx + 1)"
+                [attr.aria-selected]="activeIndex() === idx"
+                (click)="goTo(idx)"
+              ></button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <app-product-quick-view-modal
+      [product]="quickViewProduct()"
+      [sponsored]="true"
+      (closed)="closeQuickView()"
+      (addToCart)="onModalAddToCart($event)"
+      (buyNow)="onModalBuyNow($event)"
+    />
+  </section>
+}

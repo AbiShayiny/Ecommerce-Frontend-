@@ -55,11 +55,9 @@
 .branches-box ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .branches-box li { display: flex; flex-direction: column; font-size: 0.8125rem; }
 
-.specs-reviews-grid, .related-grid { display: grid; gap: 1.25rem; }
-@media (min-width: 640px) { .related-grid { grid-template-columns: repeat(2, 1fr); } }
+.specs-reviews-grid { display: grid; gap: 1.25rem; }
 @media (min-width: 1024px) {
   .specs-reviews-grid { grid-template-columns: 1fr 1fr; }
-  .related-grid { grid-template-columns: repeat(4, 1fr); }
 }
 .panel { padding: 1.5rem; border-color: #eaeaea; }
 .panel h2, .related-section h2 { font-size: 1.25rem; margin-bottom: 1rem; }

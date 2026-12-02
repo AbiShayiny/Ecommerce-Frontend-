@@ -23,7 +23,8 @@ export class StatusBadgeComponent {
     if (
       val.includes('pending') ||
       val.includes('submitted') ||
-      val.includes('ready')
+      val.includes('ready') ||
+      val.includes('verification')
     ) {
       return 'warning';
     }
@@ -32,7 +33,9 @@ export class StatusBadgeComponent {
       val.includes('flagged') ||
       val.includes('cancelled') ||
       val.includes('suspended') ||
-      val.includes('hidden')
+      val.includes('hidden') ||
+      val.includes('expired') ||
+      val.includes('failed')
     ) {
       return 'danger';
     }

@@ -5,20 +5,26 @@
     </div>
   }
 
+  <!-- Featured Sponsored Products Carousel -->
+  <app-sponsored-carousel
+    (addToCart)="handleSponsoredAddToCart($event)"
+    (buyNow)="handleSponsoredBuyNow($event)"
+  />
+
   <!-- Hero Section -->
-  <section class="hero-section">
+  <section class="hero-section" aria-labelledby="hero-heading">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <span class="hero-eyebrow">Verified Electronics • Click &amp; Collect</span>
-        <h1>Upgrade Your Tech with Confidence on BIDLIFY</h1>
+        <span class="card-badge hero-eyebrow">Verified Electronics • Click &amp; Collect</span>
+        <h1 id="hero-heading">Upgrade Your Tech with Confidence on BIDLIFY</h1>
         <p>
           Shop curated laptops, 5G smartphones, studio audio, monitors, and accessories from
           approved electronics suppliers—order online and collect at your nearest BIDLIFY branch.
         </p>
 
         <div class="hero-actions">
-          <a routerLink="/products" class="btn-buyer-primary">Shop Now</a>
-          <a routerLink="/categories" class="btn-buyer-outline">Explore Products</a>
+          <a routerLink="/products" class="btn btn-buyer-primary">Shop Now</a>
+          <a routerLink="/categories" class="btn btn-buyer-outline">Explore Products</a>
         </div>
 
         <div class="hero-stats">
@@ -44,20 +50,20 @@
           <p>Intel Core Ultra 7 • 16GB RAM • 1TB NVMe SSD</p>
           <div class="card-meta">
             <span class="card-price">LKR 389,000</span>
-            <a routerLink="/products" class="card-link">View Catalog →</a>
+            <a routerLink="/products" class="view-all-link">View Catalog →</a>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Electronics Categories -->
-  <section class="section-block">
+  <!-- Featured Categories -->
+  <section class="section-block section-viewport" aria-labelledby="categories-heading">
     <div class="container">
       <div class="section-header">
         <div>
           <span class="section-kicker">Browse by Category</span>
-          <h2>Electronics Categories</h2>
+          <h2 id="categories-heading">Electronics Categories</h2>
         </div>
         <a routerLink="/categories" class="view-all-link">View All Categories →</a>
       </div>
@@ -65,28 +71,28 @@
       <div class="categories-grid">
         @for (category of catalog.activeCategories(); track category.id) {
           <a [routerLink]="['/categories', category.slug]" class="category-card">
-            <span class="category-badge">{{ category.productCount }} items</span>
+            <span class="card-badge">{{ category.productCount }} items</span>
             <h3>{{ category.name }}</h3>
             <p>{{ category.description }}</p>
-            <span class="category-cta">Explore →</span>
+            <span class="view-all-link">Explore →</span>
           </a>
         }
       </div>
     </div>
   </section>
 
-  <!-- Featured Electronics Products -->
-  <section class="section-block featured-section">
+  <!-- Featured Products -->
+  <section class="section-block section-white section-viewport" aria-labelledby="featured-heading">
     <div class="container">
       <div class="section-header">
         <div>
           <span class="section-kicker">Top Picks</span>
-          <h2>Featured Electronics</h2>
+          <h2 id="featured-heading">Featured Electronics</h2>
         </div>
         <a routerLink="/products" class="view-all-link">Explore All Products →</a>
       </div>
 
-      <div class="products-grid">
+      <div class="product-grid">
         @for (product of catalog.featuredProducts(); track product.id) {
           <app-product-card [product]="product" (addToCart)="handleAddToCart($event)" />
         }
@@ -95,30 +101,85 @@
   </section>
 
   <!-- AI Product Recommendations -->
-  <section class="section-block">
+  <section class="section-block" aria-label="AI product recommendations">
     <div class="container">
-      <app-ai-recommendations />
+      <app-ai-recommendations (addToCart)="handleAddToCart($event)" />
+    </div>
+  </section>
+
+  <!-- Why Choose BIDLIFY -->
+  <section class="section-block section-white section-viewport" aria-labelledby="why-bidlify-heading">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">The BIDLIFY Advantage</span>
+          <h2 id="why-bidlify-heading">Why Choose BIDLIFY</h2>
+          <p>
+            Built exclusively for authentic electronics shopping with reliable in-store pickup across
+            Sri Lanka.
+          </p>
+        </div>
+        <a routerLink="/products" class="view-all-link">Browse Catalog →</a>
+      </div>
+
+      <div class="why-grid">
+        <article class="category-card why-card">
+          <span class="card-badge">01 • Verified</span>
+          <h3>Approved Electronics Suppliers</h3>
+          <p>
+            Every laptop, smartphone, monitor, and audio device is sourced from vetted local
+            electronics partners for peace of mind.
+          </p>
+        </article>
+
+        <article class="category-card why-card">
+          <span class="card-badge">02 • Click &amp; Collect</span>
+          <h3>Inspect Before You Take Home</h3>
+          <p>
+            Skip shipping delays—order online and verify your device in person at our Colombo,
+            Kandy, or Galle pickup counters.
+          </p>
+        </article>
+
+        <article class="category-card why-card">
+          <span class="card-badge">03 • Transparent</span>
+          <h3>Guest Browsing &amp; Clear LKR Pricing</h3>
+          <p>
+            Explore specs, stock levels, and full LKR pricing freely, then sign in securely with
+            Google only when you are ready to reserve.
+          </p>
+        </article>
+
+        <article class="category-card why-card">
+          <span class="card-badge">04 • Smart Discovery</span>
+          <h3>AI-Assisted Product Guidance</h3>
+          <p>
+            Find the right tech faster with curated AI recommendations and instant assistance to
+            compare devices by performance and budget.
+          </p>
+        </article>
+      </div>
     </div>
   </section>
 
   <!-- Click & Collect Information -->
-  <section class="section-block">
+  <section class="section-block section-viewport" aria-labelledby="click-collect-heading">
     <div class="container">
       <div class="click-collect-banner">
         <div class="cc-intro">
           <span class="section-kicker">Click &amp; Collect Only</span>
-          <h2>Convenient In-Store Pickup Across Sri Lanka</h2>
+          <h2 id="click-collect-heading">Convenient In-Store Pickup Across Sri Lanka</h2>
           <p>
             Every BIDLIFY electronics order is fulfilled via Click &amp; Collect at our verified
             pickup branches. Inspect your device at the counter with zero delivery wait.
           </p>
-          <a routerLink="/products" class="btn-buyer-primary">Start Shopping</a>
+          <a routerLink="/products" class="btn btn-buyer-primary">Start Shopping</a>
         </div>
 
         <div class="branches-grid">
           @for (branch of cart.branches(); track branch.id) {
             <div class="branch-card">
-              <span class="branch-city">{{ branch.city }}</span>
+              <span class="card-badge">{{ branch.city }}</span>
               <h3>{{ branch.name }}</h3>
               <p>{{ branch.address }}</p>
               <span class="branch-hours">{{ branch.hours }}</span>

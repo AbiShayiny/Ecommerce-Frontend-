@@ -196,6 +196,37 @@ textarea {
   box-shadow: var(--shadow-xs);
 }
 
+/* Shared Product Card Grids */
+.product-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .product-grid--catalog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .product-grid--catalog {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Shared Form Controls */
 .form-field {
   display: flex;
@@ -234,6 +265,10 @@ textarea {
 }
 
 /* Responsive Utilities */
+.buyer-shell:has(app-home) footer.footer {
+  margin-top: 0;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

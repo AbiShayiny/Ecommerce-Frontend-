@@ -167,7 +167,7 @@
       @if (relatedProducts().length > 0) {
         <section class="related-section">
           <h2>Related Electronics</h2>
-          <div class="related-grid">
+          <div class="product-grid">
             @for (item of relatedProducts(); track item.id) {
               <app-product-card [product]="item" (addToCart)="handleAddToCart(item, 1)" />
             }

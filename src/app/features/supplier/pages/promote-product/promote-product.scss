@@ -1,0 +1,284 @@
+.sup-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: #242424;
+}
+
+.page-head h1 {
+  color: #242424;
+  font-size: 1.625rem;
+  margin: 0 0 0.25rem;
+}
+
+.page-head p {
+  color: #475569;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.feedback-banner {
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-weight: 600;
+  font-size: 0.875rem;
+
+  &.is-error {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+  }
+}
+
+.promote-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .promote-grid {
+    grid-template-columns: 1.35fr 1fr;
+  }
+}
+
+.panel {
+  padding: 1.25rem;
+  border-color: #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    color: #242424;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bidlify-navy);
+}
+
+.plans-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .plans-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.plan-card {
+  text-align: left;
+  padding: 0.875rem;
+  border-radius: 10px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  cursor: pointer;
+  transition: all 150ms ease;
+
+  &:hover {
+    border-color: #f47721;
+  }
+
+  &.selected {
+    border-color: #f47721;
+    background: #fff7ed;
+    box-shadow: 0 0 0 2px rgba(244, 119, 33, 0.16);
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: #64748b;
+    line-height: 1.4;
+  }
+}
+
+.plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+
+  strong {
+    font-size: 0.875rem;
+    color: #242424;
+  }
+}
+
+.plan-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: #f47721;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.plan-price {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #f47721;
+}
+
+.plan-duration {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.summary-strip {
+  padding: 0.875rem 1rem;
+  border-radius: 10px;
+  background: #f8f7f4;
+  border: 1px solid #eaeaea;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.875rem;
+    color: #475569;
+  }
+}
+
+.btn-sup-primary {
+  padding: 0.625rem 1.125rem;
+  border: 0;
+  border-radius: 8px;
+  background: #f47721;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  &:hover {
+    background: #d96414;
+  }
+}
+
+.payment-summary {
+  padding: 0.875rem;
+  border-radius: 8px;
+  background: #f8f7f4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.875rem;
+  }
+
+  span {
+    color: #64748b;
+  }
+}
+
+.qr-info-box {
+  padding: 0.875rem;
+  border-radius: 8px;
+  border: 1px dashed #f47721;
+  background: #fff7ed;
+  font-size: 0.8125rem;
+
+  p {
+    margin: 0.25rem 0 0;
+    color: #475569;
+  }
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #f47721;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.file-note {
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.count-pill {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.875rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #eaeaea;
+}
+
+th {
+  background: #f8f7f4;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.pay-btn {
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: #f47721;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.rej-note {
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+

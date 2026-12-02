@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogService } from '../../core/services/catalog.service';
 import { PortalService } from '../../core/services/portal.service';
+import { SponsoredPromotionService } from '../../core/services/sponsored-promotion.service';
 import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/portal-layout/portal-layout';
 
 @Component({
@@ -24,6 +25,7 @@ export class AdminShellComponent {
   protected readonly auth = inject(AuthService);
   private readonly portal = inject(PortalService);
   private readonly catalog = inject(CatalogService);
+  private readonly sponsoredService = inject(SponsoredPromotionService);
   private readonly router = inject(Router);
 
   protected readonly navItems = computed<PortalNavItem[]>(() => {
@@ -31,12 +33,14 @@ export class AdminShellComponent {
     const pendingProducts = this.catalog
       .products()
       .filter((p) => p.approvalStatus === 'Pending').length;
+    const pendingPromotions = this.sponsoredService.pendingReviewCount();
 
     return [
       { label: 'Dashboard', route: '/admin/dashboard' },
       { label: 'Supplier Approvals', route: '/admin/suppliers', badge: pendingSuppliers },
       { label: 'User Management', route: '/admin/users' },
       { label: 'Product Approvals', route: '/admin/products', badge: pendingProducts },
+      { label: 'Sponsored Products', route: '/admin/sponsored-products', badge: pendingPromotions },
       { label: 'Categories', route: '/admin/categories' },
       { label: 'Orders', route: '/admin/orders' },
       { label: 'Reviews Moderation', route: '/admin/reviews' },

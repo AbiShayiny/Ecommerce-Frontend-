@@ -112,7 +112,7 @@
       </div>
 
       @if (filteredProducts().length > 0) {
-        <div class="products-grid">
+        <div class="product-grid product-grid--catalog">
           @for (product of filteredProducts(); track product.id) {
             <app-product-card [product]="product" (addToCart)="handleAddToCart($event)" />
           }
@@ -129,7 +129,10 @@
   </section>
 
   <section class="container" style="padding-block: 2rem 3rem;">
-    <app-ai-recommendations [categorySlug]="selectedCategory()" />
+    <app-ai-recommendations
+      [categorySlug]="selectedCategory()"
+      (addToCart)="handleAddToCart($event)"
+    />
   </section>
 </div>
 
