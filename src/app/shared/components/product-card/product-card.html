@@ -2,6 +2,8 @@
   class="product-card card"
   [class.is-sponsored]="sponsored()"
   [class.is-landscape]="landscape()"
+  [class.is-clickable]="quickViewMode()"
+  (click)="onCardContainerClick($event)"
 >
   <a
     [routerLink]="quickViewMode() ? null : ['/products', product().id]"
@@ -63,14 +65,25 @@
         </span>
       </div>
 
-      <button
-        type="button"
-        class="btn btn-primary btn-sm add-to-cart-btn"
-        [disabled]="product().stock === 0"
-        (click)="onAddToCart($event)"
-      >
-        {{ product().stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
-      </button>
+      <div class="card-actions">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm add-to-cart-btn"
+          [disabled]="product().stock === 0"
+          (click)="onAddToCart($event)"
+        >
+          {{ product().stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-sm buy-now-btn"
+          [disabled]="product().stock === 0"
+          (click)="onBuyNow($event)"
+        >
+          Buy Now
+        </button>
+      </div>
     </div>
   </div>
 </article>

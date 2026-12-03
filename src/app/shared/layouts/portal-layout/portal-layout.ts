@@ -1,5 +1,6 @@
 import { Component, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { BackButtonComponent } from '../../components/back-button/back-button';
 
 export interface PortalNavItem {
   label: string;
@@ -10,7 +11,7 @@ export interface PortalNavItem {
 @Component({
   selector: 'app-portal-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BackButtonComponent],
   templateUrl: './portal-layout.html',
   styleUrl: './portal-layout.scss',
 })

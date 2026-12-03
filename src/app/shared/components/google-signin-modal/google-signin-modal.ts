@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 
@@ -14,6 +14,13 @@ export class GoogleSignInModalComponent {
   protected readonly customEmail = signal('kasun.perera@gmail.com');
   protected readonly customName = signal('Kasun Perera');
 
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.auth.googleModalOpen()) {
+      this.close();
+    }
+  }
+
   protected signInWithDefault(): void {
     this.auth.signInBuyerWithGoogle(this.customEmail(), this.customName());
   }
@@ -22,4 +29,3 @@ export class GoogleSignInModalComponent {
     this.auth.closeGoogleSignIn();
   }
 }
-

@@ -5,9 +5,17 @@
 
   <section class="page-banner">
     <div class="container">
+      <div style="margin-bottom: 0.75rem;">
+        <app-back-button variant="on-dark" />
+      </div>
       <span class="kicker">Click &amp; Collect Electronics</span>
-      <h1>Shop All Electronics</h1>
-      <p>Browse verified laptops, smartphones, audio gear, monitors, and tech accessories.</p>
+      <h1>{{ activeCategoryDetails()?.name || 'Shop All Electronics' }}</h1>
+      <p>
+        {{
+          activeCategoryDetails()?.description ||
+            'Browse verified laptops, smartphones, audio gear, monitors, and tech accessories.'
+        }}
+      </p>
     </div>
   </section>
 

@@ -8,7 +8,8 @@
 }
 
 .cart-layout { display: grid; gap: 1.5rem; align-items: start; }
-@media (min-width: 1024px) { .cart-layout { grid-template-columns: 1fr 340px; } }
+.cart-layout > *, .cart-item > * { min-width: 0; }
+@media (min-width: 1024px) { .cart-layout { grid-template-columns: minmax(0, 1fr) 340px; } }
 
 .cart-items-col { display: flex; flex-direction: column; gap: 1rem; }
 .cart-item {

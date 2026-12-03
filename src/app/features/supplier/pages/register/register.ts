@@ -3,11 +3,12 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PortalService } from '../../../../core/services/portal.service';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 
 @Component({
   selector: 'app-supplier-register',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, BackButtonComponent],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })

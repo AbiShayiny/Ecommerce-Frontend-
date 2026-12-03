@@ -1,10 +1,12 @@
 .sponsored-showcase {
   padding-block: 1.5rem 2rem;
   background: linear-gradient(180deg, #242424 0%, #2f2f2f 52%, #f8f7f4 52%, #f8f7f4 100%);
+  overflow-x: clip;
 }
 
 .glass-shell {
   position: relative;
+  overflow: hidden;
   padding: clamp(1.25rem, 2.5vw, 2rem);
   border-radius: 20px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(248, 247, 244, 0.88));
@@ -57,37 +59,81 @@
   color: #242424;
 }
 
-.carousel-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .nav-circle-btn {
-  width: 38px;
-  height: 38px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-full);
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border: 1px solid #eaeaea;
+  background: #ffffff;
   color: #242424;
-  font-size: 1rem;
-  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(36, 36, 36, 0.14);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 
   &:hover {
     border-color: #f47721;
-    background: #fff0e5;
-    color: #f47721;
+    background: #f47721;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(244, 119, 33, 0.32);
+    transform: translateY(-50%) scale(1.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #f47721;
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 768px) {
+    width: 42px;
+    height: 42px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
+.nav-prev-btn {
+  left: 0.375rem;
+
+  @media (min-width: 768px) {
+    left: 0.75rem;
+  }
+}
+
+.nav-next-btn {
+  right: 0.375rem;
+
+  @media (min-width: 768px) {
+    right: 0.75rem;
   }
 }
 
 .carousel-stage {
-  --carousel-card-width: min(290px, 78vw);
-  --carousel-step: 265px;
+  --carousel-card-width: min(360px, 100%);
+  --carousel-step: min(310px, 84vw);
   position: relative;
   width: 100%;
-  min-height: 430px;
+  min-height: 270px;
   padding-block: 1rem 1.25rem;
   overflow: hidden;
   perspective: 1200px;
@@ -97,25 +143,32 @@
 
 @media (min-width: 640px) {
   .carousel-stage {
-    --carousel-card-width: 280px;
-    --carousel-step: 275px;
-    min-height: 445px;
+    --carousel-card-width: 460px;
+    --carousel-step: 400px;
+    min-height: 278px;
+  }
+
+  .carousel-3d-track {
+    height: 256px;
   }
 }
 
 @media (min-width: 1024px) {
   .carousel-stage {
-    --carousel-card-width: 300px;
-    --carousel-step: 315px;
-    min-height: 460px;
+    --carousel-card-width: 520px;
+    --carousel-step: 450px;
+    min-height: 292px;
+  }
+
+  .carousel-3d-track {
+    height: 268px;
   }
 }
 
 .carousel-3d-track {
   position: relative;
   width: 100%;
-  height: 420px;
-  transform-style: preserve-3d;
+  height: 248px;
 }
 
 .carousel-3d-slide {
@@ -127,6 +180,7 @@
   transform-origin: center center;
   will-change: transform, opacity, filter;
   backface-visibility: hidden;
+  pointer-events: auto;
 
   &.is-center ::ng-deep .product-card {
     border-color: rgba(244, 119, 33, 0.45);
@@ -166,5 +220,27 @@
 @media (prefers-reduced-motion: reduce) {
   .carousel-3d-slide {
     transition: transform 250ms ease, opacity 250ms ease;
+  }
+}
+
+.sponsored-empty-section {
+  padding: 1.25rem 0;
+  background: #f8f7f4;
+}
+
+.sponsored-empty-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  border: 1px dashed #cbd5e1;
+  background: #ffffff;
+
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #475569;
   }
 }

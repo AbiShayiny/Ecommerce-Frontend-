@@ -15,27 +15,6 @@
             </div>
             <h2 id="sponsored-heading">Featured Sponsored Products</h2>
           </div>
-
-          @if (sponsoredItems().length > 1) {
-            <div class="carousel-controls" aria-label="Sponsored carousel navigation">
-              <button
-                type="button"
-                class="nav-circle-btn"
-                aria-label="Previous sponsored product"
-                (click)="prev()"
-              >
-                ←
-              </button>
-              <button
-                type="button"
-                class="nav-circle-btn"
-                aria-label="Next sponsored product"
-                (click)="next()"
-              >
-                →
-              </button>
-            </div>
-          }
         </div>
 
         <div
@@ -45,6 +24,29 @@
           (touchend)="onTouchEnd()"
           (touchcancel)="onTouchEnd()"
         >
+          @if (sponsoredItems().length > 1) {
+            <button
+              type="button"
+              class="nav-circle-btn nav-prev-btn"
+              aria-label="Previous sponsored product"
+              (click)="prev()"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.5 5L7.5 10L12.5 15" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="nav-circle-btn nav-next-btn"
+              aria-label="Next sponsored product"
+              (click)="next()"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.5 5L12.5 10L7.5 15" />
+              </svg>
+            </button>
+          }
+
           <div class="carousel-3d-track">
             @for (slot of renderedSlots(); track slot.key) {
               <div
@@ -61,6 +63,7 @@
                   [product]="slot.item.product"
                   [sponsored]="true"
                   [quickViewMode]="true"
+                  [landscape]="true"
                   (cardSelect)="openQuickView($event)"
                   (addToCart)="onCardAddToCart($event)"
                 />
@@ -93,5 +96,14 @@
       (addToCart)="onModalAddToCart($event)"
       (buyNow)="onModalBuyNow($event)"
     />
+  </section>
+} @else {
+  <section class="sponsored-empty-section" aria-label="Sponsored products">
+    <div class="container">
+      <div class="sponsored-empty-box">
+        <span class="sponsored-pill">Sponsored</span>
+        <p>No active verified sponsored promotions are currently scheduled.</p>
+      </div>
+    </div>
   </section>
 }

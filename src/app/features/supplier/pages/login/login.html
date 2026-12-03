@@ -1,58 +1,152 @@
 <div class="login-page">
-  <div class="login-card card">
-    <div class="login-brand">
+  <div class="login-shell card">
+    <!-- Left Panel – Supplier Welcome -->
+    <aside class="welcome-panel">
+      <div class="welcome-glow" aria-hidden="true"></div>
+
       <a routerLink="/" class="brand-row">
         <span class="brand-mark">B</span>
         <span class="brand-name">BIDLIFY</span>
       </a>
-      <span class="portal-pill">Supplier Portal</span>
-      <h1>Supplier Sign In</h1>
-      <p>Manage your verified electronics catalog, stock, and Click &amp; Collect orders.</p>
-    </div>
 
-    @if (error()) {
-      <div class="error-banner" role="alert">{{ error() }}</div>
-    }
-
-    <form class="login-form" (ngSubmit)="login()">
-      <div class="form-field">
-        <label for="sup-email">Official Business Email *</label>
-        <input
-          id="sup-email"
-          type="email"
-          name="email"
-          [ngModel]="email()"
-          (ngModelChange)="email.set($event)"
-          required
-        />
+      <div class="welcome-copy">
+        <span class="portal-pill">Supplier Portal</span>
+        <h2>Welcome Back, Supplier!</h2>
+        <p>Manage your electronics business with confidence.</p>
       </div>
 
-      <div class="form-field">
-        <label for="sup-pass">Password *</label>
-        <input
-          id="sup-pass"
-          type="password"
-          name="password"
-          [ngModel]="password()"
-          (ngModelChange)="password()"
-          (ngModelChange)="password.set($event)"
-          required
-        />
+      <div class="devices-illustration" aria-hidden="true">
+        <svg viewBox="0 0 300 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Laptop -->
+          <rect x="52" y="20" width="148" height="90" rx="8" fill="#0e2038" stroke="#e87516" stroke-width="2" />
+          <rect x="60" y="28" width="132" height="74" rx="4" fill="#1b375c" />
+          <path d="M74 90L106 54L132 76L156 46L180 90H74Z" fill="#e87516" fill-opacity="0.32" />
+          <circle cx="160" cy="45" r="6" fill="#e87516" />
+          <path d="M36 114H216L208 123H44L36 114Z" fill="#fff8f0" fill-opacity="0.92" />
+
+          <!-- Smartphone -->
+          <rect x="210" y="42" width="46" height="82" rx="7" fill="#0e2038" stroke="#fff8f0" stroke-width="1.75" />
+          <rect x="215" y="49" width="36" height="66" rx="3" fill="#1b375c" />
+          <rect x="221" y="57" width="24" height="10" rx="2" fill="#e87516" />
+          <rect x="221" y="73" width="18" height="4" rx="2" fill="#fff8f0" fill-opacity="0.7" />
+          <rect x="221" y="81" width="14" height="4" rx="2" fill="#fff8f0" fill-opacity="0.45" />
+
+          <!-- Headphones -->
+          <path d="M22 86V76C22 59.4315 35.4315 46 52 46C57 46 61 47.2 65 49.2" stroke="#fff8f0" stroke-width="3" stroke-linecap="round" />
+          <rect x="14" y="80" width="13" height="26" rx="5" fill="#e87516" />
+        </svg>
       </div>
 
-      <button type="submit" class="btn-sup-primary">Sign In to Supplier Portal</button>
-    </form>
+      <ul class="benefits-list">
+        <li>
+          <span class="benefit-icon" aria-hidden="true">📦</span>
+          <span>Manage Your Products</span>
+        </li>
+        <li>
+          <span class="benefit-icon" aria-hidden="true">📈</span>
+          <span>Track Orders &amp; Sales</span>
+        </li>
+        <li>
+          <span class="benefit-icon" aria-hidden="true">🏬</span>
+          <span>Monitor Your Business</span>
+        </li>
+      </ul>
+    </aside>
 
-    <div class="demo-hint">
-      <strong>Demo Accounts:</strong>
-      <span>Approved: <code>supplier@bidlify.lk</code></span>
-      <span>Pending: <code>amaya@pulsecircuit.lk</code></span>
-    </div>
+    <!-- Right Panel – Login Form -->
+    <main class="form-panel">
+      <div class="back-row">
+        <app-back-button />
+      </div>
 
-    <div class="login-footer">
-      <span>New electronics supplier? <a routerLink="/supplier/register">Register here</a></span>
-      <a routerLink="/">← Back to Storefront</a>
-    </div>
+      <div class="form-head">
+        <h1>Supplier Login</h1>
+        <p>Sign in to access your supplier dashboard.</p>
+      </div>
+
+      @if (error()) {
+        <div class="error-banner" role="alert">{{ error() }}</div>
+      }
+
+      @if (forgotInfo()) {
+        <div class="info-banner" role="status">{{ forgotInfo() }}</div>
+      }
+
+      <form class="login-form" (ngSubmit)="login()">
+        <div class="form-field">
+          <label for="sup-email">Business Email *</label>
+          <input
+            id="sup-email"
+            type="email"
+            name="email"
+            placeholder="supplier@company.lk"
+            [ngModel]="email()"
+            (ngModelChange)="email.set($event)"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="sup-pass">Password *</label>
+          <div class="password-wrap">
+            <input
+              id="sup-pass"
+              [type]="showPassword() ? 'text' : 'password'"
+              name="password"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+              required
+            />
+            <button
+              type="button"
+              class="toggle-pass-btn"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              (click)="togglePasswordVisibility()"
+            >
+              @if (showPassword()) {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                  <path d="M1 1l22 22" />
+                </svg>
+              } @else {
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="remember-label">
+            <input
+              type="checkbox"
+              name="rememberMe"
+              [ngModel]="rememberMe()"
+              (ngModelChange)="rememberMe.set($event)"
+            />
+            <span>Remember Me</span>
+          </label>
+
+          <button type="button" class="forgot-link" (click)="onForgotPassword()">
+            Forgot Password?
+          </button>
+        </div>
+
+        <button type="submit" class="btn-sup-primary">Sign In</button>
+      </form>
+
+      <div class="demo-hint">
+        <strong>Demo Accounts:</strong>
+        <span>Approved: <code>supplier&#64;bidlify.lk</code></span>
+        <span>Pending: <code>amaya&#64;pulsecircuit.lk</code></span>
+      </div>
+
+      <div class="login-footer">
+        <span>New electronics supplier? <a routerLink="/supplier/register">Register Here</a></span>
+      </div>
+    </main>
   </div>
 </div>
-

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { buyerAuthGuard } from '../../core/guards/auth.guards';
 import { CartComponent } from './pages/cart/cart';
+import { CategoriesComponent } from './pages/categories/categories';
 import { CheckoutComponent } from './pages/checkout/checkout';
 import { HomeComponent } from './pages/home/home';
 import { MyOrdersComponent } from './pages/my-orders/my-orders';
@@ -27,7 +28,7 @@ export const BUYER_ROUTES: Routes = [
   },
   {
     path: 'categories',
-    component: ProductsComponent,
+    component: CategoriesComponent,
     title: 'Electronics Categories — BIDLIFY',
   },
   {

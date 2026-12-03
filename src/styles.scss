@@ -65,6 +65,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  overflow-x: clip;
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
@@ -194,6 +195,18 @@ textarea {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
+}
+
+/* Prevent wide tables and split grids from causing horizontal page overflow */
+.table-card {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.split-layout > *,
+.grid-2 > *,
+.grid-3 > * {
+  min-width: 0;
 }
 
 /* Shared Product Card Grids */

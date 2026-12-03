@@ -45,6 +45,9 @@
           <div class="qv-meta">
             <span class="qv-brand">{{ p.brand }}</span>
             <span class="qv-category">{{ p.categoryName }}</span>
+            @if (p.sku) {
+              <span class="qv-sku">Model: {{ p.sku }}</span>
+            }
           </div>
 
           <h2>{{ p.name }}</h2>
@@ -54,6 +57,9 @@
             <span class="qv-stock" [class.in-stock]="p.stock > 0">
               {{ p.stock > 0 ? p.stock + ' in stock (Click & Collect)' : 'Out of Stock' }}
             </span>
+            @if (p.supplierName) {
+              <span class="qv-supplier">Store: {{ p.supplierName }}</span>
+            }
           </div>
 
           <div class="qv-price-row">
@@ -77,6 +83,10 @@
                 }
               </dl>
             </div>
+          }
+
+          @if (addedFeedback()) {
+            <div class="qv-feedback" role="status" aria-live="polite">{{ addedFeedback() }}</div>
           }
 
           <div class="qv-actions">
@@ -119,6 +129,14 @@
               (click)="onBuyNow()"
             >
               Buy Now
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-navy qv-btn qv-view-details-btn"
+              (click)="onViewDetails()"
+            >
+              View Details
             </button>
           </div>
         </div>

@@ -9,9 +9,17 @@ export class CatalogService {
   readonly reviews = signal<ProductReview[]>([...MOCK_REVIEWS]);
   readonly searchQuery = signal<string>('');
 
-  readonly activeCategories = computed(() =>
-    this.categories().filter((c) => c.active),
-  );
+  readonly activeCategories = computed(() => {
+    const activeProds = this.activeProducts();
+    return this.categories()
+      .filter((c) => c.active)
+      .map((c) => ({
+        ...c,
+        productCount: activeProds.filter(
+          (p) => p.categoryId === c.id || p.categorySlug === c.slug,
+        ).length,
+      }));
+  });
 
   readonly activeProducts = computed(() =>
     this.products().filter(

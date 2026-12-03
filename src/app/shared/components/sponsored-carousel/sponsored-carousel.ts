@@ -123,7 +123,6 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
       const isVisible = absDelta <= 2.35;
       const scale = Math.max(0.78, 1.04 - absDelta * 0.14);
       const rotateY = Math.max(-18, Math.min(18, -delta * 10));
-      const translateZ = -absDelta * 70;
       const opacity = isVisible ? Math.max(0, Math.min(1, 1.05 - absDelta * 0.32)) : 0;
       const brightness = Math.max(0.84, 1.02 - absDelta * 0.09);
       const zIndex = Math.max(1, Math.round(20 - absDelta * 6));
@@ -133,7 +132,7 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
         delta,
         isCenter: absDelta < 0.45,
         isVisible,
-        transform: `translate3d(calc(-50% + ${delta} * var(--carousel-step)), 0, ${translateZ.toFixed(1)}px) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`,
+        transform: `translate3d(calc(-50% + ${delta} * var(--carousel-step)), 0, 0px) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`,
         opacity: Number(opacity.toFixed(3)),
         zIndex,
         brightness: Number(brightness.toFixed(3)),
@@ -228,7 +227,6 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
 
   protected onModalAddToCart(action: QuickViewCartAction): void {
     this.addToCart.emit(action);
-    this.closeQuickView();
   }
 
   protected onModalBuyNow(action: QuickViewCartAction): void {

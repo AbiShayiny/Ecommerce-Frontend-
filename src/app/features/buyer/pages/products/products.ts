@@ -6,6 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CartService } from '../../../../core/services/cart.service';
 import { CatalogService } from '../../../../core/services/catalog.service';
 import { AiRecommendationsComponent } from '../../../../shared/components/ai-recommendations/ai-recommendations';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 
@@ -15,7 +16,7 @@ type PriceRangeOption = 'all' | 'under-100k' | '100k-300k' | 'above-300k';
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [FormsModule, ProductCardComponent, EmptyStateComponent, AiRecommendationsComponent],
+  imports: [FormsModule, BackButtonComponent, ProductCardComponent, EmptyStateComponent, AiRecommendationsComponent],
   templateUrl: './products.html',
   styleUrl: './products.scss',
 })
@@ -26,6 +27,11 @@ export class ProductsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly selectedCategory = signal<string>('all');
+  protected readonly activeCategoryDetails = computed(() => {
+    const slug = this.selectedCategory();
+    if (!slug || slug === 'all') return null;
+    return this.catalog.activeCategories().find((c) => c.slug === slug) ?? null;
+  });
   protected readonly selectedBrand = signal<string>('all');
   protected readonly selectedPriceRange = signal<PriceRangeOption>('all');
   protected readonly minRating = signal<number>(0);

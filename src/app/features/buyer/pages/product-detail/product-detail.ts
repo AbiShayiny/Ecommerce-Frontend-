@@ -6,6 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CartService } from '../../../../core/services/cart.service';
 import { CatalogService } from '../../../../core/services/catalog.service';
 import { AiProductAssistantComponent } from '../../../../shared/components/ai-product-assistant/ai-product-assistant';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 import { RatingStarsComponent } from '../../../../shared/components/rating-stars/rating-stars';
@@ -16,6 +17,7 @@ import { RatingStarsComponent } from '../../../../shared/components/rating-stars
   imports: [
     RouterLink,
     DecimalPipe,
+    BackButtonComponent,
     RatingStarsComponent,
     ProductCardComponent,
     EmptyStateComponent,

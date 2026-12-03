@@ -2,12 +2,13 @@ import { DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CartService } from '../../../../core/services/cart.service';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, EmptyStateComponent],
+  imports: [RouterLink, DecimalPipe, BackButtonComponent, EmptyStateComponent],
   templateUrl: './cart.html',
   styleUrl: './cart.scss',
 })
