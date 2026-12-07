@@ -5,6 +5,7 @@
   [class.is-clickable]="quickViewMode()"
   (click)="onCardContainerClick($event)"
 >
+  <!-- 1. Product Image -->
   <a
     [routerLink]="quickViewMode() ? null : ['/products', product().id]"
     class="product-media"
@@ -15,14 +16,22 @@
     @if (sponsored()) {
       <span class="sponsored-tag">Sponsored</span>
     }
+    <button
+      type="button"
+      class="wishlist-btn"
+      [class.is-wishlisted]="wishlisted()"
+      [attr.aria-pressed]="wishlisted()"
+      [attr.aria-label]="wishlisted() ? 'Remove from wishlist' : 'Add to wishlist'"
+      (click)="onToggleWishlist($event)"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    </button>
   </a>
 
   <div class="product-body">
-    <div class="product-meta">
-      <span class="brand">{{ product().brand }}</span>
-      <span class="category" [title]="product().categoryName">{{ product().categoryName }}</span>
-    </div>
-
+    <!-- 2. Product Name -->
     <a
       [routerLink]="quickViewMode() ? null : ['/products', product().id]"
       class="product-title"
@@ -32,6 +41,13 @@
       {{ product().name }}
     </a>
 
+    <!-- 3. Brand / Model -->
+    <div class="product-meta">
+      <span class="brand">{{ product().brand }}</span>
+      <span class="model-sku">{{ product().sku }}</span>
+    </div>
+
+    <!-- 4. Rating and Review Count -->
     <div class="product-rating">
       @if (hasRating()) {
         <app-rating-stars
@@ -49,6 +65,7 @@
       </p>
     }
 
+    <!-- 5. Price, 6. Stock Availability, 7. Add to Cart & Buy Now -->
     <div class="product-footer">
       <div class="price-block">
         <span class="price">LKR {{ product().price | number }}</span>
@@ -64,6 +81,10 @@
           }
         </span>
       </div>
+
+      <span class="stock-label" [class.out]="product().stock === 0">
+        {{ product().stock > 0 ? 'In Stock (' + product().stock + ')' : 'Out of Stock' }}
+      </span>
 
       <div class="card-actions">
         <button
@@ -87,4 +108,3 @@
     </div>
   </div>
 </article>
-

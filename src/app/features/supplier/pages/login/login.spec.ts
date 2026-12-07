@@ -31,8 +31,10 @@ describe('SupplierLoginComponent (LO1)', () => {
     expect(el.querySelector('#sup-pass')).toBeTruthy();
     expect(el.querySelector('.remember-label')).toBeTruthy();
     expect(el.querySelector('.forgot-link')?.textContent).toContain('Forgot Password?');
-    expect(el.querySelector('.btn-sup-primary')?.textContent?.trim()).toBe('Sign In');
-    expect(el.querySelector('a[href="/supplier/register"]')).toBeTruthy();
+    expect(el.querySelector('.btn-sup-primary')?.textContent?.trim()).toBe('Login');
+    expect(el.querySelector('a[href="/supplier/register"]')?.textContent).toContain(
+      'Register as a Supplier',
+    );
   });
 
   it('toggles password visibility and displays forgot password guidance', () => {

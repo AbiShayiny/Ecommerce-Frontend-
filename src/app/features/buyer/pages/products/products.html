@@ -3,25 +3,28 @@
     <div class="toast-banner" role="status" aria-live="polite">{{ cartFeedback() }}</div>
   }
 
-  <section class="page-banner">
-    <div class="container">
-      <div style="margin-bottom: 0.75rem;">
-        <app-back-button variant="on-dark" />
-      </div>
-      <span class="kicker">Click &amp; Collect Electronics</span>
-      <h1>{{ activeCategoryDetails()?.name || 'Shop All Electronics' }}</h1>
-      <p>
-        {{
-          activeCategoryDetails()?.description ||
-            'Browse verified laptops, smartphones, audio gear, monitors, and tech accessories.'
-        }}
-      </p>
-    </div>
-  </section>
-
   <section class="container catalog-layout">
-    <!-- Filter Sidebar -->
-    <aside class="filters-panel card" aria-label="Product filters">
+    <!-- Mobile Filter Toggle -->
+    <div class="mobile-filter-bar">
+      <button
+        type="button"
+        class="btn btn-outline btn-sm mobile-filter-toggle"
+        [attr.aria-expanded]="mobileFiltersOpen()"
+        (click)="toggleMobileFilters()"
+      >
+        {{ mobileFiltersOpen() ? 'Hide Filters' : 'Show Filters' }}
+        @if (activeFilterChips().length > 0) {
+          <span class="filter-badge">{{ activeFilterChips().length }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Left Filter Sidebar -->
+    <aside
+      class="filters-panel card"
+      [class.is-open]="mobileFiltersOpen()"
+      aria-label="Product filters"
+    >
       <div class="filters-header">
         <h2>Filters</h2>
         <button type="button" class="clear-link" (click)="clearFilters()">
@@ -29,75 +32,157 @@
         </button>
       </div>
 
-      <div class="form-field">
-        <label for="catalog-search">Search Electronics</label>
-        <input
-          id="catalog-search"
-          type="search"
-          placeholder="Name, brand, or model..."
-          [ngModel]="catalog.searchQuery()"
-          (ngModelChange)="catalog.searchQuery.set($event)"
-        />
-      </div>
+      <details class="filter-group" open>
+        <summary>Electronics Category</summary>
+        <div class="filter-group-body">
+          <div class="form-field">
+            <label for="filter-category" class="sr-only">Category</label>
+            <select
+              id="filter-category"
+              [value]="selectedCategory()"
+              (change)="onCategoryChange($any($event.target).value)"
+            >
+              <option value="all">All Electronics</option>
+              @for (cat of catalog.activeCategories(); track cat.id) {
+                <option [value]="cat.slug">{{ cat.name }}</option>
+              }
+            </select>
+          </div>
 
-      <div class="form-field">
-        <label for="filter-category">Category</label>
-        <select
-          id="filter-category"
-          [ngModel]="selectedCategory()"
-          (ngModelChange)="selectedCategory.set($event)"
-        >
-          <option value="all">All Electronics</option>
-          @for (cat of catalog.activeCategories(); track cat.id) {
-            <option [value]="cat.slug">{{ cat.name }}</option>
-          }
-        </select>
-      </div>
+          <div class="category-pills">
+            <button
+              type="button"
+              class="cat-pill"
+              [class.active]="selectedCategory() === 'all'"
+              (click)="onCategoryChange('all')"
+            >
+              All
+            </button>
+            @for (cat of catalog.activeCategories(); track cat.id) {
+              <button
+                type="button"
+                class="cat-pill"
+                [class.active]="selectedCategory() === cat.slug"
+                (click)="onCategoryChange(cat.slug)"
+              >
+                {{ cat.name }}
+              </button>
+            }
+          </div>
+        </div>
+      </details>
 
-      <div class="form-field">
-        <label for="filter-brand">Brand</label>
-        <select
-          id="filter-brand"
-          [ngModel]="selectedBrand()"
-          (ngModelChange)="selectedBrand.set($event)"
-        >
-          <option value="all">All Brands</option>
-          @for (brand of brands(); track brand) {
-            <option [value]="brand">{{ brand }}</option>
-          }
-        </select>
-      </div>
+      <details class="filter-group" open>
+        <summary>Brand</summary>
+        <div class="filter-group-body">
+          <div class="form-field">
+            <label for="filter-brand" class="sr-only">Brand</label>
+            <select
+              id="filter-brand"
+              [disabled]="brands().length === 0"
+              [value]="selectedBrand()"
+              (change)="selectedBrand.set($any($event.target).value)"
+            >
+              <option value="all">
+                {{ brands().length === 0 ? 'No brands available' : 'All Brands' }}
+              </option>
+              @for (brand of brands(); track brand) {
+                <option [value]="brand">{{ brand }}</option>
+              }
+            </select>
+            @if (brands().length === 0) {
+              <span class="field-hint">No brands available for this category.</span>
+            }
+          </div>
+        </div>
+      </details>
 
-      <div class="form-field">
-        <label for="filter-price">Price Range (LKR)</label>
-        <select
-          id="filter-price"
-          [ngModel]="selectedPriceRange()"
-          (ngModelChange)="selectedPriceRange.set($event)"
-        >
-          <option value="all">Any Price</option>
-          <option value="under-100k">Under LKR 100,000</option>
-          <option value="100k-300k">LKR 100,000 – 300,000</option>
-          <option value="above-300k">Above LKR 300,000</option>
-        </select>
-      </div>
+      <details class="filter-group" open>
+        <summary>Price Range (LKR)</summary>
+        <div class="filter-group-body">
+          <div class="form-field">
+            <label for="filter-price" class="sr-only">Price Range (LKR)</label>
+            <select
+              id="filter-price"
+              [ngModel]="selectedPriceRange()"
+              (ngModelChange)="selectedPriceRange.set($event)"
+            >
+              <option value="all">Any Price</option>
+              <option value="under-100k">Under LKR 100,000</option>
+              <option value="100k-300k">LKR 100,000 – 300,000</option>
+              <option value="above-300k">Above LKR 300,000</option>
+            </select>
+          </div>
+        </div>
+      </details>
 
-      <div class="form-field">
-        <label for="filter-rating">Minimum Rating</label>
-        <select
-          id="filter-rating"
-          [ngModel]="minRating()"
-          (ngModelChange)="minRating.set(+$event)"
-        >
-          <option [value]="0">All Ratings</option>
-          <option [value]="4.5">4.5 ★ &amp; above</option>
-          <option [value]="4">4.0 ★ &amp; above</option>
-        </select>
-      </div>
+      <details class="filter-group" open>
+        <summary>Minimum Rating</summary>
+        <div class="filter-group-body">
+          <div class="form-field">
+            <label for="filter-rating" class="sr-only">Minimum Rating</label>
+            <select
+              id="filter-rating"
+              [ngModel]="minRating()"
+              (ngModelChange)="minRating.set(+$event)"
+            >
+              <option [value]="0">All Ratings</option>
+              <option [value]="4.5">4.5 ★ &amp; above</option>
+              <option [value]="4">4.0 ★ &amp; above</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="filter-group" open>
+        <summary>Availability</summary>
+        <div class="filter-group-body">
+          <label class="checkbox-row">
+            <input
+              id="filter-instock"
+              type="checkbox"
+              [ngModel]="inStockOnly()"
+              (ngModelChange)="inStockOnly.set($event)"
+            />
+            <span>In Stock (Click &amp; Collect)</span>
+          </label>
+        </div>
+      </details>
     </aside>
 
     <!-- Results Column -->
-    <div class="results-column">
+    <div #resultsColumn class="results-column" (scroll)="onResultsScroll($event)">
+      <!-- Hero Banner (scrolls with product content) -->
+      <section class="page-banner">
+        <div class="banner-inner">
+          <div class="banner-top-row">
+            <app-back-button variant="on-dark" />
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+              <a routerLink="/">Home</a>
+              <span aria-hidden="true">/</span>
+              <a routerLink="/products" (click)="onCategoryChange('all')">Shop</a>
+              @if (activeCategoryDetails(); as cat) {
+                <span aria-hidden="true">/</span>
+                <span class="current">{{ cat.name }}</span>
+              }
+            </nav>
+          </div>
+
+          <div class="banner-main-row">
+            <div class="banner-copy">
+              <span class="kicker">Click &amp; Collect Electronics</span>
+              <h1>{{ activeCategoryDetails()?.name || 'Shop All Electronics' }}</h1>
+              <p>
+                {{
+                  activeCategoryDetails()?.description ||
+                    'Browse verified laptops, smartphones, audio gear, monitors, and tech accessories.'
+                }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="results-toolbar card">
         <span class="product-count">
           Showing <strong>{{ filteredProducts().length }}</strong> of
@@ -119,6 +204,22 @@
         </div>
       </div>
 
+      @if (activeFilterChips().length > 0) {
+        <div class="active-chips-bar" aria-label="Active filters">
+          @for (chip of activeFilterChips(); track chip.key) {
+            <button
+              type="button"
+              class="filter-chip"
+              [attr.aria-label]="'Remove ' + chip.label"
+              (click)="removeChip(chip.key)"
+            >
+              <span>{{ chip.label }}</span>
+              <span class="chip-x" aria-hidden="true">×</span>
+            </button>
+          }
+        </div>
+      }
+
       @if (filteredProducts().length > 0) {
         <div class="product-grid product-grid--catalog">
           @for (product of filteredProducts(); track product.id) {
@@ -133,14 +234,13 @@
           (actionClick)="clearFilters()"
         />
       }
+
+      <div class="ai-rec-wrapper">
+        <app-ai-recommendations
+          [categorySlug]="selectedCategory()"
+          (addToCart)="handleAddToCart($event)"
+        />
+      </div>
     </div>
   </section>
-
-  <section class="container" style="padding-block: 2rem 3rem;">
-    <app-ai-recommendations
-      [categorySlug]="selectedCategory()"
-      (addToCart)="handleAddToCart($event)"
-    />
-  </section>
 </div>
-

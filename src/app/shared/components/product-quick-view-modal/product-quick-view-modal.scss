@@ -44,8 +44,8 @@
   cursor: pointer;
 
   &:hover {
-    border-color: #f47721;
-    color: #f47721;
+    border-color: #f56523;
+    color: #f56523;
   }
 }
 
@@ -93,7 +93,7 @@
   left: 0.625rem;
   padding: 0.2rem 0.625rem;
   border-radius: var(--radius-full);
-  background: #f47721;
+  background: #f56523;
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -126,7 +126,7 @@
   }
 
   &.active {
-    border-color: #f47721;
+    border-color: #2a9d8f;
   }
 }
 
@@ -140,7 +140,7 @@
     margin: 0;
     font-size: clamp(1.0625rem, 2.2vw, 1.25rem);
     line-height: 1.25;
-    color: #242424;
+    color: #246453;
   }
 }
 
@@ -155,8 +155,8 @@
 .qv-brand {
   padding: 0.175rem 0.5625rem;
   border-radius: var(--radius-full);
-  background: #fff0e5;
-  color: #f47721;
+  background: #eaf6f4;
+  color: #246453;
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -218,13 +218,13 @@
 .qv-specs {
   padding: 0.5625rem 0.75rem;
   border-radius: var(--radius-md);
-  background: #f8f7f4;
+  background: #f4ede4;
   border: 1px solid var(--color-border);
 
   h3 {
     margin: 0 0 0.3125rem;
     font-size: 0.8125rem;
-    color: #242424;
+    color: #246453;
   }
 
   dl {
@@ -326,9 +326,9 @@
 .qv-feedback {
   padding: 0.375rem 0.625rem;
   border-radius: var(--radius-md);
-  background: #fff0e5;
-  border: 1px solid #f47721;
-  color: #242424;
+  background: #eaf6f4;
+  border: 1px solid #2a9d8f;
+  color: #246453;
   font-size: 0.78rem;
   font-weight: 600;
 }

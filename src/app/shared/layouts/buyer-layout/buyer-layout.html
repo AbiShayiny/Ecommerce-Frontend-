@@ -1,9 +1,16 @@
-<div class="buyer-shell">
+<div class="buyer-shell" [class.has-bottom-search]="catalog.isScrolled()">
   <app-navbar />
   <main class="buyer-main">
     <router-outlet />
   </main>
   <app-footer />
+  @if (catalog.isScrolled()) {
+    <section class="fixed-bottom-search" aria-label="Search Electronics">
+      <div class="container">
+        <app-catalog-search-bar variant="bottom" />
+      </div>
+    </section>
+  }
   <app-google-signin-modal />
   <app-ai-chatbot />
 </div>

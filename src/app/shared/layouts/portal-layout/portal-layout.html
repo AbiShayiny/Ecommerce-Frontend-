@@ -27,6 +27,7 @@
         <a
           [routerLink]="item.route"
           routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           class="nav-item"
           (click)="closeSidebar()"
         >

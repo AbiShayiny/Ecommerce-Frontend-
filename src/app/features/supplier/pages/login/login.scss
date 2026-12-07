@@ -1,7 +1,7 @@
 .login-page {
   min-height: 100dvh;
   padding: 1.5rem 1rem;
-  background: linear-gradient(135deg, #142b4a 0%, #0e2038 100%);
+  background: linear-gradient(135deg, #043628 0%, #064e3b 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,8 +14,8 @@
   border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 24px 60px rgba(8, 19, 36, 0.42);
-  background: #fff8f0;
+  box-shadow: 0 24px 60px rgba(4, 54, 40, 0.45);
+  background: #f8f7f4;
 
   @media (min-width: 1024px) {
     max-width: 1040px;
@@ -32,7 +32,8 @@
   position: relative;
   overflow: hidden;
   padding: 1.75rem 1.5rem;
-  background: #142b4a;
+  background: #064e3b;
+  border-right: 4px solid #f56523;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -51,7 +52,7 @@
   width: 300px;
   height: 300px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(232, 117, 22, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(245, 101, 35, 0.28), transparent 70%);
   pointer-events: none;
 }
 
@@ -70,7 +71,7 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: #e87516;
+  background: #f56523;
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -85,7 +86,7 @@
     display: inline-block;
     padding: 0.25rem 0.75rem;
     border-radius: 999px;
-    background: rgba(232, 117, 22, 0.22);
+    background: rgba(245, 101, 35, 0.22);
     color: #fff8f0;
     font-size: 0.75rem;
     font-weight: 700;
@@ -143,8 +144,8 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: rgba(232, 117, 22, 0.22);
-  color: #e87516;
+  background: rgba(245, 101, 35, 0.22);
+  color: #f56523;
   font-size: 0.875rem;
   display: inline-flex;
   align-items: center;
@@ -155,7 +156,7 @@
 /* Right Panel – Login Form */
 .form-panel {
   padding: 1.75rem 1.5rem;
-  background: #fff8f0;
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -173,7 +174,7 @@
 
 .form-head {
   h1 {
-    color: #142b4a;
+    color: #064e3b;
     font-size: 1.625rem;
     margin: 0 0 0.25rem;
   }
@@ -257,12 +258,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
-  color: #142b4a;
+  color: #064e3b;
   font-weight: 600;
   cursor: pointer;
 
   input {
-    accent-color: #e87516;
+    accent-color: #f56523;
     width: 15px;
     height: 15px;
   }
@@ -272,7 +273,7 @@
   background: none;
   border: 0;
   padding: 0;
-  color: #e87516;
+  color: #f56523;
   font-weight: 700;
   font-size: 0.8125rem;
   cursor: pointer;
@@ -287,16 +288,16 @@
   padding: 0.8125rem 1.25rem;
   border: 0;
   border-radius: 10px;
-  background: #e87516;
+  background: #f56523;
   color: #ffffff;
   font-weight: 700;
   font-size: 0.9375rem;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(232, 117, 22, 0.25);
+  box-shadow: 0 6px 18px rgba(245, 101, 35, 0.25);
   transition: background-color 150ms ease, transform 150ms ease;
 
   &:hover {
-    background: #d1650d;
+    background: #dc5214;
     transform: translateY(-1px);
   }
 }
@@ -304,8 +305,8 @@
 .demo-hint {
   padding: 0.75rem 0.875rem;
   border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid #eadfd2;
+  background: #f8f7f4;
+  border: 1px solid #e5ddd3;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -314,16 +315,28 @@
 }
 
 .login-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
   text-align: center;
   font-size: 0.875rem;
   color: #475569;
+}
 
-  a {
-    color: #e87516;
-    font-weight: 700;
+.btn-register-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.72rem 1.25rem;
+  border-radius: 10px;
+  border: 1.5px solid #f56523;
+  background: #ffffff;
+  color: #f56523;
+  font-weight: 700;
+  font-size: 0.9rem;
 
-    &:hover {
-      text-decoration: underline;
-    }
+  &:hover {
+    background: #fff1ea;
   }
 }

@@ -5,41 +5,74 @@
       <span class="brand-text">BIDLIFY</span>
     </a>
 
-    <form class="search-form" (ngSubmit)="onSearch()">
-      <input
-        type="search"
-        name="search"
-        placeholder="Search laptops, phones, audio, monitors..."
-        [ngModel]="searchTerm()"
-        (ngModelChange)="searchTerm.set($event)"
-        aria-label="Search electronics"
+    @if (!catalog.isScrolled()) {
+      <app-catalog-search-bar
+        class="navbar-search-desktop"
+        variant="navbar"
+        (submitted)="closeMobileMenu()"
       />
-      <button type="submit" class="btn btn-primary btn-sm">Search</button>
-    </form>
+    }
 
     <nav class="desktop-nav" aria-label="Primary navigation">
       <a routerLink="/products" routerLinkActive="active">Products</a>
       <a routerLink="/categories" routerLinkActive="active">Categories</a>
-      <a routerLink="/orders" routerLinkActive="active">My Orders</a>
-      <a routerLink="/supplier/login" class="portal-link">Supplier Portal</a>
+      <button
+        type="button"
+        class="nav-trigger portal-link"
+        (click)="openSupplierModal()"
+      >
+        Supplier
+      </button>
     </nav>
 
     <div class="nav-actions">
-      <a routerLink="/cart" class="cart-btn" aria-label="Shopping cart">
-        <span>Cart</span>
-        <span class="cart-count">{{ cart.itemCount() }}</span>
-      </a>
+      <button
+        type="button"
+        class="ai-assistant-btn"
+        aria-label="Open AI Assistant"
+        title="AI Assistant"
+        (click)="openAiAssistant()"
+      >
+        <svg
+          class="ai-bot-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 8V4H8" />
+          <rect width="16" height="12" x="4" y="8" rx="2" />
+          <path d="M2 14h2" />
+          <path d="M20 14h2" />
+          <path d="M15 13v2" />
+          <path d="M9 13v2" />
+        </svg>
+        <span class="ai-label">AI Assistant</span>
+      </button>
 
       @if (auth.currentBuyer(); as buyer) {
         <div class="buyer-pill">
+          <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
           <span class="buyer-name">{{ buyer.name }}</span>
-          <button type="button" class="btn btn-ghost btn-sm" (click)="auth.signOutBuyer()">
+          <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="auth.signOutBuyer()">
             Sign out
           </button>
         </div>
       } @else {
-        <button type="button" class="btn btn-navy btn-sm" (click)="auth.openGoogleSignIn()">
-          Google Sign-In
+        <button
+          type="button"
+          class="profile-icon-btn"
+          aria-label="Buyer Sign In"
+          title="Buyer Login"
+          (click)="openBuyerProfileLogin()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
         </button>
       }
 
@@ -57,23 +90,53 @@
 
   @if (mobileMenuOpen()) {
     <div class="mobile-drawer">
-      <form class="mobile-search" (ngSubmit)="onSearch()">
-        <input
-          type="search"
-          name="mobileSearch"
-          placeholder="Search electronics..."
-          [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)"
+      @if (!catalog.isScrolled()) {
+        <app-catalog-search-bar
+          class="navbar-search-mobile"
+          variant="navbar"
+          (submitted)="closeMobileMenu()"
         />
-        <button type="submit" class="btn btn-primary btn-sm">Go</button>
-      </form>
-      <a routerLink="/products" (click)="closeMobileMenu()">All Electronics</a>
+      }
+      <a routerLink="/products" (click)="closeMobileMenu()">Products</a>
       <a routerLink="/categories" (click)="closeMobileMenu()">Categories</a>
-      <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
-      <a routerLink="/cart" (click)="closeMobileMenu()">Cart ({{ cart.itemCount() }})</a>
-      <a routerLink="/supplier/login" (click)="closeMobileMenu()">Supplier Portal</a>
-      <a routerLink="/admin/login" (click)="closeMobileMenu()">Admin Portal</a>
+      <button type="button" class="mobile-nav-btn" (click)="openSupplierModal()">Supplier</button>
+      <button type="button" class="mobile-nav-btn" (click)="openAiAssistant()">AI Assistant</button>
+      @if (auth.currentBuyer()) {
+        <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
+        <button type="button" class="mobile-nav-btn" (click)="auth.signOutBuyer(); closeMobileMenu()">
+          Sign out
+        </button>
+      } @else {
+        <button type="button" class="mobile-nav-btn" (click)="openBuyerProfileLogin()">
+          Buyer Login
+        </button>
+      }
     </div>
   }
 </header>
 
+@if (supplierModalOpen()) {
+  <div class="supplier-modal-backdrop" (click)="closeSupplierModal()">
+    <div
+      class="supplier-modal-frame"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Supplier Registration"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="supplier-modal-close"
+        aria-label="Close Supplier registration"
+        (click)="closeSupplierModal()"
+      >
+        ✕
+      </button>
+      <app-supplier-register
+        [modalMode]="true"
+        (switchToLogin)="navigateToSupplier('login')"
+        (viewPending)="navigateToSupplier('pending')"
+      />
+    </div>
+  </div>
+}

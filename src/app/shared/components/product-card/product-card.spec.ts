@@ -129,5 +129,57 @@ describe('ProductCardComponent', () => {
     buyBtn.click();
     expect(cart.items()[0].quantity).toBe(3);
   });
+
+  it('toggles wishlist heart button independently without triggering cardSelect or addToCart', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    const product = MOCK_PRODUCTS[0];
+    fixture.componentRef.setInput('product', product);
+    fixture.componentRef.setInput('quickViewMode', true);
+    fixture.detectChanges();
+
+    const wishSpy = vi.fn();
+    const selectSpy = vi.fn();
+    const addSpy = vi.fn();
+    fixture.componentInstance.wishlistToggle.subscribe(wishSpy);
+    fixture.componentInstance.cardSelect.subscribe(selectSpy);
+    fixture.componentInstance.addToCart.subscribe(addSpy);
+
+    const el = fixture.nativeElement as HTMLElement;
+    const wishBtn = el.querySelector('.wishlist-btn') as HTMLButtonElement;
+    expect(wishBtn).toBeTruthy();
+    expect(wishBtn.getAttribute('aria-pressed')).toBe('false');
+
+    wishBtn.click();
+    fixture.detectChanges();
+
+    expect(wishBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(wishBtn.classList.contains('is-wishlisted')).toBe(true);
+    expect(wishSpy).toHaveBeenCalledWith(product);
+    expect(selectSpy).not.toHaveBeenCalled();
+    expect(addSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders product card content in exact vertical order', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', MOCK_PRODUCTS[0]);
+    fixture.detectChanges();
+
+    const html = (fixture.nativeElement as HTMLElement).innerHTML;
+    const imgIdx = html.indexOf('product-media');
+    const nameIdx = html.indexOf('product-title');
+    const brandIdx = html.indexOf('product-meta');
+    const ratingIdx = html.indexOf('product-rating');
+    const priceIdx = html.indexOf('price-block');
+    const stockIdx = html.indexOf('stock-label');
+    const actionsIdx = html.indexOf('card-actions');
+
+    expect(imgIdx).toBeGreaterThan(-1);
+    expect(nameIdx).toBeGreaterThan(imgIdx);
+    expect(brandIdx).toBeGreaterThan(nameIdx);
+    expect(ratingIdx).toBeGreaterThan(brandIdx);
+    expect(priceIdx).toBeGreaterThan(ratingIdx);
+    expect(stockIdx).toBeGreaterThan(priceIdx);
+    expect(actionsIdx).toBeGreaterThan(stockIdx);
+  });
 });
 

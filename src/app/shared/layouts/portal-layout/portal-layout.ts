@@ -6,6 +6,7 @@ export interface PortalNavItem {
   label: string;
   route: string;
   badge?: number;
+  exact?: boolean;
 }
 
 @Component({

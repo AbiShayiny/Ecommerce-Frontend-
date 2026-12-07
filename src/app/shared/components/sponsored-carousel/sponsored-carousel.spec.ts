@@ -13,7 +13,7 @@ import { SponsoredCarouselComponent } from './sponsored-carousel';
 })
 class CarouselRouterHostComponent {}
 
-describe('SponsoredCarouselComponent', () => {
+describe('SponsoredCarouselComponent (Unified Arc Gallery Cards)', () => {
   let sponsoredService: SponsoredPromotionService;
 
   beforeEach(async () => {
@@ -25,166 +25,110 @@ describe('SponsoredCarouselComponent', () => {
     sponsoredService = TestBed.inject(SponsoredPromotionService);
   });
 
-  it('renders Featured Sponsored Products with 3D layered slots and visible Sponsored badges', () => {
+  it('renders one complete unified card per sponsored product without a separate active-bar', () => {
     const fixture = TestBed.createComponent(SponsoredCarouselComponent);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('#sponsored-heading')?.textContent).toContain(
-      'Featured Sponsored Products',
-    );
-    expect(el.querySelector('.sponsored-pill')?.textContent?.trim()).toBe('Sponsored');
+    expect(el.querySelector('.active-bar')).toBeNull();
+    expect(el.querySelector('canvas.arc-canvas')).toBeTruthy();
 
-    const slides = el.querySelectorAll('.carousel-3d-slide');
-    expect(slides.length).toBeGreaterThanOrEqual(sponsoredService.activeSponsoredItems().length);
+    const activeItems = sponsoredService.activeSponsoredItems();
+    const cards = Array.from(el.querySelectorAll('.arc-card-unit')) as HTMLElement[];
+    expect(cards.length).toBe(activeItems.length);
 
-    const centerSlide = el.querySelector('.carousel-3d-slide.is-center') as HTMLElement;
-    expect(centerSlide).toBeTruthy();
-    expect(centerSlide.style.transform).toContain('scale(1.04');
-    expect(centerSlide.style.transform).not.toContain('translateZ(-');
-    expect(Number(centerSlide.style.opacity)).toBe(1);
-
-    const cards = el.querySelectorAll('app-product-card');
-    cards.forEach((card) => {
+    cards.forEach((card, i) => {
+      expect(card.querySelector('.arc-card-media img')).toBeTruthy();
       expect(card.querySelector('.sponsored-tag')?.textContent?.trim()).toBe('Sponsored');
-      expect(card.querySelector('.product-card.is-landscape')).toBeTruthy();
+      expect(card.querySelector('.arc-card-title')?.textContent?.trim()).toBe(
+        activeItems[i].product.name,
+      );
+      expect(card.querySelector('.arc-card-price')?.textContent).toContain('LKR');
+      expect(card.querySelector('.arc-btn-qv')?.textContent?.trim()).toBe('Quick View');
+      expect(card.querySelector('.arc-btn-cart')?.textContent?.trim()).toBe('Add to Cart');
+      expect(card.querySelector('.arc-btn-buy')?.textContent?.trim()).toBe('Buy Now');
     });
+
+    const activeCard = el.querySelector('.arc-card-unit.is-active') as HTMLElement;
+    expect(activeCard).toBeTruthy();
+    expect(activeCard.style.transform).toContain('scale(1.06)');
+    expect(activeCard.style.transform).toContain('rotateY(0deg)');
   });
 
-  it('pauses automatic scrolling on mouseenter and resumes on mouseleave without resetting position', () => {
+  it('navigates Next, Previous, wheel, and keyboard arrows while updating centered card transforms', () => {
     const fixture = TestBed.createComponent(SponsoredCarouselComponent);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
     const shell = el.querySelector('.glass-shell') as HTMLElement;
+    const stage = el.querySelector('.arc-stage') as HTMLElement;
+    const prevBtn = el.querySelector('button.nav-prev-btn') as HTMLButtonElement;
     const nextBtn = el.querySelector('button.nav-next-btn') as HTMLButtonElement;
+
     nextBtn.click();
     fixture.detectChanges();
-    const activeBeforeHover = el.querySelector('.dot-btn.active')?.getAttribute('aria-label');
+    expect(el.querySelector('.dot-btn.active')?.getAttribute('aria-label')).toContain('2');
 
-    expect(shell.classList.contains('is-paused')).toBe(false);
-
-    shell.dispatchEvent(new MouseEvent('mouseenter'));
+    prevBtn.click();
     fixture.detectChanges();
-    expect(shell.classList.contains('is-paused')).toBe(true);
+    expect(el.querySelector('.dot-btn.active')?.getAttribute('aria-label')).toContain('1');
 
-    shell.dispatchEvent(new MouseEvent('mouseleave'));
+    shell.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
-    expect(shell.classList.contains('is-paused')).toBe(false);
-    expect(el.querySelector('.dot-btn.active')?.getAttribute('aria-label')).toBe(activeBeforeHover);
+    expect(el.querySelector('.dot-btn.active')?.getAttribute('aria-label')).toContain('2');
+
+    stage.dispatchEvent(new WheelEvent('wheel', { deltaX: -260, cancelable: true }));
+    fixture.detectChanges();
+    expect(el.querySelector('.dot-btn.active')?.getAttribute('aria-label')).toContain('1');
   });
 
-  it('opens Quick View with the correct product when clicking anywhere on a card body and does not open when clicking Add to Cart', () => {
+  it('triggers Add to Cart, Buy Now, and Quick View directly from each unified card', () => {
     const fixture = TestBed.createComponent(SponsoredCarouselComponent);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const addBtn = el.querySelector('app-product-card .add-to-cart-btn') as HTMLButtonElement;
-    addBtn.click();
-    fixture.detectChanges();
+    const activeItem = sponsoredService.activeSponsoredItems()[0];
+    const activeCard = el.querySelector('.arc-card-unit.is-active') as HTMLElement;
+
+    const addSpy = vi.fn();
+    const buySpy = vi.fn();
+    fixture.componentInstance.addToCart.subscribe(addSpy);
+    fixture.componentInstance.buyNow.subscribe(buySpy);
+
+    (activeCard.querySelector('.arc-btn-cart') as HTMLButtonElement).click();
+    (activeCard.querySelector('.arc-btn-buy') as HTMLButtonElement).click();
+    expect(addSpy).toHaveBeenCalledWith({ product: activeItem.product, quantity: 1 });
+    expect(buySpy).toHaveBeenCalledWith({ product: activeItem.product, quantity: 1 });
     expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeNull();
 
-    const cards = Array.from(el.querySelectorAll('app-product-card')) as HTMLElement[];
-    const secondCard = cards[1];
-    const expectedTitle = secondCard.querySelector('.product-title')?.textContent?.trim();
-    (secondCard.querySelector('.product-card') as HTMLElement).click();
+    (activeCard.querySelector('.arc-btn-qv') as HTMLButtonElement).click();
     fixture.detectChanges();
-
-    const modal = el.querySelector('app-product-quick-view-modal .qv-modal');
-    expect(modal).toBeTruthy();
-    expect(modal?.querySelector('h2')?.textContent?.trim()).toBe(expectedTitle);
-    expect(modal?.textContent).toContain('View Details');
-    expect(modal?.textContent).toContain('Model:');
+    expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeTruthy();
 
     (el.querySelector('.qv-close-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeNull();
   });
 
-  it('navigates to /products/:id and closes Quick View when View Details is clicked', async () => {
+  it('navigates to /products/:id when clicking the active card or its title', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(CarouselRouterHostComponent);
     fixture.detectChanges();
 
-    const items = sponsoredService.activeSponsoredItems();
-    const targetItem = items[1] ?? items[0];
-
+    const activeItem = sponsoredService.activeSponsoredItems()[0];
     const el = fixture.nativeElement as HTMLElement;
-    const cards = Array.from(el.querySelectorAll('app-product-card')) as HTMLElement[];
-    const targetCard = cards.find(
-      (c) => c.querySelector('.product-title')?.textContent?.trim() === targetItem.product.name,
-    )!;
-    (targetCard.querySelector('.product-card') as HTMLElement).click();
-    fixture.detectChanges();
-
-    const viewDetailsBtn = el.querySelector('.qv-view-details-btn') as HTMLButtonElement;
-    expect(viewDetailsBtn).toBeTruthy();
-    viewDetailsBtn.click();
+    (el.querySelector('.arc-card-unit.is-active') as HTMLElement).click();
 
     await vi.waitFor(() => {
-      expect(router.url).toBe(`/products/${targetItem.product.id}`);
+      expect(router.url).toBe(`/products/${activeItem.product.id}`);
     });
     fixture.detectChanges();
-
-    expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeNull();
     expect(el.querySelector('app-product-detail h1')?.textContent?.trim()).toBe(
-      targetItem.product.name,
+      activeItem.product.name,
     );
   });
 
-  it('pauses on product click, opens Quick View modal, and resumes on close', () => {
-    const fixture = TestBed.createComponent(SponsoredCarouselComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const shell = el.querySelector('.glass-shell') as HTMLElement;
-    const firstTitle = el.querySelector('app-product-card .product-title') as HTMLAnchorElement;
-    firstTitle.click();
-    fixture.detectChanges();
-
-    expect(shell.classList.contains('is-paused')).toBe(true);
-
-    const modal = el.querySelector('app-product-quick-view-modal .qv-modal');
-    expect(modal).toBeTruthy();
-    expect(modal?.textContent).toContain('Add to Cart');
-    expect(modal?.textContent).toContain('Buy Now');
-    expect(modal?.textContent).toContain('View Details');
-    expect(modal?.textContent).not.toContain('941234567V');
-    expect(modal?.textContent).not.toContain('@bidlify.lk');
-
-    const closeBtn = el.querySelector('.qv-close-btn') as HTMLButtonElement;
-    closeBtn.click();
-    fixture.detectChanges();
-
-    expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeNull();
-    expect(shell.classList.contains('is-paused')).toBe(false);
-  });
-
-  it('supports touch swipe navigation without breaking pause/resume state', () => {
-    const fixture = TestBed.createComponent(SponsoredCarouselComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const stage = el.querySelector('.carousel-stage') as HTMLElement;
-    const shell = el.querySelector('.glass-shell') as HTMLElement;
-
-    const touchStart = new Event('touchstart') as TouchEvent;
-    Object.defineProperty(touchStart, 'touches', { value: [{ clientX: 300 }] });
-    stage.dispatchEvent(touchStart);
-    fixture.detectChanges();
-    expect(shell.classList.contains('is-paused')).toBe(true);
-
-    const touchMove = new Event('touchmove') as TouchEvent;
-    Object.defineProperty(touchMove, 'touches', { value: [{ clientX: 60 }] });
-    stage.dispatchEvent(touchMove);
-    fixture.detectChanges();
-
-    stage.dispatchEvent(new Event('touchend'));
-    fixture.detectChanges();
-    expect(shell.classList.contains('is-paused')).toBe(false);
-  });
-
-  it('respects prefers-reduced-motion by pausing automatic scrolling', () => {
+  it('respects prefers-reduced-motion and hides empty state cleanly', () => {
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = (() =>
       ({
@@ -197,47 +141,15 @@ describe('SponsoredCarouselComponent', () => {
     try {
       const fixture = TestBed.createComponent(SponsoredCarouselComponent);
       fixture.detectChanges();
-
-      const shell = (fixture.nativeElement as HTMLElement).querySelector(
-        '.glass-shell',
-      ) as HTMLElement;
+      const shell = (fixture.nativeElement as HTMLElement).querySelector('.glass-shell') as HTMLElement;
       expect(shell.classList.contains('is-paused')).toBe(true);
+
+      sponsoredService.promotions.set([]);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.sponsored-showcase')).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.sponsored-empty-section')).toBeTruthy();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
-  });
-
-  it('renders left Previous and right Next chevron buttons inside .carousel-stage and navigates slides', () => {
-    const fixture = TestBed.createComponent(SponsoredCarouselComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const stage = el.querySelector('.carousel-stage') as HTMLElement;
-    const prevBtn = stage.querySelector('button.nav-prev-btn') as HTMLButtonElement;
-    const nextBtn = stage.querySelector('button.nav-next-btn') as HTMLButtonElement;
-
-    expect(prevBtn).toBeTruthy();
-    expect(nextBtn).toBeTruthy();
-    expect(prevBtn.querySelector('svg')).toBeTruthy();
-    expect(nextBtn.querySelector('svg')).toBeTruthy();
-
-    nextBtn.click();
-    fixture.detectChanges();
-    const activeDotAfterNext = el.querySelector('.dot-btn.active');
-    expect(activeDotAfterNext?.getAttribute('aria-label')).toContain('2');
-
-    prevBtn.click();
-    fixture.detectChanges();
-    const activeDotAfterPrev = el.querySelector('.dot-btn.active');
-    expect(activeDotAfterPrev?.getAttribute('aria-label')).toContain('1');
-  });
-
-  it('hides carousel when no active eligible promotions exist', () => {
-    sponsoredService.promotions.set([]);
-    const fixture = TestBed.createComponent(SponsoredCarouselComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.sponsored-showcase')).toBeNull();
   });
 });

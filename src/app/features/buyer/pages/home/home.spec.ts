@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { CatalogService } from '../../../../core/services/catalog.service';
 import { HomeComponent } from './home';
 
 describe('HomeComponent (Landing Page)', () => {
@@ -20,7 +19,7 @@ describe('HomeComponent (Landing Page)', () => {
 
     const heroIdx = html.indexOf('id="hero-heading"');
     const sponsoredIdx = html.indexOf('id="sponsored-heading"');
-    const categoriesIdx = html.indexOf('id="categories-heading"');
+    const showcaseIdx = html.indexOf('id="showcase-heading"');
     const featuredIdx = html.indexOf('id="featured-heading"');
     const latestIdx = html.indexOf('id="latest-heading"');
     const whyIdx = html.indexOf('id="why-bidlify-heading"');
@@ -28,36 +27,65 @@ describe('HomeComponent (Landing Page)', () => {
 
     expect(heroIdx).toBeGreaterThan(-1);
     expect(sponsoredIdx).toBeGreaterThan(heroIdx);
-    expect(categoriesIdx).toBeGreaterThan(sponsoredIdx);
-    expect(featuredIdx).toBeGreaterThan(categoriesIdx);
+    expect(showcaseIdx).toBeGreaterThan(sponsoredIdx);
+    expect(featuredIdx).toBeGreaterThan(showcaseIdx);
     expect(latestIdx).toBeGreaterThan(featuredIdx);
     expect(whyIdx).toBeGreaterThan(latestIdx);
     expect(ccIdx).toBeGreaterThan(whyIdx);
   });
 
-  it('renders Hero featured flagship product from CatalogService with image, specs, price, and detail link', () => {
+  it('renders full-width Hero section without Featured Flagship card and preserves CTAs and stats', () => {
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
 
-    const catalog = TestBed.inject(CatalogService);
-    const flagship = catalog.featuredProducts().find((p) => p.stock > 0)!;
-
     const el = fixture.nativeElement as HTMLElement;
-    const heroCard = el.querySelector('.hero-card') as HTMLElement;
-    expect(heroCard).toBeTruthy();
-    expect(heroCard.querySelector('img')?.getAttribute('src')).toBe(flagship.imageUrl);
-    expect(heroCard.textContent).toContain(flagship.name);
-    expect(heroCard.querySelector('.hero-specs-list li')).toBeTruthy();
-    expect(heroCard.querySelector('a')?.getAttribute('href')).toContain(flagship.id);
+    const hero = el.querySelector('.hero-section') as HTMLElement;
+    expect(hero).toBeTruthy();
+    expect(hero.querySelector('.hero-card')).toBeNull();
+    expect(hero.textContent).toContain('Verified Electronics');
+    expect(hero.textContent).toContain('Upgrade Your Tech with Confidence on BIDLIFY');
+    expect(hero.querySelector('a[href="/products"]')?.textContent).toContain('Shop Now');
+    expect(hero.querySelector('a[href="/categories"]')?.textContent).toContain('Explore Products');
+    expect(hero.querySelectorAll('.hero-stats .stat-item').length).toBe(3);
+    expect(hero.querySelector('.hero-showcase--left img')?.getAttribute('src')).toBe(
+      'images/hero-showcase-left.jpg',
+    );
+    expect(hero.querySelector('.hero-showcase--right img')?.getAttribute('src')).toBe(
+      'images/hero-showcase-right.jpg',
+    );
+    expect(hero.querySelectorAll('.hero-wave').length).toBe(2);
   });
 
-  it('renders all 8 electronics categories linking to /categories/:slug', () => {
+  it('replaces the Landing Page Categories section with Explore Our Electronics showcase and Quick View', () => {
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const cards = el.querySelectorAll('.categories-strip .category-card');
-    expect(cards.length).toBe(8);
+    expect(el.querySelector('#categories-heading')).toBeNull();
+    expect(el.querySelector('.categories-strip')).toBeNull();
+    expect(el.querySelector('#showcase-heading')?.textContent?.trim()).toBe(
+      'Explore Our Electronics',
+    );
+    expect(el.querySelector('section[aria-labelledby="showcase-heading"] a[href="/products"]')?.textContent).toContain(
+      'View All Products',
+    );
+
+    const cards = el.querySelectorAll('.showcase-grid .showcase-card');
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.length).toBeLessThanOrEqual(8);
+
+    const firstCard = cards[0] as HTMLElement;
+    expect(firstCard.querySelector('.showcase-media img')).toBeTruthy();
+    expect(firstCard.querySelector('.showcase-brand')?.textContent?.trim()).toBeTruthy();
+    expect(firstCard.querySelector('.showcase-title')?.textContent?.trim()).toBeTruthy();
+    expect(firstCard.querySelector('.showcase-price')?.textContent).toContain('LKR');
+    expect(firstCard.querySelector('.showcase-btn-cart')?.textContent).toContain('Add to Cart');
+
+    const qvBtn = firstCard.querySelector('.showcase-btn-qv') as HTMLButtonElement;
+    expect(qvBtn).toBeTruthy();
+    qvBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeTruthy();
   });
 
   it('renders Latest Products with only in-stock active products and Why Choose BIDLIFY (6 items) + Click & Collect (5 steps)', () => {

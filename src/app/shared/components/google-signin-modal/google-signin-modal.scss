@@ -45,9 +45,9 @@
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 
   &:hover {
-    border-color: #f47721;
-    background-color: #fff0e5;
-    color: #f47721;
+    border-color: #f56523;
+    background-color: #fff1ea;
+    color: #f56523;
   }
 }
 
@@ -65,7 +65,7 @@
   position: relative;
   overflow: hidden;
   padding: 1.375rem 1.5rem;
-  background: linear-gradient(145deg, #242424 0%, #303030 100%);
+  background: linear-gradient(145deg, #1b4d3f 0%, #246453 100%);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -84,7 +84,7 @@
   width: 260px;
   height: 260px;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(244, 119, 33, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(245, 101, 35, 0.28), transparent 70%);
   pointer-events: none;
 }
 
@@ -111,8 +111,8 @@
     display: inline-block;
     padding: 0.2rem 0.625rem;
     border-radius: 999px;
-    background: rgba(244, 119, 33, 0.2);
-    color: #fff0e5;
+    background: rgba(245, 101, 35, 0.24);
+    color: #fff1ea;
     font-size: 0.72rem;
     font-weight: 700;
     margin-bottom: 0.5rem;
@@ -157,8 +157,8 @@
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  background: rgba(244, 119, 33, 0.22);
-  color: #f47721;
+  background: rgba(42, 157, 143, 0.25);
+  color: #eaf6f4;
   font-size: 0.8125rem;
   display: inline-flex;
   align-items: center;
@@ -189,7 +189,7 @@
     width: 30px;
     height: 30px;
     border-radius: 8px;
-    background: #f47721;
+    background: #f56523;
     color: #ffffff;
     display: inline-flex;
     align-items: center;
@@ -202,7 +202,7 @@
     font-family: var(--font-display);
     font-weight: 800;
     font-size: 1.0625rem;
-    color: #242424;
+    color: #246453;
   }
 }
 
@@ -211,7 +211,7 @@
 
   h2 {
     font-size: 1.375rem;
-    color: #242424;
+    color: #246453;
     margin: 0 0 0.25rem;
   }
 
@@ -236,8 +236,8 @@
   width: 100%;
   padding: 0.75rem 1rem;
   border-radius: 10px;
-  border: 1px solid #242424;
-  background-color: #242424;
+  border: 1px solid #246453;
+  background-color: #246453;
   color: #ffffff;
   font-weight: 700;
   font-size: 0.9375rem;
@@ -245,9 +245,9 @@
   transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 
   &:hover {
-    background-color: #f47721;
-    border-color: #f47721;
-    box-shadow: 0 8px 20px rgba(244, 119, 33, 0.25);
+    background-color: #f56523;
+    border-color: #f56523;
+    box-shadow: 0 8px 20px rgba(245, 101, 35, 0.25);
   }
 
   .g-icon {
@@ -276,7 +276,7 @@
   transition: color 150ms ease;
 
   &:hover {
-    color: #f47721;
+    color: #2a9d8f;
     text-decoration: underline;
   }
 }

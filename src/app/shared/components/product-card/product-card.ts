@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Product } from '../../../core/models';
 import { AuthService } from '../../../core/services/auth.service';
@@ -26,6 +26,9 @@ export class ProductCardComponent {
   readonly addToCart = output<Product>();
   readonly buyNow = output<Product>();
   readonly cardSelect = output<Product>();
+  readonly wishlistToggle = output<Product>();
+
+  protected readonly wishlisted = signal(false);
 
   protected readonly hasRating = computed(() => {
     const rating = this.product().rating;
@@ -51,6 +54,13 @@ export class ProductCardComponent {
     event.preventDefault();
     event.stopPropagation();
     this.addToCart.emit(this.product());
+  }
+
+  protected onToggleWishlist(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.wishlisted.update((v) => !v);
+    this.wishlistToggle.emit(this.product());
   }
 
   protected onBuyNow(event: Event): void {

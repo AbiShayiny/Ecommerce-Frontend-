@@ -7,7 +7,11 @@ import { CartService } from '../../../../core/services/cart.service';
 import { CatalogService } from '../../../../core/services/catalog.service';
 import { AiRecommendationsComponent } from '../../../../shared/components/ai-recommendations/ai-recommendations';
 import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
-import { QuickViewCartAction } from '../../../../shared/components/product-quick-view-modal/product-quick-view-modal';
+import {
+  ProductQuickViewModalComponent,
+  QuickViewCartAction,
+} from '../../../../shared/components/product-quick-view-modal/product-quick-view-modal';
+import { RatingStarsComponent } from '../../../../shared/components/rating-stars/rating-stars';
 import { SponsoredCarouselComponent } from '../../../../shared/components/sponsored-carousel/sponsored-carousel';
 
 @Component({
@@ -17,6 +21,8 @@ import { SponsoredCarouselComponent } from '../../../../shared/components/sponso
     RouterLink,
     DecimalPipe,
     ProductCardComponent,
+    ProductQuickViewModalComponent,
+    RatingStarsComponent,
     AiRecommendationsComponent,
     SponsoredCarouselComponent,
   ],
@@ -30,24 +36,30 @@ export class HomeComponent {
   private readonly router = inject(Router);
 
   protected readonly cartFeedback = signal<string>('');
-  protected readonly activeCategorySlug = signal<string>('');
+  protected readonly quickViewProduct = signal<Product | null>(null);
 
-  /** Flagship featured product sourced from existing catalog data for the Hero card. */
-  protected readonly heroFeaturedProduct = computed<Product | undefined>(() => {
-    const featured = this.catalog.featuredProducts().filter((p) => p.stock > 0);
-    if (featured.length > 0) return featured[0];
-    return this.catalog.activeProducts().find((p) => p.stock > 0) ?? this.catalog.activeProducts()[0];
-  });
+  /** Diverse selection of up to 8 active electronics products across categories. */
+  protected readonly showcaseProducts = computed<Product[]>(() => {
+    const active = this.catalog.activeProducts();
+    const picked: Product[] = [];
+    const seenCategories = new Set<string>();
 
-  /** Top specifications formatted for the Hero featured product card. */
-  protected readonly heroProductSpecs = computed<string[]>(() => {
-    const p = this.heroFeaturedProduct();
-    if (!p) return [];
-    const entries = Object.entries(p.specs ?? {}).slice(0, 4);
-    if (entries.length > 0) {
-      return entries.map(([key, val]) => `${key}: ${val}`);
+    for (const product of active) {
+      if (picked.length >= 8) break;
+      if (!seenCategories.has(product.categorySlug)) {
+        seenCategories.add(product.categorySlug);
+        picked.push(product);
+      }
     }
-    return [p.shortDescription];
+
+    for (const product of active) {
+      if (picked.length >= 8) break;
+      if (!picked.some((p) => p.id === product.id)) {
+        picked.push(product);
+      }
+    }
+
+    return picked;
   });
 
   /** Recently added active, approved, in-stock products sorted newest first. */
@@ -100,6 +112,14 @@ export class HomeComponent {
     }
 
     proceed();
+  }
+
+  protected openQuickView(product: Product): void {
+    this.quickViewProduct.set(product);
+  }
+
+  protected closeQuickView(): void {
+    this.quickViewProduct.set(null);
   }
 
   private showFeedback(message: string): void {

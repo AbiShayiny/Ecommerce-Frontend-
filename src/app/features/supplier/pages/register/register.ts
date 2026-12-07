@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -16,6 +16,10 @@ export class SupplierRegisterComponent {
   private readonly portal = inject(PortalService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+
+  readonly modalMode = input<boolean>(false);
+  readonly switchToLogin = output<void>();
+  readonly viewPending = output<void>();
 
   protected readonly businessName = signal('');
   protected readonly businessType = signal('Private Limited (Pvt Ltd)');
@@ -36,6 +40,7 @@ export class SupplierRegisterComponent {
   protected readonly nicFrontFileName = signal('');
   protected readonly nicBackFileName = signal('');
   protected readonly businessRegDocName = signal('');
+  protected readonly agreedTerms = signal(false);
 
   protected readonly error = signal('');
   protected readonly submitted = signal(false);
@@ -70,6 +75,11 @@ export class SupplierRegisterComponent {
       return;
     }
 
+    if (!this.agreedTerms()) {
+      this.error.set('Please agree to the Bidlify Supplier Terms & Conditions and Privacy Policy.');
+      return;
+    }
+
     this.error.set('');
     const created = this.portal.registerSupplier({
       businessName: this.businessName().trim(),
@@ -95,7 +105,19 @@ export class SupplierRegisterComponent {
     this.submitted.set(true);
   }
 
+  protected onLoginClick(): void {
+    if (this.modalMode()) {
+      this.switchToLogin.emit();
+      return;
+    }
+    void this.router.navigate(['/supplier/login']);
+  }
+
   protected goToPending(): void {
+    if (this.modalMode()) {
+      this.viewPending.emit();
+      return;
+    }
     void this.router.navigate(['/supplier/pending-approval']);
   }
 }

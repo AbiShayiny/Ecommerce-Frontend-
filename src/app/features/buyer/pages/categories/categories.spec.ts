@@ -69,5 +69,20 @@ describe('CategoriesComponent (Dedicated Categories Screen)', () => {
 
     expect(laptopsAfter).toBe(laptopsBefore + 1);
   });
+
+  it('renders the hero section with Electronics-Only kicker, 4 feature highlights, showcase image, and orange wave', () => {
+    const fixture = TestBed.createComponent(CategoriesComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.kicker')?.textContent?.trim()).toBe('ELECTRONICS-ONLY MARKETPLACE');
+    expect(el.querySelector('.hero-heading')?.textContent).toContain('Electronics');
+    expect(el.querySelector('.hero-heading')?.textContent).toContain('Categories');
+    expect(el.querySelectorAll('.feature-item').length).toBe(4);
+    expect(el.querySelector('.showcase-img')?.getAttribute('src')).toBe(
+      'images/categories-hero-showcase.jpg',
+    );
+    expect(el.querySelector('.hero-orange-wave')).toBeTruthy();
+  });
 });
 

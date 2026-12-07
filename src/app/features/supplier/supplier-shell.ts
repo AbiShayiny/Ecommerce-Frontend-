@@ -32,8 +32,8 @@ export class SupplierShellComponent {
 
     return [
       { label: 'Dashboard', route: '/supplier/dashboard' },
-      { label: 'My Products', route: '/supplier/products' },
-      { label: 'Add Product', route: '/supplier/products/new' },
+      { label: 'My Products', route: '/supplier/products', exact: true },
+      { label: 'Add Product', route: '/supplier/products/new', exact: true },
       { label: 'Promote My Product', route: '/supplier/promotions' },
       { label: 'Inventory / Stock', route: '/supplier/inventory' },
       { label: 'Orders', route: '/supplier/orders', badge: pendingOrders },

@@ -20,6 +20,20 @@ export interface ProductComparisonResult {
 export class AiAssistantService {
   private readonly catalog = inject(CatalogService);
 
+  readonly chatbotOpen = signal(false);
+
+  openChatbot(): void {
+    this.chatbotOpen.set(true);
+  }
+
+  closeChatbot(): void {
+    this.chatbotOpen.set(false);
+  }
+
+  toggleChatbot(): void {
+    this.chatbotOpen.update((v) => !v);
+  }
+
   readonly suggestedQuestions = [
     'How does Click & Collect work?',
     'What laptops are in stock?',

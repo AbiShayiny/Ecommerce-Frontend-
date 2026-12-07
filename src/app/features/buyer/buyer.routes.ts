@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { buyerAuthGuard } from '../../core/guards/auth.guards';
+import { AiAssistantPageComponent } from './pages/ai-assistant/ai-assistant';
 import { CartComponent } from './pages/cart/cart';
 import { CategoriesComponent } from './pages/categories/categories';
 import { CheckoutComponent } from './pages/checkout/checkout';
@@ -65,6 +66,11 @@ export const BUYER_ROUTES: Routes = [
     component: OrderDetailComponent,
     canActivate: [buyerAuthGuard],
     title: 'Order Details — BIDLIFY',
+  },
+  {
+    path: 'ai-assistant',
+    component: AiAssistantPageComponent,
+    title: 'AI Assistant — BIDLIFY',
   },
 ];
 

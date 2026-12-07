@@ -1,45 +1,47 @@
+import { DecimalPipe } from '@angular/common';
 import {
+  AfterViewInit,
+  ChangeDetectorRef,
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
+  NgZone,
   OnDestroy,
   OnInit,
   output,
   signal,
+  viewChild,
+  viewChildren,
 } from '@angular/core';
-import { Product, SponsoredCarouselItem } from '../../../core/models';
+import { Router, RouterLink } from '@angular/router';
+import { Product } from '../../../core/models';
 import { SponsoredPromotionService } from '../../../core/services/sponsored-promotion.service';
-import { ProductCardComponent } from '../product-card/product-card';
 import {
   ProductQuickViewModalComponent,
   QuickViewCartAction,
 } from '../product-quick-view-modal/product-quick-view-modal';
+import { ArcCardFrame, ArcGalleryWebGL, computeArcCardFrames } from './arc-gallery-webgl';
 
-export interface SponsoredCarouselSlot {
-  key: string;
-  item: SponsoredCarouselItem;
-  baseIndex: number;
-  delta: number;
-  isCenter: boolean;
-  isVisible: boolean;
-  transform: string;
-  opacity: number;
-  zIndex: number;
-  brightness: number;
-}
-
-const SLIDES_PER_SECOND = 0.26;
-const MIN_LOOP_SLOTS = 6;
+const AUTO_SCROLL_SPEED = 0.28; // slides per second
 
 @Component({
   selector: 'app-sponsored-carousel',
   standalone: true,
-  imports: [ProductCardComponent, ProductQuickViewModalComponent],
+  imports: [DecimalPipe, RouterLink, ProductQuickViewModalComponent],
   templateUrl: './sponsored-carousel.html',
   styleUrl: './sponsored-carousel.scss',
 })
-export class SponsoredCarouselComponent implements OnInit, OnDestroy {
+export class SponsoredCarouselComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly sponsoredService = inject(SponsoredPromotionService);
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
+
+  private readonly arcCanvas = viewChild<ElementRef<HTMLCanvasElement>>('arcCanvas');
+  private readonly arcStage = viewChild<ElementRef<HTMLElement>>('arcStage');
+  private readonly cardEls = viewChildren<ElementRef<HTMLElement>>('arcCard');
 
   readonly addToCart = output<QuickViewCartAction>();
   readonly buyNow = output<QuickViewCartAction>();
@@ -47,14 +49,17 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
   protected readonly sponsoredItems = this.sponsoredService.activeSponsoredItems;
   protected readonly scrollPhase = signal<number>(0);
   protected readonly isHovered = signal<boolean>(false);
-  protected readonly isTouching = signal<boolean>(false);
+  protected readonly isDragging = signal<boolean>(false);
+  protected readonly isTabHidden = signal<boolean>(false);
   protected readonly reducedMotion = signal<boolean>(false);
+  protected readonly webglSupported = signal<boolean>(false);
   protected readonly quickViewProduct = signal<Product | null>(null);
 
   protected readonly isPaused = computed(
     () =>
       this.isHovered() ||
-      this.isTouching() ||
+      this.isDragging() ||
+      this.isTabHidden() ||
       this.quickViewProduct() !== null ||
       this.reducedMotion() ||
       this.sponsoredItems().length <= 1,
@@ -67,87 +72,51 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
     return (rounded + len) % len;
   });
 
-  protected readonly loopItems = computed(() => {
+  protected readonly cardFrames = computed<ArcCardFrame[]>(() => {
     const items = this.sponsoredItems();
-    const len = items.length;
-    if (len <= 1) {
-      return items.map((item, idx) => ({
-        key: `${item.promotion.id}-0-${idx}`,
-        item,
-        baseIndex: idx,
-      }));
-    }
-
-    const repeats = Math.max(1, Math.ceil(MIN_LOOP_SLOTS / len));
-    const slots: { key: string; item: SponsoredCarouselItem; baseIndex: number }[] = [];
-    for (let r = 0; r < repeats; r++) {
-      for (let i = 0; i < len; i++) {
-        slots.push({
-          key: `${items[i].promotion.id}-r${r}-i${i}`,
-          item: items[i],
-          baseIndex: i,
-        });
-      }
-    }
-    return slots;
+    const { cardW, cardH, mediaH } = this.getCardDimensions();
+    return computeArcCardFrames(
+      items.length,
+      this.scrollPhase(),
+      this.stageWidth,
+      this.stageHeight,
+      cardW,
+      cardH,
+      mediaH,
+    );
   });
 
-  protected readonly renderedSlots = computed<SponsoredCarouselSlot[]>(() => {
-    const slots = this.loopItems();
-    const total = slots.length;
-    if (total === 0) return [];
-    if (total === 1) {
-      return [
-        {
-          ...slots[0],
-          delta: 0,
-          isCenter: true,
-          isVisible: true,
-          transform: 'translate3d(-50%, 0, 0) scale(1)',
-          opacity: 1,
-          zIndex: 20,
-          brightness: 1,
-        },
-      ];
-    }
-
-    const phase = ((this.scrollPhase() % total) + total) % total;
-    const half = total / 2;
-
-    return slots.map((slot, index) => {
-      let delta = index - phase;
-      if (delta > half) delta -= total;
-      if (delta < -half) delta += total;
-
-      const absDelta = Math.abs(delta);
-      const isVisible = absDelta <= 2.35;
-      const scale = Math.max(0.78, 1.04 - absDelta * 0.14);
-      const rotateY = Math.max(-18, Math.min(18, -delta * 10));
-      const opacity = isVisible ? Math.max(0, Math.min(1, 1.05 - absDelta * 0.32)) : 0;
-      const brightness = Math.max(0.84, 1.02 - absDelta * 0.09);
-      const zIndex = Math.max(1, Math.round(20 - absDelta * 6));
-
-      return {
-        ...slot,
-        delta,
-        isCenter: absDelta < 0.45,
-        isVisible,
-        transform: `translate3d(calc(-50% + ${delta} * var(--carousel-step)), 0, 0px) scale(${scale.toFixed(3)}) rotateY(${rotateY.toFixed(2)}deg)`,
-        opacity: Number(opacity.toFixed(3)),
-        zIndex,
-        brightness: Number(brightness.toFixed(3)),
-      };
-    });
-  });
-
+  private webgl = new ArcGalleryWebGL();
+  private resizeObserver: ResizeObserver | null = null;
   private rafId: number | null = null;
   private lastTimestamp: number | null = null;
-  private touchStartX: number | null = null;
-  private touchStartPhase = 0;
+  private velocity = 0;
+  private dragStartX: number | null = null;
+  private dragStartPhase = 0;
+  private dragMoved = false;
+  private lastActiveNotified = -1;
+  private stageWidth = 860;
+  private stageHeight = 360;
   private motionQuery: MediaQueryList | null = null;
+
   private readonly onMotionChange = (event: MediaQueryListEvent) => {
     this.reducedMotion.set(event.matches);
   };
+
+  private readonly onVisibilityChange = () => {
+    if (typeof document !== 'undefined') {
+      this.isTabHidden.set(document.hidden);
+    }
+  };
+
+  constructor() {
+    effect(() => {
+      const items = this.sponsoredItems();
+      if (this.webglSupported()) {
+        this.webgl.syncProducts(items.map((i) => i.product));
+      }
+    });
+  }
 
   ngOnInit(): void {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
@@ -155,6 +124,38 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
       this.reducedMotion.set(this.motionQuery.matches);
       this.motionQuery.addEventListener?.('change', this.onMotionChange);
     }
+    if (typeof document !== 'undefined') {
+      this.isTabHidden.set(document.hidden);
+      document.addEventListener('visibilitychange', this.onVisibilityChange);
+    }
+  }
+
+  ngAfterViewInit(): void {
+    const canvas = this.arcCanvas()?.nativeElement;
+    const stage = this.arcStage()?.nativeElement;
+    if (stage) {
+      this.stageWidth = stage.clientWidth || 860;
+      this.stageHeight = stage.clientHeight || 360;
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect) {
+            this.stageWidth = rect.width;
+            this.stageHeight = rect.height;
+            this.syncRenderFrame();
+          }
+        });
+        this.resizeObserver.observe(stage);
+      }
+    }
+    if (canvas) {
+      const ok = this.webgl.init(canvas);
+      this.webglSupported.set(ok);
+      if (ok) {
+        this.webgl.syncProducts(this.sponsoredItems().map((i) => i.product));
+      }
+    }
+    this.syncRenderFrame();
     this.startLoop();
   }
 
@@ -163,7 +164,13 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    this.webgl.destroy();
     this.motionQuery?.removeEventListener?.('change', this.onMotionChange);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    }
   }
 
   protected onMouseEnter(): void {
@@ -172,45 +179,106 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
 
   protected onMouseLeave(): void {
     this.isHovered.set(false);
+    this.onPointerEnd();
   }
 
-  protected onTouchStart(event: TouchEvent): void {
-    if (this.sponsoredItems().length <= 1 || event.touches.length === 0) return;
-    this.isTouching.set(true);
-    this.touchStartX = event.touches[0].clientX;
-    this.touchStartPhase = this.scrollPhase();
+  protected onPointerDown(event: PointerEvent): void {
+    if ((event.target as HTMLElement)?.closest('button, a')) return;
+    if (this.sponsoredItems().length <= 1) return;
+    this.isDragging.set(true);
+    this.dragStartX = event.clientX;
+    this.dragStartPhase = this.scrollPhase();
+    this.dragMoved = false;
+    this.velocity = 0;
   }
 
-  protected onTouchMove(event: TouchEvent): void {
-    if (this.touchStartX === null || event.touches.length === 0) return;
-    const dx = event.touches[0].clientX - this.touchStartX;
-    const total = this.loopItems().length;
+  protected onPointerMove(event: PointerEvent): void {
+    if (this.dragStartX === null) return;
+    const dx = event.clientX - this.dragStartX;
+    if (Math.abs(dx) > 6) this.dragMoved = true;
+    const total = this.sponsoredItems().length;
     if (total <= 1) return;
-    const phaseShift = -dx / 240;
-    this.scrollPhase.set(((this.touchStartPhase + phaseShift) % total + total) % total);
+    const nextPhase = (((this.dragStartPhase - dx / 250) % total) + total) % total;
+    this.velocity = (nextPhase - this.scrollPhase()) * 0.5;
+    this.scrollPhase.set(nextPhase);
+    this.syncRenderFrame();
   }
 
-  protected onTouchEnd(): void {
-    this.touchStartX = null;
-    this.isTouching.set(false);
+  protected onPointerEnd(): void {
+    this.dragStartX = null;
+    this.isDragging.set(false);
+  }
+
+  protected onWheel(event: WheelEvent): void {
+    const total = this.sponsoredItems().length;
+    if (total <= 1) return;
+    const horizontalDelta =
+      Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX
+        : event.shiftKey
+          ? event.deltaY
+          : 0;
+    if (horizontalDelta === 0) return;
+
+    event.preventDefault();
+    this.scrollPhase.update((p) => (((p + horizontalDelta / 260) % total) + total) % total);
+    this.syncRenderFrame();
   }
 
   protected prev(): void {
-    const total = this.loopItems().length;
+    const total = this.sponsoredItems().length;
     if (total <= 1) return;
     this.scrollPhase.update((p) => (Math.round(p - 1) + total) % total);
+    this.syncRenderFrame();
   }
 
   protected next(): void {
-    const total = this.loopItems().length;
+    const total = this.sponsoredItems().length;
     if (total <= 1) return;
     this.scrollPhase.update((p) => (Math.round(p + 1) + total) % total);
+    this.syncRenderFrame();
   }
 
   protected goTo(index: number): void {
-    const total = this.loopItems().length;
+    const total = this.sponsoredItems().length;
     if (total <= 1) return;
     this.scrollPhase.set(((index % total) + total) % total);
+    this.syncRenderFrame();
+  }
+
+  protected onCardContainerClick(event: Event, index: number, product: Product): void {
+    if (this.dragMoved) {
+      this.dragMoved = false;
+      return;
+    }
+    if ((event.target as HTMLElement)?.closest('button, a')) return;
+    if (index === this.activeIndex()) {
+      void this.router.navigate(['/products', product.id]);
+    } else {
+      this.goTo(index);
+    }
+  }
+
+  protected onQuickViewClick(event: Event, product: Product): void {
+    event.stopPropagation();
+    this.openQuickView(product);
+  }
+
+  protected onAddToCartClick(event: Event, product: Product): void {
+    event.stopPropagation();
+    this.addToCart.emit({ product, quantity: 1 });
+  }
+
+  protected onBuyNowClick(event: Event, product: Product): void {
+    event.stopPropagation();
+    this.buyNow.emit({ product, quantity: 1 });
+  }
+
+  protected onFallbackImageError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img) {
+      img.style.display = 'none';
+    }
   }
 
   protected openQuickView(product: Product): void {
@@ -219,10 +287,6 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
 
   protected closeQuickView(): void {
     this.quickViewProduct.set(null);
-  }
-
-  protected onCardAddToCart(product: Product): void {
-    this.addToCart.emit({ product, quantity: 1 });
   }
 
   protected onModalAddToCart(action: QuickViewCartAction): void {
@@ -234,19 +298,85 @@ export class SponsoredCarouselComponent implements OnInit, OnDestroy {
     this.closeQuickView();
   }
 
+  private getCardDimensions(): { cardW: number; cardH: number; mediaH: number } {
+    const w = this.stageWidth || 860;
+    const cardW = w < 640 ? Math.min(256, Math.max(210, w - 76)) : 276;
+    const mediaH = w < 640 ? 142 : 168;
+    const cardH = mediaH + 148;
+    return { cardW, cardH, mediaH };
+  }
+
+  private syncRenderFrame(): void {
+    const items = this.sponsoredItems();
+    if (items.length === 0) return;
+
+    const { cardW, cardH, mediaH } = this.getCardDimensions();
+    const frames = computeArcCardFrames(
+      items.length,
+      this.scrollPhase(),
+      this.stageWidth,
+      this.stageHeight,
+      cardW,
+      cardH,
+      mediaH,
+    );
+
+    if (this.webglSupported()) {
+      const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+      this.webgl.render(
+        this.stageWidth,
+        this.stageHeight,
+        dpr,
+        items.map((i) => i.product),
+        frames,
+        cardW,
+        mediaH,
+      );
+    }
+
+    const els = this.cardEls();
+    for (let i = 0; i < frames.length; i++) {
+      const el = els[i]?.nativeElement;
+      const f = frames[i];
+      if (!el || !f) continue;
+
+      const tx = f.x - cardW * 0.5;
+      const ty = f.cardCenterY - cardH * 0.5;
+      el.style.width = `${cardW}px`;
+      el.style.height = `${cardH}px`;
+      el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${f.scale.toFixed(3)}) rotateY(${f.tiltYDeg.toFixed(2)}deg)`;
+      el.style.opacity = String(Number(f.alpha.toFixed(3)));
+      el.style.zIndex = String(f.zIndex);
+      el.style.pointerEvents = f.isVisible ? 'auto' : 'none';
+    }
+  }
+
   private startLoop(): void {
     if (typeof requestAnimationFrame === 'undefined') return;
-    const tick = (timestamp: number) => {
-      if (this.lastTimestamp !== null && !this.isPaused()) {
-        const dtSeconds = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
-        const total = this.loopItems().length;
-        if (total > 1) {
-          this.scrollPhase.update((p) => (p + dtSeconds * SLIDES_PER_SECOND) % total);
+    this.ngZone.runOutsideAngular(() => {
+      const tick = (timestamp: number) => {
+        const total = this.sponsoredItems().length;
+        if (this.lastTimestamp !== null && total > 1) {
+          const dt = Math.min(0.05, (timestamp - this.lastTimestamp) / 1000);
+          if (!this.isPaused()) {
+            this.scrollPhase.set((this.scrollPhase() + dt * AUTO_SCROLL_SPEED) % total);
+          } else if (!this.isDragging() && Math.abs(this.velocity) > 0.001) {
+            this.scrollPhase.set((((this.scrollPhase() + this.velocity) % total) + total) % total);
+            this.velocity *= 0.9;
+          }
         }
-      }
-      this.lastTimestamp = timestamp;
+        this.lastTimestamp = timestamp;
+        this.syncRenderFrame();
+
+        const currentActive = this.activeIndex();
+        if (currentActive !== this.lastActiveNotified) {
+          this.lastActiveNotified = currentActive;
+          this.ngZone.run(() => this.cdr.markForCheck());
+        }
+
+        this.rafId = requestAnimationFrame(tick);
+      };
       this.rafId = requestAnimationFrame(tick);
-    };
-    this.rafId = requestAnimationFrame(tick);
+    });
   }
 }

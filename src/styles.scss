@@ -278,8 +278,64 @@ textarea {
 }
 
 /* Responsive Utilities */
+.buyer-shell {
+  --buyer-coral: #f56523;
+  --buyer-coral-hover: #dc5214;
+  --buyer-coral-soft: #fff1ea;
+  --buyer-cream: #f4ede4;
+  --buyer-forest: #246453;
+  --buyer-forest-dark: #1b4d3f;
+  --buyer-forest-light: #2e7d68;
+  --buyer-teal: #2a9d8f;
+  --buyer-teal-hover: #218276;
+  --buyer-teal-soft: #eaf6f4;
+  --buyer-text: #242424;
+  --buyer-border: #e5ddd3;
+
+  --bidlify-navy: #246453;
+  --bidlify-navy-dark: #1b4d3f;
+  --bidlify-navy-light: #2e7d68;
+  --bidlify-orange: #f56523;
+  --bidlify-orange-hover: #dc5214;
+  --bidlify-orange-soft: #fff1ea;
+  --bidlify-offwhite: #f4ede4;
+  --color-text: #242424;
+  --color-border: #e5ddd3;
+  --color-surface-muted: #ede4d8;
+
+  background-color: var(--buyer-cream);
+  color: var(--buyer-text);
+}
+
 .buyer-shell:has(app-home) footer.footer {
   margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  html:has(app-products),
+  body:has(app-products) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .buyer-shell:has(app-products) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+
+    .buyer-main {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    footer.footer {
+      display: none;
+    }
+  }
+}
+
+.buyer-shell footer.footer {
+  padding-bottom: 4rem;
 }
 
 .sr-only {
