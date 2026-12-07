@@ -4,6 +4,7 @@ import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { approvedSupplierGuard } from '../../../core/guards/auth.guards';
 import { AuthService } from '../../../core/services/auth.service';
 import { CatalogService } from '../../../core/services/catalog.service';
+import { PortalService } from '../../../core/services/portal.service';
 import { AiChatbotComponent } from '../ai-chatbot/ai-chatbot';
 import { NavbarComponent } from './navbar';
 
@@ -28,6 +29,7 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
         provideRouter([
           { path: '', component: DummyPageComponent },
           { path: 'products', component: DummyPageComponent },
+          { path: 'products/:id', component: DummyPageComponent },
           { path: 'categories', component: DummyPageComponent },
           { path: 'cart', component: DummyPageComponent },
           { path: 'orders', component: DummyPageComponent },
@@ -47,9 +49,7 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     auth = TestBed.inject(AuthService);
   });
 
-  it('renders Logo, Search Bar, Products, Categories, Supplier, AI Assistant, and Profile Icon in exact order at top and hides Search Bar on scroll', () => {
-    const catalog = TestBed.inject(CatalogService);
-    catalog.resetScrollPosition();
+  it('renders Logo, Search Bar, Products, Categories, Supplier, AI Assistant, and Profile Icon in exact order', () => {
     const fixture = TestBed.createComponent(NavbarComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -73,15 +73,6 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     expect(supplierIdx).toBeGreaterThan(categoriesIdx);
     expect(aiIdx).toBeGreaterThan(supplierIdx);
     expect(profileIdx).toBeGreaterThan(aiIdx);
-
-    // Scrolling down hides Navbar Search Bar; scrolling back up restores it
-    catalog.updateScrollPosition(200);
-    fixture.detectChanges();
-    expect(el.querySelector('app-catalog-search-bar')).toBeNull();
-
-    catalog.updateScrollPosition(10);
-    fixture.detectChanges();
-    expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
 
     const aiBtn = el.querySelector('button.ai-assistant-btn') as HTMLButtonElement;
     expect(aiBtn.querySelector('svg.ai-bot-icon')).toBeTruthy();
@@ -156,25 +147,29 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     expect(router.url).toBe('/supplier/dashboard');
   });
 
-  it('opens Buyer Login on Profile Icon click, navigates to / after Buyer login, and keeps Buyer/Supplier sessions separate', async () => {
+  it('opens Buyer Login on Profile Icon click, returns to the exact originating Buyer URL (Categories, Products, Product Details, Cart), and keeps Buyer/Supplier sessions separate', async () => {
     const fixture = TestBed.createComponent(NavHostComponent);
-    await router.navigateByUrl('/products');
-    fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    const profileBtn = el.querySelector('.profile-icon-btn') as HTMLButtonElement;
-    expect(profileBtn).toBeTruthy();
-    profileBtn.click();
-    fixture.detectChanges();
+    for (const originUrl of ['/categories', '/products', '/products/prod-1', '/cart']) {
+      auth.signOutBuyer();
+      await router.navigateByUrl(originUrl);
+      fixture.detectChanges();
 
-    expect(auth.googleModalOpen()).toBe(true);
-    auth.signInBuyerWithGoogle('buyer@bidlify.lk', 'Buyer One');
-    fixture.detectChanges();
-    await fixture.whenStable();
+      const profileBtn = el.querySelector('.profile-icon-btn') as HTMLButtonElement;
+      expect(profileBtn).toBeTruthy();
+      profileBtn.click();
+      fixture.detectChanges();
 
-    expect(auth.isBuyerSignedIn()).toBe(true);
-    expect(auth.currentSupplier()).toBeNull();
-    expect(router.url).toBe('/');
+      expect(auth.googleModalOpen()).toBe(true);
+      auth.signInBuyerWithGoogle('buyer@bidlify.lk', 'Buyer One');
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(auth.isBuyerSignedIn()).toBe(true);
+      expect(auth.currentSupplier()).toBeNull();
+      expect(router.url).toBe(originUrl);
+    }
 
     auth.signOutBuyer();
     expect(auth.isBuyerSignedIn()).toBe(false);
@@ -193,7 +188,6 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
 
   it('submits Navbar search to CatalogService.searchQuery and navigates to /products', async () => {
     const catalog = TestBed.inject(CatalogService);
-    catalog.resetScrollPosition();
     const fixture = TestBed.createComponent(NavHostComponent);
     await router.navigateByUrl('/');
     fixture.detectChanges();
@@ -213,6 +207,59 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
 
     expect(catalog.searchQuery()).toBe('Galaxy');
     expect(router.url).toBe('/products');
+  });
+
+  it('toggles Buyer Notification dropdown, marks individual/all as read, closes on outside click, preserves state across routes, and shows empty state', async () => {
+    const portal = TestBed.inject(PortalService);
+    const fixture = TestBed.createComponent(NavHostComponent);
+    await router.navigateByUrl('/products');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Initial unread badge reflects Buyer unread notifications (2)
+    const initialUnread = portal.getNotificationsFor('buyer').filter((n) => !n.read).length;
+    expect(initialUnread).toBe(2);
+    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('2');
+    expect(el.querySelector('.notification-dropdown')).toBeNull();
+
+    // Click Bell icon -> opens dropdown
+    const bellBtn = el.querySelector('.notification-btn') as HTMLButtonElement;
+    bellBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.notification-dropdown')).toBeTruthy();
+    expect(el.querySelectorAll('.notif-item').length).toBe(3);
+    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(2);
+
+    // Mark one notification as read -> unread badge updates immediately
+    const firstReadBtn = el.querySelector('.notif-read-btn') as HTMLButtonElement;
+    firstReadBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('1');
+    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(1);
+
+    // Navigate to /categories -> read state is preserved
+    await router.navigateByUrl('/categories');
+    fixture.detectChanges();
+    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('1');
+
+    // Mark all as read -> badge hides, Supplier/Admin notifications stay untouched
+    (el.querySelector('.notif-mark-all-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.notif-badge')).toBeNull();
+    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(0);
+    expect(portal.getNotificationsFor('supplier').some((n) => !n.read)).toBe(true);
+    expect(portal.getNotificationsFor('admin').some((n) => !n.read)).toBe(true);
+
+    // Click outside dropdown -> closes it
+    document.body.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.notification-dropdown')).toBeNull();
+
+    // Empty state when no Buyer notifications exist
+    portal.notifications.update((list) => list.filter((n) => n.recipientRole !== 'buyer'));
+    bellBtn.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.notif-empty')).toBeTruthy();
   });
 });
 

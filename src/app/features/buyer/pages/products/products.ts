@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Product } from '../../../../core/models';
@@ -32,12 +32,11 @@ export interface ActiveFilterChip {
   templateUrl: './products.html',
   styleUrl: './products.scss',
 })
-export class ProductsComponent implements OnInit, AfterViewInit {
+export class ProductsComponent implements OnInit {
   protected readonly catalog = inject(CatalogService);
   private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
-  private readonly resultsColumn = viewChild<ElementRef<HTMLElement>>('resultsColumn');
 
   protected readonly selectedCategory = signal<string>('all');
   protected readonly activeCategoryDetails = computed(() => {
@@ -145,15 +144,6 @@ export class ProductsComponent implements OnInit, AfterViewInit {
     });
   }
 
-  ngAfterViewInit(): void {
-    if (window.innerWidth >= 1024) {
-      const scrollTop = this.resultsColumn()?.nativeElement.scrollTop ?? 0;
-      this.catalog.syncScrollPosition(scrollTop);
-    } else {
-      this.catalog.syncScrollPosition(window.scrollY || document.documentElement.scrollTop || 0);
-    }
-  }
-
   protected onCategoryChange(categorySlug: string): void {
     this.selectedCategory.set(categorySlug || 'all');
     this.selectedBrand.set('all');
@@ -184,13 +174,6 @@ export class ProductsComponent implements OnInit, AfterViewInit {
 
   protected toggleMobileFilters(): void {
     this.mobileFiltersOpen.update((v) => !v);
-  }
-
-  protected onResultsScroll(event: Event): void {
-    const el = event.target as HTMLElement | null;
-    if (el) {
-      this.catalog.updateScrollPosition(el.scrollTop);
-    }
   }
 
   protected clearFilters(): void {

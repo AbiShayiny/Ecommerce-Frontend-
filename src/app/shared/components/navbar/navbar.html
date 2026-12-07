@@ -5,13 +5,11 @@
       <span class="brand-text">BIDLIFY</span>
     </a>
 
-    @if (!catalog.isScrolled()) {
-      <app-catalog-search-bar
-        class="navbar-search-desktop"
-        variant="navbar"
-        (submitted)="closeMobileMenu()"
-      />
-    }
+    <app-catalog-search-bar
+      class="navbar-search-desktop"
+      variant="navbar"
+      (submitted)="closeMobileMenu()"
+    />
 
     <nav class="desktop-nav" aria-label="Primary navigation">
       <a routerLink="/products" routerLinkActive="active">Products</a>
@@ -53,6 +51,88 @@
         <span class="ai-label">AI Assistant</span>
       </button>
 
+      <div #notificationMenu class="notification-menu">
+        <button
+          type="button"
+          class="notification-btn"
+          [attr.aria-expanded]="notificationsOpen()"
+          aria-haspopup="true"
+          [attr.aria-label]="
+            unreadNotificationsCount() > 0
+              ? 'Notifications (' + unreadNotificationsCount() + ' unread)'
+              : 'Notifications'
+          "
+          title="Notifications"
+          (click)="toggleNotifications($event)"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+          @if (unreadNotificationsCount() > 0) {
+            <span class="notif-badge">{{ unreadNotificationsCount() }}</span>
+          }
+        </button>
+
+        @if (notificationsOpen()) {
+          <div class="notification-dropdown" role="region" aria-label="Buyer notifications">
+            <div class="notif-dropdown-header">
+              <strong>Notifications</strong>
+              @if (unreadNotificationsCount() > 0) {
+                <button
+                  type="button"
+                  class="notif-mark-all-btn"
+                  (click)="markAllNotificationsRead()"
+                >
+                  Mark all as read
+                </button>
+              }
+            </div>
+
+            @if (buyerNotifications().length > 0) {
+              <ul class="notif-list">
+                @for (notif of buyerNotifications(); track notif.id) {
+                  <li class="notif-item" [class.is-unread]="!notif.read">
+                    <div class="notif-item-top">
+                      <span class="notif-title">{{ notif.title }}</span>
+                      <span class="notif-status-dot" [attr.aria-label]="notif.read ? 'Read' : 'Unread'"></span>
+                    </div>
+                    <p class="notif-message">{{ notif.message }}</p>
+                    <div class="notif-item-footer">
+                      <span class="notif-time">{{ notif.createdAt }}</span>
+                      @if (!notif.read) {
+                        <button
+                          type="button"
+                          class="notif-read-btn"
+                          (click)="markNotificationRead(notif.id)"
+                        >
+                          Mark as read
+                        </button>
+                      } @else {
+                        <span class="notif-read-label">Read</span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="notif-empty">
+                <p>No notifications yet.</p>
+                <span>Order updates and electronics deals will appear here.</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
       @if (auth.currentBuyer(); as buyer) {
         <div class="buyer-pill">
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
@@ -90,13 +170,11 @@
 
   @if (mobileMenuOpen()) {
     <div class="mobile-drawer">
-      @if (!catalog.isScrolled()) {
-        <app-catalog-search-bar
-          class="navbar-search-mobile"
-          variant="navbar"
-          (submitted)="closeMobileMenu()"
-        />
-      }
+      <app-catalog-search-bar
+        class="navbar-search-mobile"
+        variant="navbar"
+        (submitted)="closeMobileMenu()"
+      />
       <a routerLink="/products" (click)="closeMobileMenu()">Products</a>
       <a routerLink="/categories" (click)="closeMobileMenu()">Categories</a>
       <button type="button" class="mobile-nav-btn" (click)="openSupplierModal()">Supplier</button>

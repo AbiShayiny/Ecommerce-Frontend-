@@ -1,15 +1,19 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { MOCK_ADMIN_USER, MOCK_BUYERS, MOCK_SUPPLIERS } from '../data/mock-data';
 import { AdminUser, BuyerUser, SupplierUser } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly router = inject(Router);
+
   readonly currentBuyer = signal<BuyerUser | null>(null);
   readonly currentSupplier = signal<SupplierUser | null>(null);
   readonly currentAdmin = signal<AdminUser | null>(null);
 
   readonly googleModalOpen = signal<boolean>(false);
   private pendingBuyerAction: (() => void) | null = null;
+  private returnUrl: string | null = null;
 
   readonly isBuyerSignedIn = computed(() => this.currentBuyer() !== null);
   readonly isApprovedSupplier = computed(
@@ -18,6 +22,7 @@ export class AuthService {
   readonly isAdminSignedIn = computed(() => this.currentAdmin() !== null);
 
   openGoogleSignIn(afterSignIn?: () => void): void {
+    this.returnUrl = this.router.url || '/';
     this.pendingBuyerAction = afterSignIn ?? null;
     this.googleModalOpen.set(true);
   }
@@ -25,6 +30,7 @@ export class AuthService {
   closeGoogleSignIn(): void {
     this.googleModalOpen.set(false);
     this.pendingBuyerAction = null;
+    this.returnUrl = null;
   }
 
   signInBuyerWithGoogle(email?: string, name?: string): void {
@@ -37,8 +43,14 @@ export class AuthService {
     this.currentBuyer.set(buyer);
     this.googleModalOpen.set(false);
     const callback = this.pendingBuyerAction;
+    const targetUrl = this.returnUrl;
     this.pendingBuyerAction = null;
-    callback?.();
+    this.returnUrl = null;
+    if (callback) {
+      callback();
+    } else if (targetUrl) {
+      void this.router.navigateByUrl(targetUrl);
+    }
   }
 
   signOutBuyer(): void {

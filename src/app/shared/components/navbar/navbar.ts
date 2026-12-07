@@ -1,8 +1,8 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AiAssistantService } from '../../../core/services/ai-assistant.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { CatalogService } from '../../../core/services/catalog.service';
+import { PortalService } from '../../../core/services/portal.service';
 import { SupplierRegisterComponent } from '../../../features/supplier/pages/register/register';
 import { CatalogSearchBarComponent } from '../catalog-search-bar/catalog-search-bar';
 
@@ -15,18 +15,53 @@ import { CatalogSearchBarComponent } from '../catalog-search-bar/catalog-search-
 })
 export class NavbarComponent {
   protected readonly auth = inject(AuthService);
-  protected readonly catalog = inject(CatalogService);
   protected readonly ai = inject(AiAssistantService);
+  protected readonly portal = inject(PortalService);
   private readonly router = inject(Router);
+  private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
 
   protected readonly mobileMenuOpen = signal(false);
   protected readonly supplierModalOpen = signal(false);
+  protected readonly notificationsOpen = signal(false);
+
+  protected readonly buyerNotifications = computed(() =>
+    this.portal.getNotificationsFor('buyer'),
+  );
+  protected readonly unreadNotificationsCount = computed(
+    () => this.buyerNotifications().filter((n) => !n.read).length,
+  );
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
     if (this.supplierModalOpen()) {
       this.closeSupplierModal();
     }
+    if (this.notificationsOpen()) {
+      this.notificationsOpen.set(false);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.notificationsOpen()) return;
+    const menuEl = this.notificationMenu()?.nativeElement;
+    if (menuEl && !menuEl.contains(event.target as Node)) {
+      this.notificationsOpen.set(false);
+    }
+  }
+
+  protected toggleNotifications(event: MouseEvent): void {
+    event.stopPropagation();
+    this.mobileMenuOpen.set(false);
+    this.notificationsOpen.update((open) => !open);
+  }
+
+  protected markNotificationRead(id: string): void {
+    this.portal.markNotificationRead(id);
+  }
+
+  protected markAllNotificationsRead(): void {
+    this.portal.markAllNotificationsRead('buyer');
   }
 
   protected toggleMobileMenu(): void {
@@ -60,9 +95,7 @@ export class NavbarComponent {
 
   protected openBuyerProfileLogin(): void {
     this.mobileMenuOpen.set(false);
-    this.auth.openGoogleSignIn(() => {
-      void this.router.navigate(['/']);
-    });
+    this.auth.openGoogleSignIn();
   }
 
   protected openAiAssistant(): void {

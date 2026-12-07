@@ -196,34 +196,19 @@ describe('Category Navigation & Filtering Flows', () => {
     expect(el.querySelector('.results-column .ai-rec-wrapper app-ai-recommendations')).toBeTruthy();
   });
 
-  it('moves Search Bar from Navbar to bottom of Products page after scrolling and restores it at top', async () => {
-    catalog.resetScrollPosition();
+  it('keeps the single Search Bar inside the top Navbar without a fixed bottom Search Bar', async () => {
     const fixture = TestBed.createComponent(App);
     await router.navigateByUrl('/products');
     fixture.detectChanges();
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
-    // At top: Search Bar is in Navbar, not at bottom
     expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
     expect(el.querySelector('app-navbar app-catalog-search-bar')).toBeTruthy();
     expect(el.querySelector('.fixed-bottom-search')).toBeNull();
 
-    // Scroll results column down past threshold -> Navbar Search disappears, fixed bottom Search appears
-    const resultsCol = el.querySelector('.results-column') as HTMLElement;
-    Object.defineProperty(resultsCol, 'scrollTop', { value: 200, configurable: true });
-    resultsCol.dispatchEvent(new Event('scroll'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
-    expect(el.querySelector('app-navbar app-catalog-search-bar')).toBeNull();
-    expect(el.querySelector('.fixed-bottom-search app-catalog-search-bar')).toBeTruthy();
-    expect(el.querySelector('.buyer-shell.has-bottom-search')).toBeTruthy();
-
-    // Search works from fixed bottom position
-    const searchInput = el.querySelector('.fixed-bottom-search input[type="search"]') as HTMLInputElement;
-    const searchForm = el.querySelector('.fixed-bottom-search form') as HTMLFormElement;
+    const searchInput = el.querySelector('app-navbar input[type="search"]') as HTMLInputElement;
+    const searchForm = el.querySelector('app-navbar form') as HTMLFormElement;
     searchInput.value = 'Galaxy';
     searchInput.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
@@ -235,14 +220,5 @@ describe('Category Navigation & Filtering Flows', () => {
     expect(el.querySelectorAll('.product-grid--catalog app-product-card').length).toBeLessThan(
       catalog.activeProducts().length,
     );
-
-    // Scroll back to top -> fixed bottom Search disappears, Navbar Search returns
-    Object.defineProperty(resultsCol, 'scrollTop', { value: 0, configurable: true });
-    resultsCol.dispatchEvent(new Event('scroll'));
-    fixture.detectChanges();
-
-    expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
-    expect(el.querySelector('app-navbar app-catalog-search-bar')).toBeTruthy();
-    expect(el.querySelector('.fixed-bottom-search')).toBeNull();
   });
 });
