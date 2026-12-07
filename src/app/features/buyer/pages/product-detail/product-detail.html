@@ -4,6 +4,9 @@
   }
 
   <div class="container page-wrap">
+    <div style="margin-bottom: 0.875rem;">
+      <app-back-button />
+    </div>
     @if (product(); as p) {
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <a routerLink="/">Home</a>
@@ -167,7 +170,7 @@
       @if (relatedProducts().length > 0) {
         <section class="related-section">
           <h2>Related Electronics</h2>
-          <div class="related-grid">
+          <div class="product-grid">
             @for (item of relatedProducts(); track item.id) {
               <app-product-card [product]="item" (addToCart)="handleAddToCart(item, 1)" />
             }

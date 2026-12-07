@@ -5,88 +5,223 @@
     </div>
   }
 
-  <!-- Hero Section -->
-  <section class="hero-section">
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <span class="hero-eyebrow">Verified Electronics • Click &amp; Collect</span>
-        <h1>Upgrade Your Tech with Confidence on BIDLIFY</h1>
-        <p>
-          Shop curated laptops, 5G smartphones, studio audio, monitors, and accessories from
-          approved electronics suppliers—order online and collect at your nearest BIDLIFY branch.
-        </p>
+  <!-- 2. Full-Width Hero Section -->
+  <section class="hero-section" aria-labelledby="hero-heading">
+    <svg class="hero-circuit hero-circuit--left" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+      <path d="M0 24h68l18 18h46M0 54h48l16-16h34M0 84h86l20 20h42" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="132" cy="42" r="3.5" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="98" cy="38" r="3.5" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="148" cy="104" r="3.5" stroke="currentColor" stroke-width="1.4" />
+    </svg>
+    <svg class="hero-circuit hero-circuit--right" viewBox="0 0 220 120" fill="none" aria-hidden="true">
+      <path d="M220 24h-68l-18 18H88M220 54h-48l-16-16h-34M220 84h-86l-20 20H72" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="88" cy="42" r="3.5" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="122" cy="38" r="3.5" stroke="currentColor" stroke-width="1.4" />
+      <circle cx="72" cy="104" r="3.5" stroke="currentColor" stroke-width="1.4" />
+    </svg>
 
-        <div class="hero-actions">
-          <a routerLink="/products" class="btn-buyer-primary">Shop Now</a>
-          <a routerLink="/categories" class="btn-buyer-outline">Explore Products</a>
+    <div class="container hero-shell">
+      <div class="hero-stage">
+        <div class="hero-showcase hero-showcase--left">
+          <img
+            src="images/hero-showcase-left.jpg"
+            alt="Laptop and wireless over-ear headphones on display podiums"
+            class="hero-showcase-img"
+            loading="eager"
+            decoding="async"
+          />
         </div>
 
-        <div class="hero-stats">
-          <div class="stat-item">
+        <div class="hero-inner">
+          <span class="card-badge hero-eyebrow">Verified Electronics · Click &amp; Collect</span>
+          <h1 id="hero-heading">Upgrade Your Tech with Confidence <br class="hero-br" />on <span class="brand-accent">BIDLIFY<svg class="brand-underline" viewBox="0 0 180 14" fill="none" aria-hidden="true"><path d="M3 10.5C52 3.5 122 3 177 8.5" stroke="#F56523" stroke-width="4.5" stroke-linecap="round" /></svg></span></h1>
+          <p class="hero-desc">
+            Shop curated laptops, 5G smartphones, studio audio, monitors, and accessories from
+            approved electronics suppliers—order online and collect at your nearest BIDLIFY branch.
+          </p>
+
+          <div class="hero-actions">
+            <a routerLink="/products" class="btn btn-buyer-primary">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="20" r="1.5" />
+                <circle cx="17" cy="20" r="1.5" />
+                <path d="M3 4h2l2.4 10.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H7" />
+              </svg>
+              <span>Shop Now</span>
+            </a>
+            <a routerLink="/categories" class="btn btn-buyer-white">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.2" />
+                <rect x="14" y="3" width="7" height="7" rx="1.2" />
+                <rect x="3" y="14" width="7" height="7" rx="1.2" />
+                <rect x="14" y="14" width="7" height="7" rx="1.2" />
+              </svg>
+              <span>Explore Products</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-showcase hero-showcase--right">
+          <img
+            src="images/hero-showcase-right.jpg"
+            alt="Smartphone, wireless earbuds, smartwatch, and digital camera on display podiums"
+            class="hero-showcase-img"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+      </div>
+
+      <div class="hero-stats" aria-label="BIDLIFY highlights">
+        <div class="stat-item">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+              <rect x="9.5" y="9.5" width="5" height="5" rx="0.8" />
+              <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+            </svg>
+          </span>
+          <div class="stat-copy">
             <strong>100%</strong>
             <span>Electronics Catalog</span>
           </div>
-          <div class="stat-item">
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l1.5-5h15L21 9" />
+              <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+              <path d="M5 12v8h14v-8" />
+              <path d="M10 20v-5h4v5" />
+            </svg>
+          </span>
+          <div class="stat-copy">
             <strong>{{ cart.branches().length }} Hubs</strong>
             <span>Click &amp; Collect Branches</span>
           </div>
-          <div class="stat-item">
+        </div>
+        <div class="stat-item">
+          <span class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="3.5" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a3.5 3.5 0 0 1 0 6.74" />
+            </svg>
+          </span>
+          <div class="stat-copy">
             <strong>Guest</strong>
             <span>Free Browsing</span>
           </div>
         </div>
       </div>
-
-      <div class="hero-visual">
-        <div class="hero-card">
-          <span class="card-badge">Featured Flagship</span>
-          <h3>ProBook Ultra 14 OLED</h3>
-          <p>Intel Core Ultra 7 • 16GB RAM • 1TB NVMe SSD</p>
-          <div class="card-meta">
-            <span class="card-price">LKR 389,000</span>
-            <a routerLink="/products" class="card-link">View Catalog →</a>
-          </div>
-        </div>
-      </div>
     </div>
+
+    <svg class="hero-wave hero-wave--left" viewBox="0 0 420 110" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M0 15C135 55 265 82 420 110H0V15Z" fill="#F56523" />
+    </svg>
+    <svg class="hero-wave hero-wave--right" viewBox="0 0 560 150" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <path d="M0 150C160 120 265 135 370 86C450 48 505 18 560 0V150H0Z" fill="#F56523" />
+    </svg>
   </section>
 
-  <!-- Electronics Categories -->
-  <section class="section-block">
+  <!-- 3. 3D Automatic Side-Scrolling Sponsored Products Carousel -->
+  <app-sponsored-carousel
+    (addToCart)="handleSponsoredAddToCart($event)"
+    (buyNow)="handleSponsoredBuyNow($event)"
+  />
+
+  <!-- 4. Electronics Product Showcase -->
+  <section class="section-block section-viewport" aria-labelledby="showcase-heading">
     <div class="container">
       <div class="section-header">
         <div>
-          <span class="section-kicker">Browse by Category</span>
-          <h2>Electronics Categories</h2>
+          <span class="section-kicker">Electronics Marketplace</span>
+          <h2 id="showcase-heading">Explore Our Electronics</h2>
+          <p>Discover the latest technology from trusted BIDLIFY suppliers.</p>
         </div>
-        <a routerLink="/categories" class="view-all-link">View All Categories →</a>
+        <a routerLink="/products" class="view-all-link">View All Products →</a>
       </div>
 
-      <div class="categories-grid">
-        @for (category of catalog.activeCategories(); track category.id) {
-          <a [routerLink]="['/categories', category.slug]" class="category-card">
-            <span class="category-badge">{{ category.productCount }} items</span>
-            <h3>{{ category.name }}</h3>
-            <p>{{ category.description }}</p>
-            <span class="category-cta">Explore →</span>
-          </a>
-        }
-      </div>
+      @if (showcaseProducts().length > 0) {
+        <div class="showcase-grid">
+          @for (product of showcaseProducts(); track product.id) {
+            <article class="showcase-card card">
+              <a [routerLink]="['/products', product.id]" class="showcase-media">
+                <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+                <span class="showcase-cat-pill">{{ product.categoryName }}</span>
+              </a>
+
+              <div class="showcase-body">
+                <div class="showcase-meta">
+                  <span class="showcase-brand">{{ product.brand }}</span>
+                  <span class="showcase-stock" [class.out]="product.stock === 0">
+                    {{ product.stock > 0 ? product.stock + ' in stock' : 'Out of stock' }}
+                  </span>
+                </div>
+
+                <a [routerLink]="['/products', product.id]" class="showcase-title" [title]="product.name">
+                  {{ product.name }}
+                </a>
+
+                @if (product.supplierName) {
+                  <span class="showcase-supplier">By {{ product.supplierName }}</span>
+                }
+
+                <div class="showcase-rating">
+                  @if (product.rating > 0) {
+                    <app-rating-stars [rating]="product.rating" [reviewCount]="product.reviewCount" />
+                  } @else {
+                    <span class="rating-placeholder">New arrival</span>
+                  }
+                </div>
+
+                <div class="showcase-footer">
+                  <div class="showcase-price-row">
+                    <span class="showcase-price">LKR {{ product.price | number }}</span>
+                    @if (product.originalPrice) {
+                      <span class="showcase-old-price">LKR {{ product.originalPrice | number }}</span>
+                    }
+                  </div>
+
+                  <div class="showcase-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm showcase-btn-qv"
+                      (click)="openQuickView(product)"
+                    >
+                      Quick View
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm showcase-btn-cart"
+                      [disabled]="product.stock === 0"
+                      (click)="handleAddToCart(product)"
+                    >
+                      {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
     </div>
   </section>
 
-  <!-- Featured Electronics Products -->
-  <section class="section-block featured-section">
+  <!-- 5. Popular / Featured Products -->
+  <section class="section-block section-white section-viewport" aria-labelledby="featured-heading">
     <div class="container">
       <div class="section-header">
         <div>
           <span class="section-kicker">Top Picks</span>
-          <h2>Featured Electronics</h2>
+          <h2 id="featured-heading">Popular &amp; Featured Electronics</h2>
         </div>
         <a routerLink="/products" class="view-all-link">Explore All Products →</a>
       </div>
 
-      <div class="products-grid">
+      <div class="product-grid">
         @for (product of catalog.featuredProducts(); track product.id) {
           <app-product-card [product]="product" (addToCart)="handleAddToCart($event)" />
         }
@@ -94,31 +229,135 @@
     </div>
   </section>
 
-  <!-- AI Product Recommendations -->
-  <section class="section-block">
+  <!-- 6. Latest Products -->
+  <section class="section-block section-viewport" aria-labelledby="latest-heading">
     <div class="container">
-      <app-ai-recommendations />
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">Fresh Arrivals</span>
+          <h2 id="latest-heading">Latest Products</h2>
+        </div>
+        <a routerLink="/products" class="view-all-link">View All →</a>
+      </div>
+
+      <div class="product-grid">
+        @for (product of latestProducts(); track product.id) {
+          <app-product-card [product]="product" (addToCart)="handleAddToCart($event)" />
+        }
+      </div>
     </div>
   </section>
 
-  <!-- Click & Collect Information -->
-  <section class="section-block">
+  <!-- AI Product Recommendations -->
+  <section class="section-block section-white" aria-label="AI product recommendations">
+    <div class="container">
+      <app-ai-recommendations (addToCart)="handleAddToCart($event)" />
+    </div>
+  </section>
+
+  <!-- 7. Why Choose BIDLIFY -->
+  <section class="section-block section-viewport" aria-labelledby="why-bidlify-heading">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="section-kicker">The BIDLIFY Advantage</span>
+          <h2 id="why-bidlify-heading">Why Choose BIDLIFY</h2>
+          <p>
+            Built exclusively for authentic electronics shopping with reliable in-store pickup across
+            Sri Lanka.
+          </p>
+        </div>
+      </div>
+
+      <div class="why-grid">
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">✓</div>
+          <h3>Verified Electronics Suppliers</h3>
+          <p>
+            Every laptop, smartphone, monitor, and audio device is sourced from admin-verified local
+            electronics partners.
+          </p>
+        </article>
+
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">⚡</div>
+          <h3>Electronics-Only Marketplace</h3>
+          <p>
+            100% curated tech catalog with standardized specifications, clear model numbers, and
+            transparent LKR pricing.
+          </p>
+        </article>
+
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">🔒</div>
+          <h3>Secure Shopping</h3>
+          <p>
+            Protected buyer checkout with Google Sign-In, verified payment receipts, and strict
+            merchant governance.
+          </p>
+        </article>
+
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">🏬</div>
+          <h3>Click &amp; Collect</h3>
+          <p>
+            Reserve online and inspect your device in person at our Colombo, Kandy, or Galle
+            pickup branches with zero delivery wait.
+          </p>
+        </article>
+
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">📦</div>
+          <h3>Easy Order Tracking</h3>
+          <p>
+            Track every milestone from order confirmation to Ready for Pickup directly inside My
+            Orders.
+          </p>
+        </article>
+
+        <article class="why-card">
+          <div class="why-icon" aria-hidden="true">💬</div>
+          <h3>Buyer Support</h3>
+          <p>
+            Dedicated branch counter assistance and AI-guided product discovery to help you pick
+            the right hardware.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Click & Collect Information -->
+  <section class="section-block section-white section-viewport" aria-labelledby="click-collect-heading">
     <div class="container">
       <div class="click-collect-banner">
         <div class="cc-intro">
           <span class="section-kicker">Click &amp; Collect Only</span>
-          <h2>Convenient In-Store Pickup Across Sri Lanka</h2>
+          <h2 id="click-collect-heading">How Click &amp; Collect Works</h2>
           <p>
             Every BIDLIFY electronics order is fulfilled via Click &amp; Collect at our verified
-            pickup branches. Inspect your device at the counter with zero delivery wait.
+            pickup branches. Inspect your device at the counter before taking it home.
           </p>
-          <a routerLink="/products" class="btn-buyer-primary">Start Shopping</a>
+
+          <ol class="cc-steps-list">
+            @for (item of clickCollectSteps; track item.step) {
+              <li>
+                <span class="step-num">{{ item.step }}</span>
+                <div>
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.desc }}</span>
+                </div>
+              </li>
+            }
+          </ol>
+
+          <a routerLink="/products" class="btn btn-buyer-primary">Start Shopping</a>
         </div>
 
         <div class="branches-grid">
           @for (branch of cart.branches(); track branch.id) {
             <div class="branch-card">
-              <span class="branch-city">{{ branch.city }}</span>
+              <span class="card-badge">{{ branch.city }}</span>
               <h3>{{ branch.name }}</h3>
               <p>{{ branch.address }}</p>
               <span class="branch-hours">{{ branch.hours }}</span>
@@ -128,5 +367,11 @@
       </div>
     </div>
   </section>
-</div>
 
+  <app-product-quick-view-modal
+    [product]="quickViewProduct()"
+    (closed)="closeQuickView()"
+    (addToCart)="handleSponsoredAddToCart($event)"
+    (buyNow)="handleSponsoredBuyNow($event)"
+  />
+</div>

@@ -1,7 +1,15 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
 .rating-stars {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
+  min-height: 1.25rem;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .star-btn {

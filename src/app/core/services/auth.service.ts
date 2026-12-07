@@ -50,8 +50,11 @@ export class AuthService {
     _password: string,
     allSuppliers: SupplierUser[] = MOCK_SUPPLIERS,
   ): { ok: boolean; message: string; supplier?: SupplierUser } {
+    const normalized = email.trim().toLowerCase();
     const match = allSuppliers.find(
-      (s) => s.email.toLowerCase() === email.trim().toLowerCase(),
+      (s) =>
+        s.email.toLowerCase() === normalized ||
+        s.phone.replace(/\s+/g, '').toLowerCase() === normalized.replace(/\s+/g, ''),
     );
     if (!match) {
       return { ok: false, message: 'No supplier account found with that email address.' };

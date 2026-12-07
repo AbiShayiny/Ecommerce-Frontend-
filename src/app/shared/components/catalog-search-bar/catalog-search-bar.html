@@ -1,0 +1,29 @@
+<form
+  class="catalog-search-form"
+  [class.catalog-search-form--navbar]="variant() === 'navbar'"
+  [class.catalog-search-form--bottom]="variant() === 'bottom'"
+  (ngSubmit)="onSearch()"
+>
+  <div class="catalog-search-input-wrap">
+    <input
+      type="search"
+      name="catalogSearch"
+      placeholder="Search laptops, phones, audio, monitors..."
+      [ngModel]="searchTerm()"
+      (ngModelChange)="searchTerm.set($event)"
+      aria-label="Search electronics"
+    />
+    @if (searchTerm()) {
+      <button
+        type="button"
+        class="catalog-clear-btn"
+        aria-label="Clear search"
+        (click)="clearSearch()"
+      >
+        ✕
+      </button>
+    }
+  </div>
+  <button type="submit" class="btn btn-primary catalog-search-btn">Search</button>
+</form>
+

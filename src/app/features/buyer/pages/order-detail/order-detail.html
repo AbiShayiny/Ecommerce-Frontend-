@@ -1,9 +1,9 @@
 <div class="order-detail-page">
   <div class="container page-wrap">
+    <div class="top-bar">
+      <app-back-button />
+    </div>
     @if (order(); as o) {
-      <div class="top-bar">
-        <a routerLink="/orders" class="back-link">← Back to My Orders</a>
-      </div>
 
       <section class="detail-card card">
         <div class="detail-header">

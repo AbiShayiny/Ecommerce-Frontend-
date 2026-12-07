@@ -17,7 +17,7 @@
 .bars-list, .rows-list { display: flex; flex-direction: column; gap: 0.625rem; }
 .bar-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem; font-size: 0.8125rem; }
 .bar-label { min-width: 36px; font-weight: 600; }
-.bar-label-wide { min-width: 140px; font-weight: 600; }
+.bar-label-wide { min-width: 100px; font-weight: 600; word-break: break-word; }
 .bar-track { height: 10px; border-radius: 999px; background: #eaeaea; overflow: hidden; }
 .bar-fill { height: 100%; background: #f47721; border-radius: 999px; }
 

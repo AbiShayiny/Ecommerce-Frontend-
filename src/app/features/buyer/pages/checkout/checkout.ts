@@ -5,12 +5,13 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CartService } from '../../../../core/services/cart.service';
 import { OrderService } from '../../../../core/services/order.service';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, FormsModule, EmptyStateComponent],
+  imports: [RouterLink, DecimalPipe, FormsModule, BackButtonComponent, EmptyStateComponent],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })

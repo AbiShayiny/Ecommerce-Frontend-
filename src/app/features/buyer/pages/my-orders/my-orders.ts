@@ -3,13 +3,14 @@ import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { OrderService } from '../../../../core/services/order.service';
+import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, StatusBadgeComponent, EmptyStateComponent],
+  imports: [RouterLink, DecimalPipe, BackButtonComponent, StatusBadgeComponent, EmptyStateComponent],
   templateUrl: './my-orders.html',
   styleUrl: './my-orders.scss',
 })

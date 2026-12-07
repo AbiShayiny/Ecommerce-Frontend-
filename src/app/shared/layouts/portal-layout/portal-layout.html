@@ -27,6 +27,7 @@
         <a
           [routerLink]="item.route"
           routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           class="nav-item"
           (click)="closeSidebar()"
         >
@@ -66,6 +67,9 @@
     </header>
 
     <main class="portal-main">
+      <div class="portal-back-bar">
+        <app-back-button />
+      </div>
       <router-outlet />
     </main>
   </div>

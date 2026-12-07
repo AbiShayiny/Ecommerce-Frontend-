@@ -11,6 +11,7 @@ import { PendingApprovalComponent } from './pages/pending-approval/pending-appro
 import { ProductFormComponent } from './pages/product-form/product-form';
 import { SupplierProductsComponent } from './pages/products/products';
 import { SupplierProfileComponent } from './pages/profile/profile';
+import { SupplierPromoteProductComponent } from './pages/promote-product/promote-product';
 import { SupplierRegisterComponent } from './pages/register/register';
 
 export const SUPPLIER_ROUTES: Routes = [
@@ -32,6 +33,7 @@ export const SUPPLIER_ROUTES: Routes = [
       { path: 'orders', component: SupplierOrdersComponent, title: 'Supplier Orders — BIDLIFY' },
       { path: 'orders/:id', component: SupplierOrderDetailComponent, title: 'Order Details — BIDLIFY' },
       { path: 'payments', component: SupplierPaymentsComponent, title: 'Payment & Settlement — BIDLIFY' },
+      { path: 'promotions', component: SupplierPromoteProductComponent, title: 'Promote My Product — BIDLIFY' },
     ],
   },
 ];

@@ -1,0 +1,193 @@
+<div class="categories-page">
+  <section class="page-banner" aria-label="Electronics Categories Hero">
+    <svg class="hero-circuit-bg" viewBox="0 0 320 160" fill="none" aria-hidden="true">
+      <path d="M180 28h56l18 18h46M210 56h44l14-14h32M150 84h72l22 22h56" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="180" cy="28" r="4" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="210" cy="56" r="4" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="150" cy="84" r="4" stroke="currentColor" stroke-width="1.5" />
+      <circle cx="244" cy="106" r="3.5" stroke="currentColor" stroke-width="1.5" />
+    </svg>
+
+    <div class="container hero-container">
+      <div class="hero-left">
+        <div class="hero-back-wrap">
+          <app-back-button variant="on-dark" />
+        </div>
+
+        <span class="kicker">ELECTRONICS-ONLY MARKETPLACE</span>
+
+        <h1 class="hero-heading">
+          Electronics
+          <span class="heading-accent-wrap">
+            Categories
+            <svg class="heading-underline" viewBox="0 0 210 14" fill="none" aria-hidden="true">
+              <path d="M3 10.5C64 3.5 142 3 207 8.5" stroke="#F56523" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+          </span>
+        </h1>
+
+        <p class="hero-description">
+          Explore a wide range of electronics from verified BIDLIFY suppliers.<br class="desktop-br" />
+          Choose, order and collect from the supplier store with our Click &amp; Collect model.
+        </p>
+
+        <ul class="feature-highlights" aria-label="Marketplace highlights">
+          <li class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+                <rect x="9.5" y="9.5" width="5" height="5" rx="0.8" />
+                <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+              </svg>
+            </span>
+            <span class="feature-label">Electronics Only</span>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l1.5-5h15L21 9" />
+                <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+                <path d="M5 12v8h14v-8" />
+                <path d="M10 20v-5h4v5" />
+              </svg>
+            </span>
+            <span class="feature-label">Click &amp; Collect</span>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <span class="feature-label">Verified Suppliers</span>
+          </li>
+          <li class="feature-item">
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+                <circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="feature-label">Great Deals</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="hero-showcase">
+        <img
+          src="images/categories-hero-showcase.jpg"
+          alt="Electronics showcase featuring a laptop, wireless headphones, digital camera, smartphone, wireless earbuds, and smartwatch"
+          class="showcase-img"
+          loading="eager"
+          decoding="async"
+        />
+      </div>
+    </div>
+
+    <svg
+      class="hero-orange-wave"
+      viewBox="0 0 900 180"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M0 180C120 120 215 110 330 140C445 170 535 125 655 68C750 22 830 4 900 0V180H0Z"
+        fill="#F56523"
+      />
+      <path
+        d="M520 180C620 142 735 90 900 42V180H520Z"
+        fill="#FF7D3B"
+        fill-opacity="0.55"
+      />
+    </svg>
+  </section>
+
+  <section class="container categories-wrap">
+    @if (catalog.activeCategories().length > 0) {
+      <div class="categories-grid">
+        @for (category of catalog.activeCategories(); track category.id) {
+          <article class="cat-card card">
+            <div class="cat-card-top">
+              <div class="cat-icon-box" aria-hidden="true">
+                @switch (category.icon) {
+                  @case ('laptop') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="3" y="4" width="18" height="12" rx="2" />
+                      <path d="M2 20h20" />
+                    </svg>
+                  }
+                  @case ('smartphone') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                      <path d="M11 18h2" />
+                    </svg>
+                  }
+                  @case ('headphones') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+                      <rect x="3" y="13" width="4" height="7" rx="1.5" />
+                      <rect x="17" y="13" width="4" height="7" rx="1.5" />
+                    </svg>
+                  }
+                  @case ('monitor') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <path d="M8 21h8M12 17v4" />
+                    </svg>
+                  }
+                  @case ('cpu') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                      <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+                    </svg>
+                  }
+                  @case ('wifi') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                      <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                      <circle cx="12" cy="19.5" r="1" fill="currentColor" />
+                    </svg>
+                  }
+                  @case ('gamepad') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="2" y="6" width="20" height="12" rx="5" />
+                      <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" />
+                    </svg>
+                  }
+                  @default {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="3" y="6" width="18" height="12" rx="2" />
+                      <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
+                    </svg>
+                  }
+                }
+              </div>
+              <span class="count-pill">
+                {{ category.productCount }} {{ category.productCount === 1 ? 'product' : 'products' }}
+              </span>
+            </div>
+
+            <h2>{{ category.name }}</h2>
+            <p>{{ category.description }}</p>
+
+            <div class="cat-card-footer">
+              <a [routerLink]="['/categories', category.slug]" class="btn-explore">
+                Explore →
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <app-empty-state
+        title="No electronics categories available"
+        description="Browse all available electronics products in our catalog."
+        actionLabel="View All Electronics"
+        (actionClick)="browseAllProducts()"
+      />
+    }
+  </section>
+</div>
+

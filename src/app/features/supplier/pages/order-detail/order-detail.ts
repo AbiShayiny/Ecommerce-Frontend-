@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { OrderStatus } from '../../../../core/models';
 import { OrderService } from '../../../../core/services/order.service';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
@@ -10,7 +10,7 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 @Component({
   selector: 'app-supplier-order-detail',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, FormsModule, StatusBadgeComponent, EmptyStateComponent],
+  imports: [DecimalPipe, FormsModule, StatusBadgeComponent, EmptyStateComponent],
   templateUrl: './order-detail.html',
   styleUrl: './order-detail.scss',
 })

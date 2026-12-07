@@ -13,21 +13,28 @@
 
     <div class="footer-col">
       <h4>Shop Electronics</h4>
-      <a routerLink="/products">All Electronics</a>
+      <a routerLink="/products">Products</a>
       <a routerLink="/categories">Categories</a>
       <a routerLink="/cart">Shopping Cart</a>
       <a routerLink="/orders">My Orders</a>
     </div>
 
     <div class="footer-col">
-      <h4>Portals</h4>
-      <a routerLink="/supplier/login">Supplier Login</a>
+      <h4>Portals &amp; Legal</h4>
+      <a routerLink="/supplier/login">Supplier Portal</a>
       <a routerLink="/supplier/register">Become a Supplier</a>
       <a routerLink="/admin/login">Admin Portal</a>
+      <button type="button" class="footer-link-btn" (click)="openLegal('privacy')">
+        Privacy Policy
+      </button>
+      <button type="button" class="footer-link-btn" (click)="openLegal('terms')">
+        Terms &amp; Conditions
+      </button>
     </div>
 
     <div class="footer-col">
-      <h4>Click &amp; Collect</h4>
+      <h4>Support &amp; Pickup Hubs</h4>
+      <p class="small-note">Support: support&#64;bidlify.lk</p>
       <p class="small-note">Colombo 03 Flagship</p>
       <p class="small-note">Kandy City Center Hub</p>
       <p class="small-note">Galle Fort Edge Point</p>
@@ -40,5 +47,37 @@
       <span>Click &amp; Collect Only • Electronics Only</span>
     </div>
   </div>
-</footer>
 
+  @if (activeLegalDoc(); as doc) {
+    <div
+      class="legal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="doc === 'privacy' ? 'Privacy Policy' : 'Terms and Conditions'"
+      (click)="closeLegal()"
+    >
+      <div class="legal-modal card" (click)="$event.stopPropagation()">
+        <div class="legal-head">
+          <h3>{{ doc === 'privacy' ? 'BIDLIFY Privacy Policy' : 'BIDLIFY Terms & Conditions' }}</h3>
+          <button type="button" class="legal-close" aria-label="Close" (click)="closeLegal()">
+            ✕
+          </button>
+        </div>
+        @if (doc === 'privacy') {
+          <p>
+            BIDLIFY collects only the contact details (name, Google email, and phone number)
+            required to process your Click &amp; Collect electronics reservation and notify you when
+            your order is ready for branch pickup.
+          </p>
+        } @else {
+          <p>
+            All products on BIDLIFY are electronics-only and fulfilled strictly via Click &amp;
+            Collect at our verified Colombo, Kandy, and Galle branches. Buyers inspect items at the
+            collection counter prior to completing pickup.
+          </p>
+        }
+        <button type="button" class="btn btn-primary btn-sm" (click)="closeLegal()">Close</button>
+      </div>
+    </div>
+  }
+</footer>

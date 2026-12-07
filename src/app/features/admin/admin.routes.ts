@@ -9,6 +9,7 @@ import { AdminOrdersComponent } from './pages/orders/orders';
 import { AdminProductsComponent } from './pages/products/products';
 import { AdminReportsComponent } from './pages/reports/reports';
 import { AdminReviewsComponent } from './pages/reviews/reviews';
+import { AdminSponsoredProductsComponent } from './pages/sponsored-products/sponsored-products';
 import { AdminSuppliersComponent } from './pages/suppliers/suppliers';
 import { AdminUsersComponent } from './pages/users/users';
 
@@ -24,6 +25,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'suppliers', component: AdminSuppliersComponent, title: 'Supplier Approvals — BIDLIFY' },
       { path: 'users', component: AdminUsersComponent, title: 'User Management — BIDLIFY' },
       { path: 'products', component: AdminProductsComponent, title: 'Product Management — BIDLIFY' },
+      { path: 'sponsored-products', component: AdminSponsoredProductsComponent, title: 'Sponsored Product Management — BIDLIFY' },
       { path: 'categories', component: AdminCategoriesComponent, title: 'Category Management — BIDLIFY' },
       { path: 'orders', component: AdminOrdersComponent, title: 'Order Management — BIDLIFY' },
       { path: 'reviews', component: AdminReviewsComponent, title: 'Reviews Moderation — BIDLIFY' },

@@ -1,0 +1,226 @@
+<div class="adm-page">
+  <div class="page-head">
+    <div>
+      <h1>Sponsored Product Management</h1>
+      <p>
+        Verify promotion payments, review product eligibility, approve/reject placements, and track
+        sponsored revenue.
+      </p>
+    </div>
+  </div>
+
+  @if (feedback(); as msg) {
+    <div class="info-banner" [class.is-error]="!msg.ok" role="status">{{ msg.text }}</div>
+  }
+
+  <!-- KPI & Revenue Summary -->
+  <div class="kpi-grid">
+    <div class="kpi-card card accent">
+      <span>Verified Promotion Revenue</span>
+      <strong>LKR {{ sponsoredService.verifiedPromotionRevenue() | number }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span>Active Promotions</span>
+      <strong>{{ sponsoredService.activePromotions().length }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span>Pending Review</span>
+      <strong>{{ sponsoredService.pendingReviewCount() }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span>Expired Promotions</span>
+      <strong>{{ sponsoredService.expiredPromotions().length }}</strong>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar card">
+    <input
+      type="search"
+      placeholder="Search supplier, product, plan, or reference..."
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event)"
+    />
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="all">All Requests</option>
+      <option value="needs-action">Needs Verification / Approval</option>
+      <option value="Active">Active</option>
+      <option value="Expired">Expired</option>
+      <option value="Pending Payment">Pending Payment</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+  </div>
+
+  <!-- Requests Table + Inspection Drawer -->
+  <div class="split-layout">
+    <div class="table-card card">
+      @if (filteredPromotions().length > 0) {
+        <table>
+          <thead>
+            <tr>
+              <th>Product &amp; Supplier</th>
+              <th>Plan / Duration</th>
+              <th>Price (LKR)</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (promo of filteredPromotions(); track promo.id) {
+              <tr>
+                <td>
+                  <strong>{{ getProduct(promo.productId)?.name || promo.productId }}</strong>
+                  <div class="sub">{{ promo.supplierName }}</div>
+                </td>
+                <td>
+                  {{ promo.planName }}
+                  <div class="sub">{{ promo.durationDays }} days</div>
+                </td>
+                <td>{{ promo.price | number }}</td>
+                <td><app-status-badge [status]="promo.paymentStatus" /></td>
+                <td><app-status-badge [status]="promo.status" /></td>
+                <td>
+                  <button type="button" class="link-btn" (click)="inspect(promo)">Review</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div style="padding: 1.5rem;">
+          <app-empty-state
+            title="No promotion requests matched"
+            description="Adjust your search or status filter to view sponsored promotion requests."
+          />
+        </div>
+      }
+    </div>
+
+    @if (selectedPromotion(); as promo) {
+      <aside class="detail-card card">
+        <div class="detail-head">
+          <h2>Review Request {{ promo.id }}</h2>
+          <app-status-badge [status]="promo.status" />
+        </div>
+
+        @if (selectedProduct(); as prod) {
+          <img [src]="prod.imageUrl" [alt]="prod.name" class="preview-img" />
+        }
+
+        <div class="kv-list">
+          <div><span>Supplier</span><strong>{{ promo.supplierName }}</strong></div>
+          <div><span>Product</span><strong>{{ selectedProduct()?.name || promo.productId }}</strong></div>
+          <div><span>Plan</span><strong>{{ promo.planName }} ({{ promo.durationDays }}d)</strong></div>
+          <div><span>Fee</span><strong>LKR {{ promo.price | number }}</strong></div>
+          <div><span>Payment Status</span><app-status-badge [status]="promo.paymentStatus" /></div>
+          <div><span>Payment Method</span><strong>{{ promo.paymentMethod || 'Not submitted' }}</strong></div>
+          <div><span>Reference</span><strong>{{ promo.paymentReference || '—' }}</strong></div>
+          <div>
+            <span>Product Eligibility</span>
+            <strong [class.eligible-ok]="isProductEligible(selectedProduct())" [class.eligible-bad]="!isProductEligible(selectedProduct())">
+              {{ isProductEligible(selectedProduct()) ? 'Eligible (Approved & In Stock)' : 'Ineligible (Unapproved / Inactive / Out of Stock)' }}
+            </strong>
+          </div>
+          @if (promo.startDate && promo.endDate) {
+            <div><span>Schedule</span><strong>{{ promo.startDate }} → {{ promo.endDate }}</strong></div>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="promo-rej-reason">Rejection Reason (required to reject)</label>
+          <textarea
+            id="promo-rej-reason"
+            rows="2"
+            placeholder="Reason for rejecting promotion..."
+            [ngModel]="rejectionReason()"
+            (ngModelChange)="rejectionReason.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="action-row">
+          @if (promo.paymentStatus === 'Submitted') {
+            <button type="button" class="btn-adm-outline" (click)="verifyPayment(promo.id)">
+              Verify Payment
+            </button>
+          }
+
+          <button
+            type="button"
+            class="btn-adm-primary"
+            [disabled]="promo.paymentStatus !== 'Verified' || !isProductEligible(selectedProduct()) || promo.status === 'Active'"
+            (click)="approvePromotion(promo.id)"
+          >
+            Approve &amp; Activate
+          </button>
+
+          <button
+            type="button"
+            class="btn-adm-danger"
+            [disabled]="promo.status === 'Rejected'"
+            (click)="rejectPromotion(promo.id)"
+          >
+            Reject
+          </button>
+        </div>
+      </aside>
+    }
+  </div>
+
+  <!-- Active, Expired & Revenue Reports -->
+  <div class="reports-grid">
+    <section class="panel card">
+      <h2>Active Promotions ({{ sponsoredService.activePromotions().length }})</h2>
+      @if (sponsoredService.activePromotions().length > 0) {
+        <div class="rows-list">
+          @for (p of sponsoredService.activePromotions(); track p.id) {
+            <div class="list-row">
+              <div>
+                <strong>{{ getProduct(p.productId)?.name || p.productId }}</strong>
+                <span>{{ p.supplierName }} • {{ p.startDate }} → {{ p.endDate }}</span>
+              </div>
+              <strong>LKR {{ p.price | number }}</strong>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">No active sponsored promotions.</p>
+      }
+    </section>
+
+    <section class="panel card">
+      <h2>Expired Promotions ({{ sponsoredService.expiredPromotions().length }})</h2>
+      @if (sponsoredService.expiredPromotions().length > 0) {
+        <div class="rows-list">
+          @for (p of sponsoredService.expiredPromotions(); track p.id) {
+            <div class="list-row">
+              <div>
+                <strong>{{ getProduct(p.productId)?.name || p.productId }}</strong>
+                <span>{{ p.supplierName }} • Ended {{ p.endDate }}</span>
+              </div>
+              <app-status-badge status="Expired" />
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">No expired sponsored promotions.</p>
+      }
+    </section>
+
+    <section class="panel card full-span">
+      <h2>Promotion Revenue Report by Plan</h2>
+      <div class="rows-list">
+        @for (row of revenueByPlan(); track row.planName) {
+          <div class="list-row">
+            <div>
+              <strong>{{ row.planName }}</strong>
+              <span>{{ row.count }} verified promotion(s)</span>
+            </div>
+            <strong>LKR {{ row.revenue | number }}</strong>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>
+

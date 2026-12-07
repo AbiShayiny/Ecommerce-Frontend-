@@ -1,0 +1,207 @@
+<div class="sup-page">
+  <div class="page-head">
+    <div>
+      <h1>Promote My Product (Sponsored Placement)</h1>
+      <p>
+        Paid-only sponsored placement for your approved, in-stock electronics. Promotions go live
+        only after payment verification and Admin approval.
+      </p>
+    </div>
+  </div>
+
+  @if (feedback(); as msg) {
+    <div class="feedback-banner" [class.is-error]="!msg.ok" role="status">
+      {{ msg.text }}
+    </div>
+  }
+
+  <div class="promote-grid">
+    <!-- New Promotion Request Card -->
+    <section class="panel card">
+      <h2>1. Request Sponsored Placement</h2>
+
+      @if (eligibleProducts().length > 0) {
+        <div class="form-field">
+          <label for="promo-product">Eligible Approved Product</label>
+          <select
+            id="promo-product"
+            [ngModel]="selectedProductId() || eligibleProducts()[0].id"
+            (ngModelChange)="selectedProductId.set($event)"
+          >
+            @for (prod of eligibleProducts(); track prod.id) {
+              <option [value]="prod.id">
+                {{ prod.name }} — LKR {{ prod.price | number }} ({{ prod.stock }} in stock)
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="plans-block">
+          <span class="field-label">Select Promotion Plan</span>
+          <div class="plans-grid">
+            @for (plan of sponsoredService.plans(); track plan.id) {
+              <button
+                type="button"
+                class="plan-card"
+                [class.selected]="selectedPlanId() === plan.id"
+                (click)="selectedPlanId.set(plan.id)"
+              >
+                <div class="plan-top">
+                  <strong>{{ plan.name }}</strong>
+                  @if (plan.badgeText) {
+                    <span class="plan-badge">{{ plan.badgeText }}</span>
+                  }
+                </div>
+                <span class="plan-price">LKR {{ plan.price | number }}</span>
+                <span class="plan-duration">{{ plan.durationDays }} Days</span>
+                <p>{{ plan.description }}</p>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (selectedPlan(); as plan) {
+          <div class="summary-strip">
+            <div>
+              <span>Selected Duration: <strong>{{ plan.durationDays }} days</strong></span>
+              <span>Promotion Fee: <strong>LKR {{ plan.price | number }}</strong></span>
+            </div>
+            <button type="button" class="btn-sup-primary" (click)="submitRequest()">
+              Create Promotion Request
+            </button>
+          </div>
+        }
+      } @else {
+        <app-empty-state
+          title="No eligible products available"
+          description="Only your approved, active electronics products with stock > 0 can be promoted."
+        />
+      }
+    </section>
+
+    <!-- Promotion Payment Panel -->
+    @if (payingPromotion(); as promo) {
+      <section class="panel card payment-panel">
+        <div class="panel-head">
+          <h2>2. Submit Promotion Payment</h2>
+          <button type="button" class="link-btn" (click)="closePaymentForm()">Cancel</button>
+        </div>
+
+        <div class="payment-summary">
+          <div><span>Product</span><strong>{{ getProductName(promo.productId) }}</strong></div>
+          <div><span>Plan</span><strong>{{ promo.planName }} ({{ promo.durationDays }} days)</strong></div>
+          <div><span>Amount Due</span><strong>LKR {{ promo.price | number }}</strong></div>
+          <div><span>Payment Status</span><app-status-badge [status]="promo.paymentStatus" /></div>
+        </div>
+
+        <div class="qr-info-box">
+          <strong>BIDLIFY Merchant QR / Bank Transfer</strong>
+          <p>
+            Complete payment for LKR {{ promo.price | number }} and enter your bank/QR transaction
+            reference below. Admin verification is required before activation.
+          </p>
+        </div>
+
+        <div class="form-field">
+          <label for="sp-pay-method">Payment Method</label>
+          <select
+            id="sp-pay-method"
+            [ngModel]="paymentMethod()"
+            (ngModelChange)="paymentMethod.set($event)"
+          >
+            <option value="Merchant QR / Bank Transfer">Merchant QR / Bank Transfer</option>
+            <option value="Corporate Bank Deposit">Corporate Bank Deposit</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="sp-pay-ref">Transaction Reference *</label>
+          <input
+            id="sp-pay-ref"
+            type="text"
+            placeholder="e.g. SPN-TXN-55201"
+            [ngModel]="paymentReference()"
+            (ngModelChange)="paymentReference.set($event)"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="sp-pay-receipt">Payment Receipt (Optional)</label>
+          <input id="sp-pay-receipt" type="file" (change)="onReceiptSelected($event)" />
+          @if (paymentReceiptName()) {
+            <span class="file-note">Attached: {{ paymentReceiptName() }}</span>
+          }
+        </div>
+
+        <button type="button" class="btn-sup-primary" (click)="submitPayment()">
+          Submit Payment Proof
+        </button>
+      </section>
+    }
+  </div>
+
+  <!-- Supplier Promotion History -->
+  <section class="panel card">
+    <div class="panel-head">
+      <h2>My Sponsored Promotion History</h2>
+      <span class="count-pill">{{ myPromotions().length }} record(s)</span>
+    </div>
+
+    @if (myPromotions().length > 0) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Plan &amp; Duration</th>
+              <th>Price (LKR)</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Active Dates</th>
+              <th>Action / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (promo of myPromotions(); track promo.id) {
+              <tr>
+                <td><strong>{{ getProductName(promo.productId) }}</strong></td>
+                <td>{{ promo.planName }} ({{ promo.durationDays }}d)</td>
+                <td>{{ promo.price | number }}</td>
+                <td><app-status-badge [status]="promo.paymentStatus" /></td>
+                <td><app-status-badge [status]="promo.status" /></td>
+                <td>
+                  @if (promo.startDate && promo.endDate) {
+                    {{ promo.startDate }} → {{ promo.endDate }}
+                  } @else {
+                    <span class="muted">Requested {{ promo.requestedAt }}</span>
+                  }
+                </td>
+                <td>
+                  @if (promo.status === 'Pending Payment') {
+                    <button
+                      type="button"
+                      class="pay-btn"
+                      (click)="openPaymentForm(promo.id)"
+                    >
+                      Pay &amp; Submit Proof
+                    </button>
+                  } @else if (promo.rejectionReason) {
+                    <span class="rej-note">{{ promo.rejectionReason }}</span>
+                  } @else {
+                    <span class="muted">{{ promo.paymentReference || '—' }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-empty-state
+        title="No sponsored promotions yet"
+        description="Select an approved electronics product above to submit your first sponsored placement."
+      />
+    }
+  </section>
+</div>
+

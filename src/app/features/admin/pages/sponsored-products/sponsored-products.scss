@@ -1,0 +1,300 @@
+.adm-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: #242424;
+}
+
+.page-head h1 {
+  color: #242424;
+  font-size: 1.625rem;
+  margin: 0 0 0.25rem;
+}
+
+.page-head p {
+  color: #475569;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.info-banner {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-weight: 600;
+  font-size: 0.875rem;
+
+  &.is-error {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+  }
+}
+
+.kpi-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.kpi-card {
+  padding: 1.125rem;
+  border-color: #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+
+  span {
+    font-size: 0.8125rem;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  strong {
+    font-size: 1.375rem;
+    color: #242424;
+  }
+
+  &.accent {
+    background: #fff0e5;
+    border-color: #f47721;
+
+    strong {
+      color: #f47721;
+    }
+  }
+}
+
+.filters-bar {
+  padding: 1rem;
+  border-color: #eaeaea;
+  display: grid;
+  gap: 0.75rem;
+
+  input,
+  select {
+    padding: 0.5625rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .filters-bar {
+    grid-template-columns: 1.6fr 1fr;
+  }
+}
+
+.split-layout {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .split-layout {
+    grid-template-columns: 1.4fr 1fr;
+  }
+}
+
+.table-card {
+  border-color: #eaeaea;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.875rem 0.875rem;
+  text-align: left;
+  border-bottom: 1px solid #eaeaea;
+}
+
+th {
+  background: #f8f7f4;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.sub {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  color: #f47721;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.detail-card {
+  padding: 1.25rem;
+  border-color: #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.preview-img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f1f5f9;
+}
+
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  h2 {
+    font-size: 1.0625rem;
+    color: #242424;
+    margin: 0;
+  }
+}
+
+.kv-list {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 0.25rem;
+  }
+
+  span {
+    color: #64748b;
+  }
+}
+
+.eligible-ok {
+  color: var(--color-success);
+}
+
+.eligible-bad {
+  color: var(--color-danger);
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn-adm-primary,
+.btn-adm-danger,
+.btn-adm-outline {
+  padding: 0.5625rem 1rem;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-adm-primary {
+  border: 0;
+  background: #f47721;
+  color: #fff;
+}
+
+.btn-adm-danger {
+  border: 1px solid #dc2626;
+  background: #fff;
+  color: #dc2626;
+}
+
+.btn-adm-outline {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #242424;
+}
+
+.reports-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .reports-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .full-span {
+    grid-column: span 2;
+  }
+}
+
+.panel {
+  padding: 1.25rem;
+  border-color: #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    color: #242424;
+  }
+}
+
+.rows-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
+
+  &:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+}
+
+.muted {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+

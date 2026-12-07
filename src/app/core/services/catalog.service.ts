@@ -8,10 +8,35 @@ export class CatalogService {
   readonly products = signal<Product[]>([...MOCK_PRODUCTS]);
   readonly reviews = signal<ProductReview[]>([...MOCK_REVIEWS]);
   readonly searchQuery = signal<string>('');
+  readonly isScrolled = signal<boolean>(false);
 
-  readonly activeCategories = computed(() =>
-    this.categories().filter((c) => c.active),
-  );
+  updateScrollPosition(scrollTop: number): void {
+    if (!this.isScrolled() && scrollTop > 120) {
+      this.isScrolled.set(true);
+    } else if (this.isScrolled() && scrollTop < 40) {
+      this.isScrolled.set(false);
+    }
+  }
+
+  syncScrollPosition(scrollTop: number): void {
+    this.isScrolled.set(scrollTop > 120);
+  }
+
+  resetScrollPosition(): void {
+    this.isScrolled.set(false);
+  }
+
+  readonly activeCategories = computed(() => {
+    const activeProds = this.activeProducts();
+    return this.categories()
+      .filter((c) => c.active)
+      .map((c) => ({
+        ...c,
+        productCount: activeProds.filter(
+          (p) => p.categoryId === c.id || p.categorySlug === c.slug,
+        ).length,
+      }));
+  });
 
   readonly activeProducts = computed(() =>
     this.products().filter(

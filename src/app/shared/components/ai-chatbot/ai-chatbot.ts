@@ -14,11 +14,11 @@ import { AiAssistantService } from '../../../core/services/ai-assistant.service'
 export class AiChatbotComponent {
   protected readonly ai = inject(AiAssistantService);
 
-  protected readonly isOpen = signal(false);
+  protected readonly isOpen = this.ai.chatbotOpen;
   protected readonly draft = signal('');
 
   protected toggle(): void {
-    this.isOpen.update((v) => !v);
+    this.ai.toggleChatbot();
   }
 
   protected send(text = this.draft()): void {
