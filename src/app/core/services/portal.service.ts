@@ -80,13 +80,30 @@ export class PortalService {
     );
   }
 
-  getNotificationsFor(role: 'supplier' | 'admin'): AppNotification[] {
+  getNotificationsFor(role: 'supplier' | 'admin' | 'buyer'): AppNotification[] {
+    if (role === 'buyer') {
+      return this.notifications().filter(
+        (n) => n.recipientRole === 'buyer' || n.recipientRole === 'all',
+      );
+    }
     return this.notifications().filter((n) => n.recipientRole === role);
   }
 
   markNotificationRead(id: string): void {
     this.notifications.update((list) =>
       list.map((n) => (n.id === id ? { ...n, read: true } : n)),
+    );
+  }
+
+  markAllNotificationsRead(role: 'supplier' | 'admin' | 'buyer'): void {
+    this.notifications.update((list) =>
+      list.map((n) => {
+        const matches =
+          role === 'buyer'
+            ? n.recipientRole === 'buyer' || n.recipientRole === 'all'
+            : n.recipientRole === role;
+        return matches ? { ...n, read: true } : n;
+      }),
     );
   }
 

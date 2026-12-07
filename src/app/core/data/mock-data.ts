@@ -545,6 +545,34 @@ export const MOCK_NOTIFICATIONS: AppNotification[] = [
     read: false,
     createdAt: '2026-11-25 16:45',
   },
+  // Mock Buyer notifications for frontend demonstration
+  {
+    id: 'notif-buyer-01',
+    recipientRole: 'buyer',
+    title: 'Order Ready for Pickup',
+    message: 'Your Click & Collect order BLF-2026-1001 is ready at Colombo 03 Hub.',
+    type: 'success',
+    read: false,
+    createdAt: '2026-12-07 09:30',
+  },
+  {
+    id: 'notif-buyer-02',
+    recipientRole: 'buyer',
+    title: 'Flash Deal: Audio & Headphones',
+    message: 'Save up to 15% on Sony WH-1000XM5 wireless headphones this week.',
+    type: 'info',
+    read: false,
+    createdAt: '2026-12-06 18:15',
+  },
+  {
+    id: 'notif-buyer-03',
+    recipientRole: 'buyer',
+    title: 'Welcome to BIDLIFY',
+    message: 'Browse verified electronics and collect from any BIDLIFY branch.',
+    type: 'info',
+    read: true,
+    createdAt: '2026-12-01 10:00',
+  },
 ];
 
 export const MOCK_ADMIN_USER: AdminUser = {

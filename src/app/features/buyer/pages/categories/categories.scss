@@ -1,3 +1,8 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
 .categories-page {
   background: #f4ede4;
   color: #242424;
@@ -13,7 +18,6 @@
     linear-gradient(135deg, #043628 0%, #064e3b 52%, #053e2f 100%);
   color: #ffffff;
   padding-block: 1.5rem 2rem;
-  margin-bottom: 2.25rem;
 
   @media (min-width: 1024px) {
     padding-block: 1.75rem 2.25rem;
@@ -213,7 +217,9 @@
 }
 
 .categories-wrap {
-  padding-bottom: 3rem;
+  position: relative;
+  z-index: 1;
+  padding-block: 2rem 3rem;
 }
 
 .categories-grid {

@@ -39,17 +39,15 @@ export class SupplierRegisterComponent {
 
   protected readonly nicFrontFileName = signal('');
   protected readonly nicBackFileName = signal('');
-  protected readonly businessRegDocName = signal('');
   protected readonly agreedTerms = signal(false);
 
   protected readonly error = signal('');
   protected readonly submitted = signal(false);
 
-  protected onFile(target: 'front' | 'back' | 'reg', event: Event): void {
+  protected onFile(target: 'front' | 'back', event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0]?.name ?? '';
     if (target === 'front') this.nicFrontFileName.set(file);
-    else if (target === 'back') this.nicBackFileName.set(file);
-    else this.businessRegDocName.set(file);
+    else this.nicBackFileName.set(file);
   }
 
   protected submit(): void {
@@ -68,8 +66,7 @@ export class SupplierRegisterComponent {
       !this.ownerMobile().trim() ||
       !this.residentialAddress().trim() ||
       !this.nicFrontFileName() ||
-      !this.nicBackFileName() ||
-      !this.businessRegDocName()
+      !this.nicBackFileName()
     ) {
       this.error.set('Please complete all required business, owner, and verification document fields.');
       return;
@@ -98,7 +95,7 @@ export class SupplierRegisterComponent {
       residentialAddress: this.residentialAddress().trim(),
       nicFrontFileName: this.nicFrontFileName(),
       nicBackFileName: this.nicBackFileName(),
-      businessRegDocName: this.businessRegDocName(),
+      businessRegDocName: '',
     });
 
     this.auth.currentSupplier.set(created);
