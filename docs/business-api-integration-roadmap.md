@@ -8,10 +8,10 @@ An operation is integrated only when an actual frontend flow invokes it; a typed
 
 | Module | Merged operations | Integrated | Partial | Remaining including partial |
 |---|---:|---:|---:|---:|
-| Categories | 9 | 7 | 0 | 2 |
+| Categories | 9 | 9 | 0 | 0 |
 | Orders, checkout and pickup | 9 | 0 | 0 | 9 |
-| Products and images | 16 | 4 | 3 | 12 |
-| Account profiles | 6 | 4 | 0 | 2 |
+| Products and images | 16 | 13 | 3 | 3 |
+| Account profiles | 6 | 5 | 0 | 1 |
 | Admin users and suppliers | 10 | 9 | 0 | 1 |
 | AI assistant | 3 | 0 | 0 | 3 |
 | Authentication | 11 | 9 | 0 | 2 |
@@ -84,24 +84,24 @@ The UI column names candidate integration locations; portal shells intentionally
 | `PUT /api/reviews/{reviewId}` | Reviews | Buyer | Not integrated | buyer/pages/product-detail; admin/pages/reviews |
 | `DELETE /api/reviews/{reviewId}` | Reviews | Buyer | Not integrated | buyer/pages/product-detail; admin/pages/reviews |
 | `POST /api/supplier/login` | Authentication | Public | Integrated | src/app/core/api/authentication-api.ts; login, registration and password-reset pages |
-| `GET /api/supplier/categories` | Categories | Supplier | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `PUT /api/supplier/categories` | Categories | Supplier | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
+| `GET /api/supplier/categories` | Categories | Supplier | Integrated | supplier/pages/profile |
+| `PUT /api/supplier/categories` | Categories | Supplier | Integrated | supplier/pages/profile |
 | `PUT /api/supplier/collection-information` | Supplier collection | Supplier | Not integrated | supplier/pages/profile |
 | `PUT /api/supplier/orders/{orderId}/progress` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
 | `GET /api/supplier/orders` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
 | `PUT /api/supplier/orders/{orderId}/pickup/ready` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
 | `PUT /api/supplier/orders/{orderId}/pickup/confirm` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `POST /api/supplier/products/{productId}/images` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `DELETE /api/supplier/products/{productId}/images/{imageId}` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/supplier/products/{productId}/images/order` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `GET /api/supplier/products` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `POST /api/supplier/products` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `GET /api/supplier/products/{productId}` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/supplier/products/{productId}` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/supplier/products/{productId}/publish` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/supplier/products/{productId}/deactivate` | Products and images | Supplier | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
+| `POST /api/supplier/products/{productId}/images` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
+| `DELETE /api/supplier/products/{productId}/images/{imageId}` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
+| `PUT /api/supplier/products/{productId}/images/order` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
+| `GET /api/supplier/products` | Products and images | Supplier | Integrated | supplier/pages/products |
+| `POST /api/supplier/products` | Products and images | Supplier | Integrated | supplier/pages/product-create |
+| `GET /api/supplier/products/{productId}` | Products and images | Supplier | Integrated | supplier/pages/product-detail |
+| `PUT /api/supplier/products/{productId}` | Products and images | Supplier | Integrated | supplier/pages/product-edit |
+| `PUT /api/supplier/products/{productId}/publish` | Products and images | Supplier | Integrated | supplier/pages/product-detail |
+| `PUT /api/supplier/products/{productId}/deactivate` | Products and images | Supplier | Integrated | supplier/pages/product-detail |
 | `GET /api/supplier/profile` | Account profiles | Supplier | Integrated | src/app/core/services/account-profile.service.ts; supplier/pages/profile |
-| `PUT /api/supplier/profile` | Account profiles | Supplier | Not integrated | src/app/core/services/account-profile.service.ts; supplier/pages/profile |
+| `PUT /api/supplier/profile` | Account profiles | Supplier | Integrated | supplier/pages/profile |
 | `POST /api/supplier/register` | Authentication | Public | Integrated | src/app/core/api/authentication-api.ts; login, registration and password-reset pages |
 | `POST /api/supplier/reapply` | Authentication | Public | Integrated | src/app/core/api/authentication-api.ts; login, registration and password-reset pages |
 
@@ -148,7 +148,7 @@ The historical endpoint inventory contains Swagger response metadata and partial
 The following merged controllers and their DTOs, validator, service, repository, public image mapper and relevant backend image/visibility integration tests were inspected read-only at `c9f7057`. The four public operations are implemented in the scoped storefront; unrelated endpoints still require their own audits:
 
 - `GET /api/categories` is anonymous and returns category id, code, name, optional description, parent aliases and active flag. The service admits only active paths rooted at Electronics.
-- `GET /api/products` is anonymous. Query keys are `page`, `pageSize`, `search`, `categoryId`, `minPrice`, `maxPrice`, `sort`; defaults are page 1, size 20 and `newest`. Size is 1–100, search at most 100 characters, and sort is `newest`, `priceAsc`, `priceDesc` or `nameAsc`. Price bounds are nonnegative decimal(18,2). Results include items, page, pageSize, totalCount and totalPages. Each item includes id, name, categoryId, price, isInStock, warrantyDurationMonths and createdAt, but no image, rating, brand or discount. Invalid query is 400; temporary persistence failure 503; unexpected failure 500.
+- `GET /api/products` is anonymous. Query keys are `page`, `pageSize`, `search`, `categoryId`, `minPrice`, `maxPrice`, `sort`; defaults are page 1, size 20 and `newest`. Size is 1Ã¢â‚¬â€œ100, search at most 100 characters, and sort is `newest`, `priceAsc`, `priceDesc` or `nameAsc`. Price bounds are nonnegative decimal(18,2). Results include items, page, pageSize, totalCount and totalPages. Each item includes id, name, categoryId, price, isInStock, warrantyDurationMonths and createdAt, but no image, rating, brand or discount. Invalid query is 400; temporary persistence failure 503; unexpected failure 500.
 - `GET /api/products/{productId}` is anonymous and requires a positive integer. Detail adds description, category summary, Supplier business name, specifications and approved image metadata. Missing or non-visible products return 404; invalid ID 400; temporary database failure 503; unexpected failure 500.
 - `GET /api/products/{productId}/images/{imageId}` is anonymous and requires positive IDs. Only approved images of visible products are returned as JPEG or PNG; missing, unapproved or non-visible images return 404, invalid IDs 400, storage/database unavailability 503 and invalid stored content or other failure 500. It sends `no-store` and `nosniff`. Backend integration tests cover authorization/visibility, malformed files and storage errors.
 
@@ -185,3 +185,31 @@ The Admin profile page connects the previously unintegrated phone update; profil
 The 77-operation matrix contains **33 fully integrated, three partial and 41 other remaining**; 17 operations were added to the integrated count during Phase 05. The three partial operations are Admin product moderation, image moderation and private image preview, all accessible only from pending-image queue context. The compatibility supplier approval-status PUT remains uncounted. Notifications are deferred to a shared module.
 
 Future backend requirements: Admin product list/detail and approved/rejected image discovery; supplier document metadata and review decisions if those workflows are desired; category branch descendant-depth enforcement; and dedicated dashboard summaries for metrics not currently available. Category deletion is not supported. Mounted public category consumers retain their last snapshot until recreated or reloaded. Dashboard counts are independent snapshots, not a transactionally consistent summary. Live storage, scanning, CORS, moderation and cross-tab/browser acceptance remain deferred.
+
+
+### Phase 06A â€” Supplier profile and categories
+
+The supplier profile page consumes profile GET and PUT, assignment GET and PUT, and the previously integrated public categories GET. Three operations are newly integrated: profile PUT and supplier categories GET and PUT. The 77-operation matrix now has **36 fully integrated, three partial, and 38 other remaining**. The three partial Admin moderation operations remain unchanged. Collection-information PUT has no corresponding merged GET and is deferred; product, order and dashboard operations remain outside this phase. See the integration log for verification and limitations.
+
+
+### Phase 06B â€” Supplier product listing and creation
+
+The supplier product list, detail and draft-creation pages consume three new operations: `GET /api/supplier/products`, `GET /api/supplier/products/{productId}` and `POST /api/supplier/products`. The 77-operation matrix now has **39 fully integrated, three partial and 35 other remaining**. The three partial Admin moderation operations are unchanged. Supplier category GET and public categories GET are reused, not counted again. Collection information PUT and account-menu refresh remain limited as documented in Phase 06A. Product editing, image management, publication, deletion, orders and dashboards are not integrated by this phase.
+
+### Phase 06C â€” Supplier product editing and publication
+
+The supplier edit and detail pages now consume `PUT /api/supplier/products/{productId}`, `PUT /api/supplier/products/{productId}/publish` and `PUT /api/supplier/products/{productId}/deactivate`. Previously integrated detail GET and category GETs are reused. The 77-operation matrix now has **42 fully integrated, three partial and 32 other remaining**. The partial Admin moderation operations are unchanged. Supplier product deletion is unsupported by the merged backend; deactivation is unpublication, not deletion. Image management, supplier orders and dashboard integrations remain outside this phase. The collection-information retrieval and account-menu refresh limitations remain open.
+
+### Phase 06D — Supplier product images
+
+The product detail image panel consumes supplier upload, delete and reorder operations. The previously integrated supplier detail GET supplies metadata and is not recounted; no supplier private-preview operation exists. Three operations are newly integrated, producing **45 fully integrated, three partial and 29 other remaining** of 77. The three partial Admin moderation operations are unchanged. Category-assignment enforcement, general product concurrency, product deletion, collection-information retrieval and account-menu refresh remain backend or integration limitations documented in earlier phases.
+
+### Phase 06E — Supplier dashboard
+
+The dashboard reuses the supplier product list's page-size-one `totalCount` metadata, supplier profile, supplier category assignment and public categories. Six count requests show total, draft, published, suspended, in-stock and out-of-stock products as independent reads. Order summaries exist in the merged backend but remain outside this phase; no dedicated supplier dashboard endpoint was found. Other financial and activity metrics remain unavailable. The account summary is invalidated on a confirmed profile update and refreshed from the authoritative profile GET, with business email kept separate from authentication identity. No new operation was integrated: **45 fully integrated, three partial and 29 other remaining** out of 77. The limitations documented in Phase 06D remain, except that the stale account-summary limitation is resolved when the authoritative reload succeeds.
+
+### Phase 06F — Final Supplier acceptance
+
+The 77-operation matrix was reconciled: **45 integrated, three partial and 29 other remaining**, with 12 newly integrated during Phase 06. The final frontend suite passed **246 tests across 52 files** and production build passed with 11 existing stylesheet budget warnings. Supplier orders, collection information UI, live storage/scanner verification and manual browser acceptance remain deferred. Counts on the Supplier dashboard are independent snapshots. Successful profile updates refresh the account summary from an authoritative GET; failed reloads leave it unavailable until retry.
+
+**High-priority release requirements:** backend enforcement of supplier category assignments for create, update and publish under concurrent changes; and general product-update concurrency protection beyond expected stock. Supplier product deletion/archive, private-image preview, primary-image selection, collection-information retrieval and, if needed, dedicated dashboard summaries remain absent. Existing Admin discovery gaps and three partial moderation integrations are unchanged. This is frontend integration acceptance for commit and PR review, not production release approval.

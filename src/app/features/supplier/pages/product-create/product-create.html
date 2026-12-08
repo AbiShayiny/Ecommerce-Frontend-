@@ -1,0 +1,16 @@
+<div class="page"><a routerLink="/supplier/products">Back to products</a><h1>Create product draft</h1>
+<p>Drafts are not published. Publication requires an approved image; image management is not available here.</p>
+@if (loading()) { <p role="status">Loading assigned categories...</p> }
+@if (error()) { <p role="alert">{{ error() }} @if (!saving() && !uncertain()) { <button type="button" (click)="loadCategories()">Reload categories</button> }</p> }
+@if (!loading() && !categories().length) { <p>No assigned eligible categories are available. Update your assignments in your supplier profile.</p><a routerLink="/supplier/profile">Supplier profile</a> }
+<form (ngSubmit)="prepare()">
+<label>Name <input name="name" [(ngModel)]="name" required maxlength="200"></label>
+<label>Description <textarea name="description" [(ngModel)]="description" required maxlength="2000"></textarea></label>
+<label>Assigned category <select name="category" [(ngModel)]="categoryId" required><option [ngValue]="0">Select a category</option>@for (category of categories(); track category.id) { <option [ngValue]="category.id">{{ category.name }}</option> }</select></label>
+<label>Price <input type="number" name="price" [(ngModel)]="price" required min="0.01" max="90071992547409" step="0.01"></label>
+<label>Stock quantity <input type="number" name="stock" [(ngModel)]="stock" required min="0" step="1"></label>
+<label>Warranty duration in months <input type="number" name="warranty" [(ngModel)]="warranty" required min="0" max="120" step="1"></label>
+<label>Specifications, one Key: Value per line (optional) <textarea name="specs" [(ngModel)]="specs"></textarea></label>
+<button type="submit" [disabled]="saving() || loading() || uncertain() || !categories().length">Review draft</button>
+@if (confirmation()) { <div role="group" aria-label="Confirm product creation"><p>Create this product draft?</p><button type="button" [disabled]="saving()" (click)="create()">{{ saving() ? 'Creating...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="confirmation.set(false)">Cancel</button></div> }
+</form></div>

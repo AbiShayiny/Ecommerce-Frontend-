@@ -1,69 +1,17 @@
 <div class="sup-page">
-  <div class="page-head">
-    <div>
-      <h1>Supplier Dashboard</h1>
-      <p>Welcome back, {{ supplier()?.ownerName }}. Overview of your electronics store.</p>
-    </div>
-    <a routerLink="/supplier/products/new" class="btn-sup-primary">+ Add Electronics Product</a>
-  </div>
-
-  <div class="kpi-grid">
-    <div class="kpi-card card"><span>Total Products</span><strong>{{ myProducts().length }}</strong></div>
-    <div class="kpi-card card"><span>Active Products</span><strong>{{ activeCount() }}</strong></div>
-    <div class="kpi-card card"><span>Pending Products</span><strong>{{ pendingProductCount() }}</strong></div>
-    <div class="kpi-card card"><span>Total Orders</span><strong>{{ myOrders().length }}</strong></div>
-    <div class="kpi-card card"><span>Pending Orders</span><strong>{{ pendingOrdersCount() }}</strong></div>
-    <div class="kpi-card card"><span>Completed Orders</span><strong>{{ completedOrdersCount() }}</strong></div>
-    <div class="kpi-card card accent"><span>Revenue Summary</span><strong>LKR {{ totalRevenue() | number }}</strong></div>
-  </div>
-
+  <div class="page-head"><div><h1>Supplier Dashboard</h1><p>Overview of your supplier account and products.</p></div><a routerLink="/supplier/products/new" class="btn-sup-primary">Add product</a></div>
+  <section aria-labelledby="product-summary"><div class="panel-head"><h2 id="product-summary">Products</h2><a routerLink="/supplier/products">View products</a></div>
+    <p class="muted">Counts are retrieved separately and may reflect different moments.</p>
+    <div class="kpi-grid">@for (metric of metrics(); track metric.label) { <div class="kpi-card card"><span>{{ metric.label }}</span>@if (metric.state === 'loading') { <strong>Loading...</strong> } @else if (metric.state === 'error') { <strong>Unavailable</strong> } @else { <strong>{{ metric.count }}</strong> }</div> }</div>
+    <button type="button" (click)="loadCounts()">Refresh counts</button>
+  </section>
   <div class="panels-grid">
-    <section class="panel card">
-      <div class="panel-head">
-        <h2>Recent Click &amp; Collect Orders</h2>
-        <a routerLink="/supplier/orders">View All →</a>
-      </div>
-      @if (recentOrders().length > 0) {
-        <div class="list-rows">
-          @for (order of recentOrders(); track order.id) {
-            <a [routerLink]="['/supplier/orders', order.id]" class="list-row">
-              <div>
-                <strong>{{ order.orderNumber }}</strong>
-                <span>{{ order.pickupBranchName }} • {{ order.createdAt }}</span>
-              </div>
-              <div class="row-right">
-                <strong>LKR {{ order.totalAmount | number }}</strong>
-                <app-status-badge [status]="order.status" />
-              </div>
-            </a>
-          }
-        </div>
-      } @else {
-        <p class="muted">No orders yet.</p>
-      }
+    <section class="panel card"><div class="panel-head"><h2>Supplier profile</h2><a routerLink="/supplier/profile">View profile</a></div>
+      @if (account.status() === 'loading') { <p role="status">Loading profile...</p> } @else if (account.profile(); as profile) { <p>Business: {{ profile.name || 'Unavailable' }}</p><p>Owner: {{ profile.subtitle || 'Unavailable' }}</p><p>Business email: {{ profile.email || 'Unavailable' }}</p> } @else { <p role="alert">Profile unavailable. <button type="button" (click)="reloadAccount()">Retry</button></p> }
     </section>
-
-    <section class="panel card">
-      <div class="panel-head">
-        <h2>Low Stock Alerts (≤ 10)</h2>
-        <a routerLink="/supplier/inventory">Manage Stock →</a>
-      </div>
-      @if (lowStockProducts().length > 0) {
-        <div class="list-rows">
-          @for (prod of lowStockProducts(); track prod.id) {
-            <div class="list-row">
-              <div>
-                <strong>{{ prod.name }}</strong>
-                <span>SKU: {{ prod.sku }}</span>
-              </div>
-              <app-status-badge [status]="prod.stock === 0 ? 'Out of Stock' : prod.stock + ' left'" />
-            </div>
-          }
-        </div>
-      } @else {
-        <p class="muted">All electronics products are well stocked.</p>
-      }
+    <section class="panel card"><div class="panel-head"><h2>Assigned categories</h2><a routerLink="/supplier/profile">Manage categories</a></div>
+      @if (categoriesState() === 'loading') { <p role="status">Loading categories...</p> } @else if (categoriesState() === 'error') { <p role="alert">Categories unavailable. <button type="button" (click)="loadCategories()">Retry</button></p> } @else if (!categories().length) { <p>No categories assigned.</p> } @else { <ul>@for (category of categories(); track category.id) { <li>{{ category.name }}</li> }</ul> }
     </section>
   </div>
+  <section class="panel card"><h2>Other dashboard information</h2><p>Revenue, earnings, sales, orders, growth, recent order activity, reverse bidding and sponsored promotion metrics are unavailable here.</p></section>
 </div>
-

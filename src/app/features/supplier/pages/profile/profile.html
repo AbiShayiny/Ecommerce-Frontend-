@@ -1,71 +1,37 @@
 <div class="sup-page">
-  <div class="page-head">
-    <div>
-      <h1>Supplier Profile</h1>
-      <p>Manage your business details, owner information, and verification status.</p>
-    </div>
-    @if (supplier(); as sup) {
-      <app-status-badge [status]="sup.approvalStatus" />
-    }
-  </div>
-
-  @if (savedMessage()) {
-    <div class="success-banner" role="status">{{ savedMessage() }}</div>
-  }
-
-  @if (supplier(); as sup) {
-    <form class="profile-card card" (ngSubmit)="saveProfile()">
-      <h2>Business Information</h2>
+  <div class="page-head"><div><h1>Supplier Profile</h1><p>Manage your business contact details and eligible categories.</p></div></div>
+  @if (message()) { <p class="success-banner" role="status">{{ message() }}</p> }
+  @if (loading()) { <p role="status">Loading profile...</p> }
+  @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load()" [disabled]="saving()">Reload profile</button></p> }
+  @if (profile(); as p) {
+    <form class="profile-card card" (ngSubmit)="prepare()">
+      <h2>Business and owner information</h2>
+      <p>Business name: {{ p.businessName }}<br>Owner name: {{ p.ownerContactName }}</p>
+      <p>Business and owner names cannot be changed here. Registration and identity documents are not managed on this page.</p>
       <div class="grid-2">
-        <div class="form-field">
-          <label for="sp-bname">Business Name</label>
-          <input id="sp-bname" name="bname" [ngModel]="businessName()" (ngModelChange)="businessName.set($event)" required />
-        </div>
-        <div class="form-field">
-          <label for="sp-reg">Registration Number</label>
-          <input id="sp-reg" [value]="sup.businessRegNo" disabled />
-        </div>
-        <div class="form-field">
-          <label for="sp-email">Official Email</label>
-          <input id="sp-email" [value]="sup.email" disabled />
-        </div>
-        <div class="form-field">
-          <label for="sp-phone">Contact Number</label>
-          <input id="sp-phone" name="phone" [ngModel]="phone()" (ngModelChange)="phone.set($event)" required />
-        </div>
-        <div class="form-field">
-          <label for="sp-addr">Business Address</label>
-          <input id="sp-addr" name="addr" [ngModel]="businessAddress()" (ngModelChange)="businessAddress.set($event)" required />
-        </div>
-        <div class="form-field">
-          <label for="sp-city">City</label>
-          <input id="sp-city" name="city" [ngModel]="city()" (ngModelChange)="city.set($event)" />
-        </div>
+        <div class="form-field"><label for="phone">Phone</label><input id="phone" name="phone" [(ngModel)]="form.phone" required maxlength="32"></div>
+        <div class="form-field"><label for="district">District</label><input id="district" name="district" [(ngModel)]="form.district" required maxlength="100"></div>
+        <div class="form-field"><label for="email">Business email</label><input id="email" name="email" type="email" [(ngModel)]="form.businessOfficialMail" required maxlength="254"></div>
+        <div class="form-field"><label for="city">City or town</label><input id="city" name="city" [(ngModel)]="form.cityOrTown" required maxlength="100"></div>
+        <div class="form-field"><label for="address">Business address</label><input id="address" name="address" [(ngModel)]="form.businessAddress" required maxlength="500"></div>
+        <div class="form-field"><label for="residence">Owner residential address</label><input id="residence" name="residence" [(ngModel)]="form.ownerResidentialAddress" required maxlength="500"></div>
       </div>
-
-      <h2>Owner &amp; Verification Information</h2>
-      <div class="grid-2">
-        <div class="form-field">
-          <label for="sp-oname">Owner Name</label>
-          <input id="sp-oname" name="oname" [ngModel]="ownerName()" (ngModelChange)="ownerName.set($event)" required />
-        </div>
-        <div class="form-field">
-          <label for="sp-nic">NIC Number</label>
-          <input id="sp-nic" [value]="sup.nicNumber" disabled />
-        </div>
-      </div>
-      <div class="form-field">
-        <label for="sp-res">Residential Address</label>
-        <input id="sp-res" name="res" [ngModel]="residentialAddress()" (ngModelChange)="residentialAddress.set($event)" required />
-      </div>
-
-      <div class="docs-row">
-        <span>NIC Front: <strong>{{ sup.nicFrontFileName }}</strong></span>
-        <span>NIC Back: <strong>{{ sup.nicBackFileName }}</strong></span>
-      </div>
-
-      <button type="submit" class="btn-sup-primary">Save Profile Changes</button>
+      <div class="form-field"><label for="description">Company description (optional)</label><textarea id="description" name="description" [(ngModel)]="form.companyDescription" maxlength="2000"></textarea></div>
+      <button type="submit" class="btn-sup-primary" [disabled]="!canSaveProfile()">Review profile changes</button>
+      @if (confirmProfile()) { <div role="group" aria-label="Confirm profile update"><p>Save these profile changes?</p><button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="confirmProfile.set(false)">Cancel</button></div> }
     </form>
   }
+  <section class="profile-card card"><h2>Assigned categories</h2>
+    @if (categoryLoading()) { <p role="status">Loading categories...</p> }
+    @if (categoryError()) { <p role="alert">{{ categoryError() }} <button type="button" (click)="loadCategories()" [disabled]="categorySaving()">Retry</button></p> }
+    @if (!categoryLoading() && !categoryError()) {
+      @if (assigned().length) { <ul>@for (id of assigned(); track id) { <li>{{ categoryName(id) }}</li> }</ul> } @else { <p>No categories assigned.</p> }
+      <p>Select eligible active subcategories. The server verifies every assignment when you save.</p>
+      @for (category of eligible(); track category.id) { <label><input type="checkbox" [checked]="selection().includes(category.id)" (change)="toggle(category.id, $any($event.target).checked)" [disabled]="categorySaving()"> {{ category.name }}</label> }
+      <p>Existing unavailable assignments are retained unless removed below.</p>
+      @for (id of selection(); track id) { @if (!isEligible(id)) { <label><input type="checkbox" checked (change)="toggle(id, false)" [disabled]="categorySaving()"> {{ categoryName(id) }}</label> } }
+      <button type="button" class="btn-sup-primary" [disabled]="categorySaving()" (click)="confirmCategories.set(true)">Review category changes</button>
+      @if (confirmCategories()) { <div role="group" aria-label="Confirm category update"><p>Replace your assigned categories with the selected categories?</p><button type="button" [disabled]="categorySaving()" (click)="saveCategories()">{{ categorySaving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="categorySaving()" (click)="confirmCategories.set(false)">Cancel</button></div> }
+    }
+  </section>
 </div>
-

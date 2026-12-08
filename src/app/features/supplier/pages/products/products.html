@@ -1,76 +1,28 @@
-<div class="sup-page">
-  <div class="page-head">
-    <div>
-      <h1>My Electronics Products</h1>
-      <p>Manage your listed electronics, pricing, and approval statuses.</p>
-    </div>
-    <a routerLink="/supplier/products/new" class="btn-sup-primary">+ Add New Product</a>
-  </div>
-
-  <div class="filters-bar card">
-    <input
-      type="search"
-      placeholder="Search by name, brand, or SKU..."
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-    />
-    <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)">
-      <option value="all">All Categories</option>
-      @for (cat of catalog.categories(); track cat.id) {
-        <option [value]="cat.slug">{{ cat.name }}</option>
-      }
-    </select>
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Active">Active</option>
-      <option value="Pending">Pending</option>
-      <option value="Rejected">Rejected</option>
-    </select>
-  </div>
-
-  @if (filteredProducts().length > 0) {
-    <div class="table-card card">
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Category</th>
-            <th>Brand</th>
-            <th>Price (LKR)</th>
-            <th>Stock</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of filteredProducts(); track p.id) {
-            <tr>
-              <td class="prod-cell">
-                <img [src]="p.imageUrl" [alt]="p.name" />
-                <div>
-                  <strong>{{ p.name }}</strong>
-                  <span>{{ p.sku }}</span>
-                </div>
-              </td>
-              <td>{{ p.categoryName }}</td>
-              <td>{{ p.brand }}</td>
-              <td>{{ p.price | number }}</td>
-              <td>{{ p.stock }}</td>
-              <td><app-status-badge [status]="getStatus(p)" /></td>
-              <td class="actions-cell">
-                <a [routerLink]="['/supplier/products', p.id, 'edit']" class="edit-link">Edit</a>
-                <button type="button" class="del-btn" (click)="deleteProduct(p)">Delete</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else {
-    <app-empty-state
-      title="No matching products"
-      description="No electronics products matched your filters."
-    />
+﻿<div class="sup-page">
+  <div class="page-head"><div><h1>My Products</h1><p>Manage your supplier product listings.</p></div><a routerLink="/supplier/products/new" class="btn-sup-primary">Add product</a></div>
+  <form (ngSubmit)="load(1)">
+    <label for="search">Search</label> <input id="search" name="search" [(ngModel)]="search" maxlength="100">
+    <label for="sort">Sort</label> <select id="sort" name="sort" [(ngModel)]="sort"><option value="newest">Newest</option><option value="priceAsc">Price low to high</option><option value="priceDesc">Price high to low</option><option value="nameAsc">Name</option></select>
+    <label for="availability">Stock</label> <select id="availability" name="availability" [(ngModel)]="availability"><option value="all">All</option><option value="inStock">In stock</option><option value="outOfStock">Out of stock</option></select>
+    <label for="status">Publication</label> <select id="status" name="status" [(ngModel)]="status"><option value="">All</option><option value="Draft">Draft</option><option value="Published">Published</option><option value="Deactivated">Deactivated</option></select>
+    <label for="moderation">Moderation</label> <select id="moderation" name="moderation" [(ngModel)]="moderation"><option value="">All</option><option value="Active">Active</option><option value="Suspended">Suspended</option></select>
+    <label for="category">Category ID</label> <input id="category" type="number" min="1" step="1" name="category" [(ngModel)]="categoryId">
+    <label for="minimum">Minimum price</label> <input id="minimum" type="number" min="0" step="0.01" name="minimum" [(ngModel)]="minPrice">
+    <label for="maximum">Maximum price</label> <input id="maximum" type="number" min="0" step="0.01" name="maximum" [(ngModel)]="maxPrice">
+    <label for="from">Created from</label> <input id="from" type="date" name="from" [(ngModel)]="createdFrom">
+    <label for="to">Created to</label> <input id="to" type="date" name="to" [(ngModel)]="createdTo">
+    <button type="submit">Apply filters</button>
+  </form>
+  @if (loading()) { <p role="status">Loading products...</p> }
+  @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load(1)">Retry</button></p> }
+  @if (page(); as result) {
+    @if (!result.items.length) { <p>No products match these filters.</p> } @else {
+      <div class="table-wrap"><table><thead><tr><th>Product</th><th>Category ID</th><th>Price</th><th>Stock</th><th>Publication</th><th>Moderation</th></tr></thead><tbody>
+        @for (p of result.items; track p.id) { <tr><td><a [routerLink]="['/supplier/products', p.id]">{{ p.name }}</a></td><td>{{ p.categoryId }}</td><td>{{ p.price | number:'1.2-2' }}</td><td>{{ p.stockQuantity }}</td><td>{{ productStatus(p.status) }}</td><td>{{ moderationStatus(p.moderationStatus) }}</td></tr> }
+      </tbody></table></div>
+    }
+    <p>{{ result.totalCount }} products · Page {{ result.page }} of {{ result.totalPages || 1 }}</p>
+    <div><button type="button" [disabled]="result.page <= 1" (click)="load(result.page - 1)">Previous</button> <button type="button" [disabled]="result.page >= result.totalPages" (click)="load(result.page + 1)">Next</button></div>
   }
 </div>
 
