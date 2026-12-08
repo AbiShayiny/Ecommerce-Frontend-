@@ -10,6 +10,7 @@
       </header>
 
       <div class="chat-messages">
+        <p role="note">Demo only: responses and product suggestions are simulated.</p>
         @for (msg of ai.messages(); track msg.id) {
           <div class="msg-row" [class.user]="msg.sender === 'user'">
             <div class="msg-bubble">

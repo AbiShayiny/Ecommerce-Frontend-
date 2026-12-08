@@ -1,7 +1,7 @@
 <div class="buyer-shell">
   <app-navbar />
   <main class="buyer-main">
-    <p role="note">Products, cart and orders shown here are simulated and are not connected to your account.</p>
+    <p role="note">Cart and orders are not yet connected to your account.</p>
     @if (accountDataUnavailable()) { <p role="status">Account cart and order features are unavailable until backend integration is complete.</p> } @else { <router-outlet /> }
   </main>
   <app-footer />

@@ -1,209 +1,81 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Product } from '../../../../core/models';
-import { AuthService } from '../../../../core/services/auth.service';
-import { CartService } from '../../../../core/services/cart.service';
-import { CatalogService } from '../../../../core/services/catalog.service';
-import { AiRecommendationsComponent } from '../../../../shared/components/ai-recommendations/ai-recommendations';
+import { PublicCategory, PublicCategoriesService } from '../../../../core/api/public-categories.service';
+import { PublicProductPage, PublicProductQuery, PublicProductSort, PublicProductsService } from '../../../../core/api/public-products.service';
+import { CatalogSearchService } from '../../../../core/services/catalog-search.service';
 import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
-import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
-import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 
-type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
-type PriceRangeOption = 'all' | 'under-100k' | '100k-300k' | 'above-300k';
-
-export interface ActiveFilterChip {
-  key: 'search' | 'category' | 'brand' | 'price' | 'rating' | 'inStock';
-  label: string;
-}
-
-@Component({
-  selector: 'app-products',
-  standalone: true,
-  imports: [
-    FormsModule,
-    RouterLink,
-    BackButtonComponent,
-    ProductCardComponent,
-    EmptyStateComponent,
-    AiRecommendationsComponent,
-  ],
-  templateUrl: './products.html',
-  styleUrl: './products.scss',
-})
-export class ProductsComponent implements OnInit {
-  protected readonly catalog = inject(CatalogService);
-  private readonly cart = inject(CartService);
-  private readonly auth = inject(AuthService);
+@Component({ selector: 'app-products', standalone: true, imports: [FormsModule, RouterLink, DecimalPipe, BackButtonComponent], templateUrl: './products.html', styleUrl: './products.scss' })
+export class ProductsComponent {
+  private readonly api = inject(PublicProductsService);
+  private readonly categoryApi = inject(PublicCategoriesService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchState = inject(CatalogSearchService);
+  protected readonly categories = signal<PublicCategory[]>([]);
+  protected readonly categoryStatus = signal<'loading' | 'loaded' | 'error'>('loading');
+  protected readonly category = signal<string>('all');
+  protected readonly page = signal(1);
+  protected readonly sort = signal<PublicProductSort>('newest');
+  protected readonly minPrice = signal<number | undefined>(undefined);
+  protected readonly maxPrice = signal<number | undefined>(undefined);
+  protected readonly result = signal<PublicProductPage | null>(null);
+  protected readonly status = signal<'loading' | 'loaded' | 'error' | 'invalid'>('loading');
+  protected readonly error = signal('');
+  protected readonly mobileFiltersOpen = signal(false);
+  protected minInput = '';
+  protected maxInput = '';
+  private readonly retryVersion = signal(0);
+  private readonly priceError = signal('');
+  private activeRequest?: Subscription;
+  private previousSearch = '';
 
-  protected readonly selectedCategory = signal<string>('all');
-  protected readonly activeCategoryDetails = computed(() => {
-    const slug = this.selectedCategory();
-    if (!slug || slug === 'all') return null;
-    return this.catalog.activeCategories().find((c) => c.slug === slug) ?? null;
-  });
-  protected readonly selectedBrand = signal<string>('all');
-  protected readonly selectedPriceRange = signal<PriceRangeOption>('all');
-  protected readonly minRating = signal<number>(0);
-  protected readonly inStockOnly = signal<boolean>(false);
-  protected readonly sortBy = signal<SortOption>('featured');
-  protected readonly mobileFiltersOpen = signal<boolean>(false);
-  protected readonly cartFeedback = signal<string>('');
-
-  protected readonly brands = computed(() => {
-    const category = this.selectedCategory();
-    const source =
-      category === 'all'
-        ? this.catalog.activeProducts()
-        : this.catalog.activeProducts().filter((p) => p.categorySlug === category);
-    const unique = new Set(
-      source.map((p) => p.brand.trim()).filter((b) => b.length > 0),
-    );
-    return Array.from(unique).sort((a, b) => a.localeCompare(b));
-  });
-
-  protected readonly activeFilterChips = computed<ActiveFilterChip[]>(() => {
-    const chips: ActiveFilterChip[] = [];
-    const query = this.catalog.searchQuery().trim();
-    if (query) {
-      chips.push({ key: 'search', label: `Search: "${query}"` });
-    }
-    const cat = this.activeCategoryDetails();
-    if (cat) {
-      chips.push({ key: 'category', label: `Category: ${cat.name}` });
-    }
-    if (this.selectedBrand() !== 'all') {
-      chips.push({ key: 'brand', label: `Brand: ${this.selectedBrand()}` });
-    }
-    const price = this.selectedPriceRange();
-    if (price !== 'all') {
-      const priceLabel =
-        price === 'under-100k'
-          ? 'Under LKR 100,000'
-          : price === '100k-300k'
-            ? 'LKR 100,000 – 300,000'
-            : 'Above LKR 300,000';
-      chips.push({ key: 'price', label: priceLabel });
-    }
-    if (this.minRating() > 0) {
-      chips.push({ key: 'rating', label: `${this.minRating()}★ & above` });
-    }
-    if (this.inStockOnly()) {
-      chips.push({ key: 'inStock', label: 'In Stock Only' });
-    }
-    return chips;
-  });
-
-  protected readonly filteredProducts = computed(() => {
-    const query = this.catalog.searchQuery().trim().toLowerCase();
-    const category = this.selectedCategory();
-    const brand = this.selectedBrand();
-    const priceRange = this.selectedPriceRange();
-    const rating = this.minRating();
-    const inStock = this.inStockOnly();
-    const sort = this.sortBy();
-
-    const matches = this.catalog.activeProducts().filter((p) => {
-      if (category !== 'all' && p.categorySlug !== category) return false;
-      if (brand !== 'all' && p.brand !== brand) return false;
-      if (p.rating < rating) return false;
-      if (inStock && p.stock <= 0) return false;
-
-      if (priceRange === 'under-100k' && p.price >= 100000) return false;
-      if (priceRange === '100k-300k' && (p.price < 100000 || p.price > 300000)) return false;
-      if (priceRange === 'above-300k' && p.price <= 300000) return false;
-
-      if (query) {
-        const haystack = `${p.name} ${p.brand} ${p.sku} ${p.categoryName}`.toLowerCase();
-        if (!haystack.includes(query)) return false;
-      }
-      return true;
+  constructor() {
+    this.loadCategories();
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      this.category.set(params.get('slug') ?? 'all'); this.page.set(1);
     });
-
-    return [...matches].sort((a, b) => {
-      switch (sort) {
-        case 'price-asc':
-          return a.price - b.price;
-        case 'price-desc':
-          return b.price - a.price;
-        case 'rating':
-          return b.rating - a.rating;
-        default:
-          return Number(b.featured) - Number(a.featured);
-      }
-    });
-  });
-
-  ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug');
-      this.selectedCategory.set(slug ?? 'all');
-      this.selectedBrand.set('all');
+    effect(onCleanup => {
+      const search = this.searchState.query().trim();
+      if (search !== this.previousSearch) { this.previousSearch = search; this.page.set(1); }
+      const code = this.category();
+      const page = this.page(), sort = this.sort(), minPrice = this.minPrice(), maxPrice = this.maxPrice();
+      this.retryVersion();
+      const priceError = this.priceError();
+      if (priceError) { this.result.set(null); this.error.set(priceError); this.status.set('invalid'); return; }
+      if (search.length > 100) { this.result.set(null); this.error.set('Search must be 100 characters or fewer.'); this.status.set('invalid'); return; }
+      const categoryStatus = code === 'all' ? 'loaded' : this.categoryStatus();
+      if (categoryStatus === 'loading') { this.result.set(null); this.status.set('loading'); return; }
+      if (categoryStatus === 'error') { this.result.set(null); this.error.set('Categories are unavailable.'); this.status.set('error'); return; }
+      const selected = code === 'all' ? undefined : this.categories().find(item => item.code === code);
+      if (code !== 'all' && !selected) { this.result.set(null); this.error.set('This category is not available.'); this.status.set('invalid'); return; }
+      const query: PublicProductQuery = { page, pageSize: 20, sort, ...(selected ? { categoryId: selected.id } : {}), ...(search ? { search } : {}), ...(minPrice !== undefined ? { minPrice } : {}), ...(maxPrice !== undefined ? { maxPrice } : {}) };
+      this.status.set('loading'); this.result.set(null); this.error.set('');
+      const current = () => this.category() === code && this.page() === page && this.sort() === sort && this.minPrice() === minPrice && this.maxPrice() === maxPrice && this.searchState.query().trim() === search && !this.priceError();
+      const request = this.api.list(query).subscribe({ next: value => { if (current()) { this.result.set(value); this.status.set('loaded'); } }, error: () => { if (current()) { this.error.set('Products are currently unavailable.'); this.status.set('error'); } } });
+      this.activeRequest = request;
+      onCleanup(() => request.unsubscribe());
     });
   }
-
-  protected onCategoryChange(categorySlug: string): void {
-    this.selectedCategory.set(categorySlug || 'all');
-    this.selectedBrand.set('all');
+  protected loadCategories(): void {
+    this.categoryStatus.set('loading');
+    this.categoryApi.list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: values => { this.categories.set(values); this.categoryStatus.set('loaded'); }, error: () => this.categoryStatus.set('error') });
   }
-
-  protected removeChip(key: ActiveFilterChip['key']): void {
-    switch (key) {
-      case 'search':
-        this.catalog.searchQuery.set('');
-        break;
-      case 'category':
-        this.onCategoryChange('all');
-        break;
-      case 'brand':
-        this.selectedBrand.set('all');
-        break;
-      case 'price':
-        this.selectedPriceRange.set('all');
-        break;
-      case 'rating':
-        this.minRating.set(0);
-        break;
-      case 'inStock':
-        this.inStockOnly.set(false);
-        break;
-    }
+  protected setCategory(value: string): void { this.category.set(value); this.page.set(1); }
+  protected setSort(value: PublicProductSort): void { this.sort.set(value); this.page.set(1); }
+  protected applyPrice(): void {
+    const valid = (v: string) => !v || (/^\d{1,16}(?:\.\d{1,2})?$/.test(v) && Number(v) <= Number.MAX_SAFE_INTEGER);
+    const min = this.minInput.trim(), max = this.maxInput.trim();
+    if (!valid(min) || !valid(max) || (min && max && Number(min) > Number(max))) { const message = 'Enter valid nonnegative prices with up to two decimal places; minimum must not exceed maximum.'; this.activeRequest?.unsubscribe(); this.priceError.set(message); this.error.set(message); this.result.set(null); this.status.set('invalid'); return; }
+    this.priceError.set('');
+    this.minPrice.set(min ? Number(min) : undefined); this.maxPrice.set(max ? Number(max) : undefined); this.page.set(1); this.retryVersion.update(n => n + 1);
   }
-
-  protected toggleMobileFilters(): void {
-    this.mobileFiltersOpen.update((v) => !v);
-  }
-
-  protected clearFilters(): void {
-    this.catalog.searchQuery.set('');
-    this.selectedCategory.set('all');
-    this.selectedBrand.set('all');
-    this.selectedPriceRange.set('all');
-    this.minRating.set(0);
-    this.inStockOnly.set(false);
-    this.sortBy.set('featured');
-  }
-
-  protected handleAddToCart(product: Product): void {
-    if (!this.auth.isBuyerSignedIn()) {
-      this.auth.openGoogleSignIn(() => {
-        this.cart.addItem(product, 1);
-        this.showFeedback(`Added ${product.name} to your cart.`);
-      });
-      return;
-    }
-    this.cart.addItem(product, 1);
-    this.showFeedback(`Added ${product.name} to your cart.`);
-  }
-
-  private showFeedback(message: string): void {
-    this.cartFeedback.set(message);
-    setTimeout(() => {
-      if (this.cartFeedback() === message) {
-        this.cartFeedback.set('');
-      }
-    }, 3000);
-  }
+  protected clearFilters(): void { this.searchState.query.set(''); this.category.set('all'); this.minInput = ''; this.maxInput = ''; this.priceError.set(''); this.minPrice.set(undefined); this.maxPrice.set(undefined); this.sort.set('newest'); this.page.set(1); this.retryVersion.update(n => n + 1); }
+  protected retry(): void { if (this.categoryStatus() === 'error') this.loadCategories(); this.retryVersion.update(n => n + 1); }
+  protected nextPage(): void { const result = this.result(); if (result && this.page() < result.totalPages) this.page.update(n => n + 1); }
+  protected previousPage(): void { if (this.page() > 1) this.page.update(n => n - 1); }
 }

@@ -1,13 +1,14 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS, MOCK_REVIEWS } from '../data/mock-data';
 import { Category, Product, ProductReview } from '../models';
+import { CatalogSearchService } from './catalog-search.service';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   readonly categories = signal<Category[]>([...MOCK_CATEGORIES]);
   readonly products = signal<Product[]>([...MOCK_PRODUCTS]);
   readonly reviews = signal<ProductReview[]>([...MOCK_REVIEWS]);
-  readonly searchQuery = signal<string>('');
+  readonly searchQuery = inject(CatalogSearchService).query;
 
   readonly activeCategories = computed(() => {
     const activeProds = this.activeProducts();

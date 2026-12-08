@@ -105,13 +105,15 @@
   </section>
 
   <section class="container categories-wrap">
-    @if (catalog.activeCategories().length > 0) {
+    @if (status() === 'loading') { <p role="status">Loading categories...</p> }
+    @else if (status() === 'error') { <p role="alert">Categories are currently unavailable. <button type="button" (click)="load()">Retry</button></p> }
+    @else if (categories().length > 0) {
       <div class="categories-grid">
-        @for (category of catalog.activeCategories(); track category.id) {
+        @for (category of categories(); track category.id) {
           <article class="cat-card card">
             <div class="cat-card-top">
               <div class="cat-icon-box" aria-hidden="true">
-                @switch (category.icon) {
+                @switch (category.code) {
                   @case ('laptop') {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                       <rect x="3" y="4" width="18" height="12" rx="2" />
@@ -164,16 +166,14 @@
                   }
                 }
               </div>
-              <span class="count-pill">
-                {{ category.productCount }} {{ category.productCount === 1 ? 'product' : 'products' }}
-              </span>
+              @if (parentName(category); as parent) { <span class="count-pill">{{ parent }}</span> }
             </div>
 
             <h2>{{ category.name }}</h2>
             <p>{{ category.description }}</p>
 
             <div class="cat-card-footer">
-              <a [routerLink]="['/categories', category.slug]" class="btn-explore">
+              <a [routerLink]="['/categories', category.code]" class="btn-explore">
                 Explore →
               </a>
             </div>

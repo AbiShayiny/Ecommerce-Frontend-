@@ -1,224 +1,89 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { App } from '../../../../app';
-import { routes } from '../../../../app.routes';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ApiAccessToken, apiAuthInterceptor } from '../../../../core/api/api-auth.interceptor';
+import { ApiUrl } from '../../../../core/api/api-url';
 import { CatalogService } from '../../../../core/services/catalog.service';
-import { NavigationHistoryService } from '../../../../core/services/navigation-history.service';
+import { ProductsComponent } from './products';
 
-describe('Category Navigation & Filtering Flows', () => {
-  let router: Router;
-  let catalog: CatalogService;
-  let navHistory: NavigationHistoryService;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideRouter(routes)],
-    }).compileComponents();
-
-    router = TestBed.inject(Router);
-    catalog = TestBed.inject(CatalogService);
-    navHistory = TestBed.inject(NavigationHistoryService);
+describe('public product catalogue', () => {
+  let http: HttpTestingController;
+  let urls: ApiUrl;
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  const categories = [{ id: 1, code: 'electronics', name: 'Electronics', description: null, parentId: null, parentCategoryId: null, isActive: true }, { id: 17, code: 'phones', name: 'Phones', description: null, parentId: 1, parentCategoryId: 1, isActive: true }];
+  const product = { id: 42, name: 'Actual product', categoryId: 17, price: 99, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z' };
+  beforeEach(() => {
+    params = new BehaviorSubject(convertToParamMap({}));
+    TestBed.configureTestingModule({ imports: [ProductsComponent], providers: [provideRouter([]), provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { paramMap: params } }] });
+    http = TestBed.inject(HttpTestingController); urls = TestBed.inject(ApiUrl);
   });
-
-  it('filters ProductsComponent to only Laptops on /categories/laptops and returns to / on Back', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/');
-    fixture.detectChanges();
-
-    await router.navigateByUrl('/categories/laptops');
-    fixture.detectChanges();
-
+  afterEach(() => http.verify({ ignoreCancelled: true }));
+  function setup() {
+    const fixture = TestBed.createComponent(ProductsComponent); fixture.detectChanges();
+    const categoriesRequest = http.expectOne(urls.resolve('categories')); categoriesRequest.flush(categories); fixture.detectChanges();
+    return fixture;
+  }
+  const listRequest = () => http.expectOne(req => req.url === urls.resolve('products'));
+  const page = (items = [product], current = 1, totalPages = 2) => ({ items, page: current, pageSize: 20, totalCount: items.length, totalPages });
+  it('renders real products for guests and links to numeric detail with a placeholder', () => {
+    const fixture = setup(); expect(fixture.nativeElement.textContent).toContain('Loading products');
+    const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); req.flush(page()); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Actual product');
+    expect(fixture.nativeElement.textContent).toContain('Image unavailable');
+    expect(fixture.nativeElement.querySelector('.public-product-card a').getAttribute('href')).toBe('/products/42');
+    expect(fixture.nativeElement.querySelector('.public-product-card img')).toBeNull();
+  });
+  it('uses the category ID from a category route and cancels stale results', () => {
+    params.next(convertToParamMap({ slug: 'phones' }));
+    const fixture = setup(); const first = listRequest(); expect(first.request.params.get('categoryId')).toBe('17');
+    TestBed.inject(CatalogService).searchQuery.set('camera'); fixture.detectChanges();
+    expect(first.cancelled).toBe(true); const next = listRequest(); expect(next.request.params.get('search')).toBe('camera');
+    next.flush(page([{ ...product, name: 'Camera' }])); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Camera');
+  });
+  it('ignores a response arriving after search changes but before the next render', () => {
+    const fixture = setup(); const first = listRequest();
+    TestBed.inject(CatalogService).searchQuery.set('camera');
+    first.flush(page([{ ...product, name: 'Stale product' }])); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Stale product');
+    listRequest().flush(page([{ ...product, name: 'Current product' }])); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Current product');
+  });
+  it('submits price filters, sort and pagination using supported parameters', async () => {
+    const fixture = setup(); listRequest().flush(page()); fixture.detectChanges(); await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const expectedLaptops = catalog
-      .activeProducts()
-      .filter((p) => p.categorySlug === 'laptops');
-    expect(el.querySelectorAll('.product-grid--catalog app-product-card').length).toBe(
-      expectedLaptops.length,
-    );
-    expect(el.querySelector('h1')?.textContent).toContain('Laptops');
-
-    navHistory.goBack();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(router.url).toBe('/');
+    const min = el.querySelector('#min-price') as HTMLInputElement, max = el.querySelector('#max-price') as HTMLInputElement;
+    min.value = '10'; min.dispatchEvent(new Event('input')); max.value = '100'; max.dispatchEvent(new Event('input'));
+    fixture.detectChanges(); (el.querySelector('form.filter-group') as HTMLFormElement).dispatchEvent(new Event('submit')); fixture.detectChanges();
+    const filtered = listRequest(); expect(filtered.request.params.get('minPrice')).toBe('10'); expect(filtered.request.params.get('maxPrice')).toBe('100'); filtered.flush(page()); fixture.detectChanges();
+    const sort = el.querySelector('#sort-select') as HTMLSelectElement; sort.value = 'priceDesc'; sort.dispatchEvent(new Event('change')); fixture.detectChanges();
+    const sorted = listRequest(); expect(sorted.request.params.get('sort')).toBe('priceDesc'); sorted.flush(page()); fixture.detectChanges();
+    (el.querySelector('nav[aria-label="Product pages"] button:last-child') as HTMLButtonElement).click(); fixture.detectChanges();
+    const second = listRequest(); expect(second.request.params.get('page')).toBe('2'); second.flush(page([product], 2));
   });
-
-  it('navigates Landing -> /categories -> /categories/audio -> Back returns to /categories', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/');
-    fixture.detectChanges();
-
-    await router.navigateByUrl('/categories');
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-categories')).toBeTruthy();
-
-    await router.navigateByUrl('/categories/audio');
-    fixture.detectChanges();
-    const audioProducts = catalog
-      .activeProducts()
-      .filter((p) => p.categorySlug === 'audio');
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelectorAll(
-        '.product-grid--catalog app-product-card',
-      ).length,
-    ).toBe(audioProducts.length);
-
-    navHistory.goBack();
-    await new Promise((r) => setTimeout(r, 0));
-    expect(router.url).toBe('/categories');
+  it('shows empty results and a retryable error', () => {
+    const fixture = setup(); listRequest().flush(page([], 1, 0)); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No products match');
+    TestBed.inject(CatalogService).searchQuery.set('offline'); fixture.detectChanges();
+    listRequest().flush({}, { status: 503, statusText: 'Unavailable' }); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('unavailable');
+    fixture.nativeElement.querySelector('[role="alert"] button').click(); fixture.detectChanges(); listRequest().flush(page());
   });
-
-  it('shows empty state when navigating to a category with 0 products', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/categories/pc-components');
-    fixture.detectChanges();
-
+  it('rejects an invalid price range without sending a request and cancels an in-flight read', async () => {
+    const fixture = setup(); const pending = listRequest(); await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.product-grid--catalog app-product-card').length).toBe(0);
-    expect(el.querySelector('app-empty-state')).toBeTruthy();
-    const brandSelect = el.querySelector('#filter-brand') as HTMLSelectElement;
-    expect(brandSelect.disabled).toBe(true);
-    expect(el.querySelector('.field-hint')?.textContent).toContain('No brands available');
+    const min = el.querySelector('#min-price') as HTMLInputElement, max = el.querySelector('#max-price') as HTMLInputElement;
+    min.value = '200'; min.dispatchEvent(new Event('input')); max.value = '100'; max.dispatchEvent(new Event('input')); fixture.detectChanges();
+    (el.querySelector('form.filter-group') as HTMLFormElement).dispatchEvent(new Event('submit')); fixture.detectChanges();
+    expect(pending.cancelled).toBe(true);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('minimum must not exceed maximum');
+    http.expectNone(req => req.url === urls.resolve('products'));
   });
-
-  it('dynamically updates Brand options when Category changes, resets brand to all, and clears all filters', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/products');
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const categorySelect = el.querySelector('#filter-category') as HTMLSelectElement;
-    const brandSelect = el.querySelector('#filter-brand') as HTMLSelectElement;
-
-    const allBrandsCount = Array.from(
-      new Set(catalog.activeProducts().map((p) => p.brand)),
-    ).length;
-    expect(brandSelect.options.length).toBe(allBrandsCount + 1);
-
-    // Switch Category to Laptops -> only laptop brands appear
-    categorySelect.value = 'laptops';
-    categorySelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    const expectedLaptopBrands = Array.from(
-      new Set(
-        catalog
-          .activeProducts()
-          .filter((p) => p.categorySlug === 'laptops')
-          .map((p) => p.brand),
-      ),
-    ).sort();
-    const renderedLaptopBrands = Array.from(brandSelect.options)
-      .slice(1)
-      .map((o) => o.value);
-    expect(renderedLaptopBrands).toEqual(expectedLaptopBrands);
-    expect(brandSelect.value).toBe('all');
-
-    // Select a specific brand and combine with price filter
-    brandSelect.value = expectedLaptopBrands[0];
-    brandSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    const priceSelect = el.querySelector('#filter-price') as HTMLSelectElement;
-    priceSelect.value = 'above-300k';
-    priceSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    const filteredCards = el.querySelectorAll('.results-column app-product-card');
-    expect(filteredCards.length).toBeGreaterThan(0);
-
-    // Switch Category to Smartphones -> brand must reset to 'all' and show smartphone brands
-    categorySelect.value = 'smartphones';
-    categorySelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(brandSelect.value).toBe('all');
-    const expectedPhoneBrands = Array.from(
-      new Set(
-        catalog
-          .activeProducts()
-          .filter((p) => p.categorySlug === 'smartphones')
-          .map((p) => p.brand),
-      ),
-    ).sort();
-    expect(
-      Array.from(brandSelect.options)
-        .slice(1)
-        .map((o) => o.value),
-    ).toEqual(expectedPhoneBrands);
-
-    // Clear All Filters resets Category, Brand, Price, Rating, and Search
-    catalog.searchQuery.set('Galaxy');
-    const ratingSelect = el.querySelector('#filter-rating') as HTMLSelectElement;
-    ratingSelect.value = '4.5';
-    ratingSelect.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    (el.querySelector('.clear-link') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(categorySelect.value).toBe('all');
-    expect(brandSelect.value).toBe('all');
-    expect(priceSelect.value).toBe('all');
-    expect(ratingSelect.value).toBe('0');
-    expect(catalog.searchQuery()).toBe('');
-    expect(brandSelect.options.length).toBe(allBrandsCount + 1);
-  });
-
-  it('renders breadcrumb, removable active filter chips, and In Stock filter', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/categories/laptops');
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.breadcrumb')?.textContent).toContain('Home');
-    expect(el.querySelector('.breadcrumb')?.textContent).toContain('Shop');
-    expect(el.querySelector('.breadcrumb')?.textContent).toContain('Laptops');
-
-    const chips = el.querySelectorAll('.active-chips-bar .filter-chip');
-    expect(chips.length).toBe(1);
-    expect(chips[0].textContent).toContain('Category:');
-
-    const inStockCheck = el.querySelector('#filter-instock') as HTMLInputElement;
-    inStockCheck.click();
-    fixture.detectChanges();
-    expect(el.querySelectorAll('.active-chips-bar .filter-chip').length).toBe(2);
-
-    (el.querySelector('.active-chips-bar .filter-chip') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect((el.querySelector('#filter-category') as HTMLSelectElement).value).toBe('all');
-    expect(el.querySelector('.results-column .ai-rec-wrapper app-ai-recommendations')).toBeTruthy();
-  });
-
-  it('keeps the single Search Bar inside the top Navbar without a fixed bottom Search Bar', async () => {
-    const fixture = TestBed.createComponent(App);
-    await router.navigateByUrl('/products');
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
-    expect(el.querySelector('app-navbar app-catalog-search-bar')).toBeTruthy();
-    expect(el.querySelector('.fixed-bottom-search')).toBeNull();
-
-    const searchInput = el.querySelector('app-navbar input[type="search"]') as HTMLInputElement;
-    const searchForm = el.querySelector('app-navbar form') as HTMLFormElement;
-    searchInput.value = 'Galaxy';
-    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    searchForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-    fixture.detectChanges();
-
-    expect(catalog.searchQuery()).toBe('Galaxy');
-    expect(el.querySelectorAll('.product-grid--catalog app-product-card').length).toBeLessThan(
-      catalog.activeProducts().length,
-    );
+  it('does not attach an authenticated user bearer token to public product reads', () => {
+    TestBed.inject(ApiAccessToken).set('synthetic'); const fixture = setup();
+    const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); expect(req.request.withCredentials).toBe(false); req.flush(page()); fixture.detectChanges();
   });
 });
