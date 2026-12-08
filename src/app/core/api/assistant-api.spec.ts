@@ -1,0 +1,10 @@
+﻿import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { describe, expect, it } from 'vitest';
+import { ApiAccessToken, apiAuthInterceptor } from './api-auth.interceptor';
+import { ApiUrl } from './api-url';
+import { AssistantApi } from './assistant-api';
+import { AuthService } from '../services/auth.service';
+describe('assistant API',()=>{it('uses authenticated creation and history contracts',()=>{const session=signal({status:'authenticated',role:'Buyer',userId:'one',expiresAt:Date.now()+100000});TestBed.configureTestingModule({providers:[provideHttpClient(withInterceptors([apiAuthInterceptor])),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>1}}]});TestBed.inject(ApiAccessToken).set('synthetic-token');const api=TestBed.inject(AssistantApi),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl);api.create().subscribe();const create=http.expectOne(urls.resolve('assistant/conversations'));expect(create.request.method).toBe('POST');expect(create.request.body).toEqual({});expect(create.request.headers.get('Authorization')).toBe('Bearer synthetic-token');create.flush({conversationId:'11111111-1111-4111-8111-111111111111',createdAtUtc:'2026-01-01T00:00:00Z'});api.history('11111111-1111-4111-8111-111111111111',42).subscribe();const read=http.expectOne(r=>r.url===urls.resolve('assistant/conversations/11111111-1111-4111-8111-111111111111'));expect(read.request.method).toBe('GET');expect(read.request.params.get('pageSize')).toBe('20');expect(read.request.params.get('beforeSequence')).toBe('42');read.flush({conversationId:'11111111-1111-4111-8111-111111111111',createdAtUtc:'2026-01-01T00:00:00Z',messages:[],pagination:{pageSize:20,hasMore:false,nextBeforeSequence:null}});http.verify();});});
