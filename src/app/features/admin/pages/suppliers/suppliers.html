@@ -1,69 +1,42 @@
 <div class="adm-page">
-  <div class="page-head">
-    <h1>Supplier Approval &amp; Verification</h1>
-    <p>Review supplier business details, NIC documents, and approve or reject applications.</p>
-  </div>
-
-  @if (feedback()) {
-    <div class="info-banner" role="status">{{ feedback() }}</div>
+  <div class="page-head"><h1>Supplier Approval &amp; Verification</h1><p>Review supplier details and application status.</p></div>
+  @if (feedback()) { <div class="info-banner" role="status">{{ feedback() }}</div> }
+  <div class="action-row"><button type="button" (click)="changeMode('all')" [disabled]="mode() === 'all' || saving()">All suppliers</button><button type="button" (click)="changeMode('pending')" [disabled]="mode() === 'pending' || saving()">Pending applications</button></div>
+  @if (mode() === 'all') {
+    <form class="filters-bar card" (ngSubmit)="filter()">
+      <input name="businessName" type="search" maxlength="100" placeholder="Business name starts with..." aria-label="Business name" [ngModel]="businessName()" (ngModelChange)="businessName.set($event)" />
+      <input name="email" type="search" maxlength="100" placeholder="Account email starts with..." aria-label="Account email" [ngModel]="email()" (ngModelChange)="email.set($event)" />
+      <select name="status" aria-label="Approval status" [ngModel]="status()" (ngModelChange)="status.set($event)"><option value="">All approval statuses</option><option value="1">Pending</option><option value="2">Approved</option><option value="3">Rejected</option></select>
+      <select name="active" aria-label="Account status" [ngModel]="active()" (ngModelChange)="active.set($event)"><option value="">All account statuses</option><option value="true">Active</option><option value="false">Inactive</option></select>
+      <button type="submit" [disabled]="saving()">Apply filters</button>
+    </form>
   }
-
-  <div class="filters-bar card">
-    <input type="search" placeholder="Search business, owner, email, NIC..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Pending">Pending</option>
-      <option value="Approved">Approved</option>
-      <option value="Rejected">Rejected</option>
-    </select>
-  </div>
-
   <div class="split-layout">
     <div class="table-card card">
-      <table>
-        <thead>
-          <tr><th>Business</th><th>Owner</th><th>Status</th><th>Action</th></tr>
-        </thead>
-        <tbody>
-          @for (sup of filteredSuppliers(); track sup.id) {
-            <tr>
-              <td><strong>{{ sup.businessName }}</strong><div class="sub">{{ sup.email }}</div></td>
-              <td>{{ sup.ownerName }}<div class="sub">{{ sup.nicNumber }}</div></td>
-              <td><app-status-badge [status]="sup.approvalStatus" /></td>
-              <td><button type="button" class="view-btn" (click)="inspect(sup)">Review</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      @if (loading()) { <p role="status">Loading suppliers...</p> }
+      @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></p> }
+      @if (!loading() && !error() && !rows().length) { <p>No suppliers found.</p> }
+      @if (rows().length) { <table><thead><tr><th>Business</th><th>Owner</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        @for (supplier of rows(); track supplier.id) { <tr><td><strong>{{ supplier.businessName }}</strong><div class="sub">{{ supplier.email }}</div></td><td>{{ supplier.ownerContactName }}</td><td><app-status-badge [status]="statusName(supplier.approvalStatus)" /></td><td><button type="button" class="view-btn" [disabled]="saving()" (click)="inspect(supplier.id)">View</button></td></tr> }
+      </tbody></table> }
+      @if (result(); as data) { <div><button type="button" [disabled]="!data.hasPreviousPage || saving()" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} � {{ data.totalCount }} suppliers <button type="button" [disabled]="!data.hasNextPage || saving()" (click)="go(data.page + 1)">Next</button></div> }
     </div>
-
-    @if (selectedSupplier(); as sup) {
-      <aside class="detail-card card">
-        <div class="detail-head">
-          <h2>{{ sup.businessName }}</h2>
-          <app-status-badge [status]="sup.approvalStatus" />
-        </div>
-        <div class="kv-list">
-          <div><span>Reg No</span><strong>{{ sup.businessRegNo }}</strong></div>
-          <div><span>Address</span><strong>{{ sup.businessAddress }}</strong></div>
-          <div><span>Owner</span><strong>{{ sup.ownerName }}</strong></div>
-          <div><span>NIC</span><strong>{{ sup.nicNumber }}</strong></div>
-          <div><span>Residential</span><strong>{{ sup.residentialAddress }}</strong></div>
-          <div><span>NIC Front</span><strong>{{ sup.nicFrontFileName }}</strong></div>
-          <div><span>NIC Back</span><strong>{{ sup.nicBackFileName }}</strong></div>
-        </div>
-
-        <div class="form-field">
-          <label for="rej-reason">Rejection Reason (required if rejecting)</label>
-          <textarea id="rej-reason" rows="2" [ngModel]="rejectionReason()" (ngModelChange)="rejectionReason.set($event)"></textarea>
-        </div>
-
-        <div class="action-row">
-          <button type="button" class="btn-adm-primary" (click)="approve(sup)">Approve Supplier</button>
-          <button type="button" class="btn-adm-danger" (click)="reject(sup)">Reject</button>
-        </div>
-      </aside>
-    }
+    <aside>
+      @if (detailLoading()) { <p role="status">Loading supplier details...</p> }
+      @if (detailError()) { <p role="alert">{{ detailError() }} @if (detailId(); as id) { <button type="button" (click)="inspect(id)">Retry</button> }</p> }
+      @if (detail(); as supplier) { <div class="detail-card card">
+        <div class="detail-head"><h2>{{ supplier.businessName }}</h2><app-status-badge [status]="statusName(supplier.approvalStatus)" /></div>
+        <div class="kv-list"><div><span>Account email</span><strong>{{ supplier.accountEmail }}</strong></div><div><span>Account</span><strong>{{ supplier.isActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Registration number</span><strong>{{ supplier.businessRegistrationNumber || '�' }}</strong></div><div><span>Address</span><strong>{{ supplier.businessAddress }}, {{ supplier.district }}</strong></div><div><span>Owner</span><strong>{{ supplier.ownerContactName }}</strong></div><div><span>Phone</span><strong>{{ supplier.phone }}</strong></div><div><span>Categories</span><strong>@for (category of supplier.selectedCategories; track category.categoryId; let last = $last) { {{ category.categoryName }}{{ last ? '' : ', ' }} }</strong></div></div>
+        <app-supplier-document-preview [supplierId]="supplier.id" />
+        @if (supplier.rejectionReason) { <p>Rejection reason: {{ supplier.rejectionReason }}</p> }
+        @if (supplier.approvalStatus === 1) { <p>Approval eligibility cannot be determined from the available data. The backend checks both current NIC documents for verification and malware scanning when you approve.</p><div class="action-row"><button type="button" class="btn-adm-primary" [disabled]="saving()" (click)="confirm('approve')">Approve Supplier</button><button type="button" class="btn-adm-danger" [disabled]="saving()" (click)="confirm('reject')">Reject</button></div> }
+      </div> }
+    </aside>
   </div>
+  @if (decision(); as action) { <div class="detail-card card" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+    <strong id="decision-title">{{ action === 'approve' ? 'Approve' : 'Reject' }} {{ detail()?.businessName }}?</strong>
+    @if (action === 'reject') { <label for="rej-reason">Rejection reason (required, up to 1000 characters)</label><textarea id="rej-reason" rows="3" maxlength="1000" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea> }
+    @if (mutationError()) { <p role="alert">{{ mutationError() }}</p> }
+    <div class="action-row"><button type="button" [disabled]="saving()" (click)="submit()">{{ saving() ? 'Saving...' : 'Confirm' }}</button><button type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button></div>
+  </div> }
 </div>
-

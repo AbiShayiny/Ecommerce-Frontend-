@@ -1,79 +1,31 @@
 <div class="adm-page">
-  <div class="page-head">
-    <h1>Product Management &amp; Approval</h1>
-    <p>Approve, reject, or deactivate supplier-submitted electronics products.</p>
-  </div>
-
-  @if (feedback()) {
-    <div class="info-banner" role="status">{{ feedback() }}</div>
-  }
-
-  <div class="filters-bar card">
-    <input type="search" placeholder="Search name, SKU, brand..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <select [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)">
-      <option value="all">All Categories</option>
-      @for (c of catalog.categories(); track c.id) {
-        <option [value]="c.slug">{{ c.name }}</option>
-      }
-    </select>
-    <select [ngModel]="supplierFilter()" (ngModelChange)="supplierFilter.set($event)">
-      <option value="all">All Suppliers</option>
-      @for (s of portal.suppliers(); track s.id) {
-        <option [value]="s.id">{{ s.businessName }}</option>
-      }
-    </select>
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Active">Active</option>
-      <option value="Pending">Pending</option>
-      <option value="Rejected">Rejected</option>
-    </select>
-  </div>
-
+  <div class="page-head"><h1>Product &amp; Image Moderation</h1><p>Review pending images and manage moderation for their products. A complete Admin product list is not available.</p></div>
+  @if (feedback()) { <div class="info-banner" role="status">{{ feedback() }}</div> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
   <div class="split-layout">
     <div class="table-card card">
-      <table>
-        <thead><tr><th>Product</th><th>Supplier</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>
-          @for (p of filteredProducts(); track p.id) {
-            <tr>
-              <td><strong>{{ p.name }}</strong><div class="sub">{{ p.brand }} â€¢ {{ p.sku }}</div></td>
-              <td>{{ p.supplierName }}</td>
-              <td>LKR {{ p.price | number }}</td>
-              <td><app-status-badge [status]="getStatus(p)" /></td>
-              <td><button type="button" class="link-btn" (click)="inspect(p)">Inspect</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      @if (loading()) { <p role="status">Loading pending images...</p> }
+      @if (listError()) { <p role="alert">{{ listError() }} <button type="button" (click)="load()">Retry</button></p> }
+      @if (result(); as data) {
+        @if (!data.items.length) { <p>No pending images on this page.</p> }
+        @else { <table><thead><tr><th>Product</th><th>Supplier</th><th>Image</th><th>Action</th></tr></thead><tbody>
+          @for (item of data.items; track item.imageId) { <tr><td><strong>{{ item.productName }}</strong><div class="sub">Product #{{ item.productId }}</div></td><td>{{ item.supplierBusinessName }}</td><td>#{{ item.imageId }} · {{ item.moderationStatus }}</td><td><button type="button" class="link-btn" [disabled]="saving()" (click)="inspect(item)">Review</button></td></tr> }
+        </tbody></table> }
+        <div><button type="button" [disabled]="saving() || !data.hasPreviousPage" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} · {{ data.totalCount }} pending images <button type="button" [disabled]="saving() || !data.hasNextPage" (click)="go(data.page + 1)">Next</button></div>
+      }
     </div>
-
-    @if (selectedProduct(); as p) {
-      <aside class="detail-card card">
-        <img [src]="p.imageUrl" [alt]="p.name" class="preview-img" />
-        <div class="detail-head">
-          <h2>{{ p.name }}</h2>
-          <app-status-badge [status]="getStatus(p)" />
-        </div>
-        <p class="desc">{{ p.shortDescription }}</p>
-        <div class="kv-list">
-          @for (spec of getSpecs(p); track spec[0]) {
-            <div><span>{{ spec[0] }}</span><strong>{{ spec[1] }}</strong></div>
-          }
-        </div>
-        <div class="form-field">
-          <label for="prod-rej">Rejection Reason</label>
-          <textarea id="prod-rej" rows="2" [ngModel]="rejectionReason()" (ngModelChange)="rejectionReason.set($event)"></textarea>
-        </div>
-        <div class="action-row">
-          <button type="button" class="btn-adm-primary" (click)="approve(p)">Approve</button>
-          <button type="button" class="btn-adm-danger" (click)="reject(p)">Reject</button>
-          <button type="button" class="btn-adm-outline" (click)="toggleActive(p)">
-            {{ p.active ? 'Deactivate' : 'Activate' }}
-          </button>
-        </div>
-      </aside>
-    }
+    @if (selected(); as item) { <aside class="detail-card card">
+      <div class="detail-head"><h2>{{ item.productName }}</h2><span>{{ item.moderationStatus }}</span></div>
+      <app-admin-image-preview [productId]="item.productId" [imageId]="item.imageId" />
+      <div class="kv-list"><div><span>Supplier</span><strong>{{ item.supplierBusinessName }} (#{{ item.supplierId }})</strong></div><div><span>Product status</span><strong>{{ item.productStatus }}</strong></div><div><span>Product moderation</span><strong>{{ item.productModerationStatus }}</strong></div><div><span>Supplier approval</span><strong>{{ item.supplierApprovalStatus }}</strong></div><div><span>Supplier account</span><strong>{{ item.supplierAccountActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Category</span><strong>{{ item.categoryActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Image order</span><strong>{{ item.displayOrder }}</strong></div></div>
+      <p>Image approval does not itself publish the product. Existing approved images remain governed by the backend.</p>
+      <div class="action-row"><button type="button" class="btn-adm-primary" [disabled]="saving()" (click)="confirm('approve-image')">Approve image</button><button type="button" class="btn-adm-danger" [disabled]="saving()" (click)="confirm('reject-image')">Reject image</button></div>
+      <div class="action-row">@if (item.productModerationStatus === 'Active') { <button type="button" [disabled]="saving()" (click)="confirm('suspend-product')">Suspend product</button> } @else if (item.productModerationStatus === 'Suspended') { <button type="button" [disabled]="saving()" (click)="confirm('reinstate-product')">Reinstate product</button> }</div>
+    </aside> }
   </div>
+  @if (decision(); as action) { <div class="detail-card card" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+    <strong id="decision-title">Confirm {{ action.replace('-', ' ') }}?</strong>
+    @if (action === 'reject-image' || action === 'suspend-product') { <label for="moderation-reason">Reason (required{{ action === 'reject-image' ? ', up to 1000 characters' : '' }})</label><textarea id="moderation-reason" rows="3" [attr.maxlength]="action === 'reject-image' ? 1000 : null" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea> }
+    <div class="action-row"><button type="button" [disabled]="saving()" (click)="submit()">{{ saving() ? 'Saving...' : 'Confirm' }}</button><button type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button></div>
+  </div> }
 </div>
-

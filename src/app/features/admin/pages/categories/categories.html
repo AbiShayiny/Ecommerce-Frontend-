@@ -1,51 +1,31 @@
 <div class="adm-page">
-  <div class="page-head">
-    <h1>Electronics Category Management</h1>
-    <p>Manage electronics-only product categories for BIDLIFY.</p>
-  </div>
-
+  <div class="page-head"><h1>Electronics Category Management</h1><p>Manage the category hierarchy and availability.</p></div>
   @if (error()) { <div class="error-banner" role="alert">{{ error() }}</div> }
   @if (message()) { <div class="info-banner" role="status">{{ message() }}</div> }
-
   <div class="split-layout">
-    <form class="form-card card" (ngSubmit)="saveCategory()">
-      <h2>{{ editingId() ? 'Edit Category' : 'Add Electronics Category' }}</h2>
-      <div class="form-field">
-        <label for="cat-name">Category Name *</label>
-        <input id="cat-name" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" required />
-      </div>
-      <div class="form-field">
-        <label for="cat-desc">Description *</label>
-        <textarea id="cat-desc" rows="3" name="desc" [ngModel]="description()" (ngModelChange)="description.set($event)" required></textarea>
-      </div>
-      <div class="btn-row">
-        <button type="submit" class="btn-adm-primary">{{ editingId() ? 'Update' : 'Add Category' }}</button>
-        @if (editingId()) {
-          <button type="button" class="btn-adm-outline" (click)="resetForm()">Cancel</button>
-        }
-      </div>
+    <form class="form-card card" (ngSubmit)="prepareSave()">
+      <h2>{{ editing() ? 'Edit Category' : 'Add Category' }}</h2>
+      <div class="form-field"><label for="cat-name">Category name *</label><input id="cat-name" name="name" maxlength="200" [ngModel]="name()" (ngModelChange)="name.set($event)" required /></div>
+      @if (!editing()) { <div class="form-field"><label for="cat-code">Code (optional; lowercase letters, digits and hyphens)</label><input id="cat-code" name="code" maxlength="64" [ngModel]="code()" (ngModelChange)="code.set($event)" /></div> }
+      <div class="form-field"><label for="cat-desc">Description (optional)</label><textarea id="cat-desc" name="desc" rows="3" maxlength="2000" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea></div>
+      @if (editing()?.code !== 'electronics') { <div class="form-field"><label for="cat-parent">Parent category *</label><select id="cat-parent" name="parent" [ngModel]="parentId()" (ngModelChange)="parentId.set($event)"><option [ngValue]="null">Select parent</option>@for (parent of parentOptions(); track parent.id) { <option [ngValue]="parent.id">{{ parent.name }}{{ parent.isActive ? '' : ' (inactive)' }}</option> }</select></div> }
+      <div class="btn-row"><button type="submit" class="btn-adm-primary" [disabled]="saving() || !loaded()">{{ editing() ? 'Update' : 'Add Category' }}</button>@if (editing()) { <button type="button" class="btn-adm-outline" [disabled]="saving()" (click)="reset()">Cancel</button> }</div>
     </form>
-
     <div class="table-card card">
-      <table>
-        <thead><tr><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>
-          @for (cat of catalog.categories(); track cat.id) {
-            <tr>
-              <td><strong>{{ cat.name }}</strong><div class="sub">{{ cat.description }}</div></td>
-              <td><app-status-badge [status]="cat.active ? 'Active' : 'Suspended'" /></td>
-              <td class="actions">
-                <button type="button" class="link-btn" (click)="edit(cat)">Edit</button>
-                <button type="button" class="link-btn" (click)="catalog.toggleCategoryActive(cat.id)">
-                  {{ cat.active ? 'Deactivate' : 'Activate' }}
-                </button>
-                <button type="button" class="del-btn" (click)="deleteCat(cat)">Delete</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      @if (loading()) { <p role="status">Loading categories...</p> }
+      @if (listError()) { <p role="alert">{{ listError() }} <button type="button" (click)="load()">Retry</button></p> }
+      @if (loaded() && !categories().length) { <p>No categories found.</p> }
+      @if (categories().length) { <table><thead><tr><th>Category hierarchy</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        @for (row of rows(); track row.category.id) { <tr><td [style.padding-left.rem]="1 + row.depth"><strong>{{ row.category.name }}</strong><div class="sub">{{ row.category.code }}</div></td><td><app-status-badge [status]="row.category.isActive ? 'Active' : 'Inactive'" /></td><td><button class="link-btn" type="button" [disabled]="saving()" (click)="view(row.category.id)">View</button></td></tr> }
+      </tbody></table> }
     </div>
   </div>
+  @if (detailLoading()) { <p role="status">Loading category details...</p> }
+  @if (detailError()) { <p role="alert">{{ detailError() }} @if (detailId(); as id) { <button type="button" (click)="view(id)">Retry</button> }</p> }
+  @if (selected(); as category) { <section class="form-card card"><h2>{{ category.name }}</h2><p>Code: {{ category.code }} � {{ category.isActive ? 'Active' : 'Inactive' }}</p><p>{{ category.description || 'No description' }}</p>
+    @if (category.parentId; as parent) { <p>Parent: <button type="button" (click)="view(parent)" [disabled]="saving()">View parent</button></p> }
+    @if (children().length) { <div>Children: @for (child of children(); track child.id) { <button type="button" (click)="view(child.id)" [disabled]="saving()">{{ child.name }}</button> }</div> }
+    <div class="btn-row"><button type="button" (click)="edit()" [disabled]="saving()">Edit</button>@if (category.code !== 'electronics') { <button type="button" [disabled]="saving() || (!category.isActive && !canReactivate(category))" (click)="prepareStatus(category.isActive ? 'deactivate' : 'reactivate')">{{ category.isActive ? 'Deactivate' : 'Reactivate' }}</button> }</div>
+  </section> }
+  @if (confirmation(); as action) { <div class="form-card card" role="dialog" aria-modal="true" aria-labelledby="category-confirm"><strong id="category-confirm">{{ action === 'save' ? 'Save this category?' : (action === 'deactivate' ? 'Deactivate this category?' : 'Reactivate this category?') }}</strong>@if (action === 'deactivate') { <p>Availability of products and supplier categories may be affected.</p> }<div class="btn-row"><button type="button" [disabled]="saving()" (click)="submit()">{{ saving() ? 'Saving...' : 'Confirm' }}</button><button type="button" [disabled]="saving()" (click)="confirmation.set(null)">Cancel</button></div></div> }
 </div>
-
