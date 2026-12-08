@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -62,7 +63,7 @@ describe('NavigationHistoryService', () => {
   });
 
   it('falls back to Supplier Dashboard when approved supplier accesses inner supplier URL directly', async () => {
-    auth.loginSupplier('supplier@bidlify.lk', 'Supplier@2026');
+    vi.spyOn(auth, 'isApprovedSupplier').mockReturnValue(true);
     await router.navigateByUrl('/supplier/products');
     expect(service.canGoBack()).toBe(false);
 
@@ -85,7 +86,7 @@ describe('NavigationHistoryService', () => {
   });
 
   it('falls back to Admin Dashboard when signed-in admin accesses inner admin URL directly', async () => {
-    auth.loginAdmin('admin@bidlify.lk', 'Admin@2026');
+    vi.spyOn(auth, 'isAdminSignedIn').mockReturnValue(true);
     await router.navigateByUrl('/admin/orders');
     expect(service.canGoBack()).toBe(false);
 

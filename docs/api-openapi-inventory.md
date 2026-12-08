@@ -222,33 +222,37 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/auth/password-reset
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend reset form implemented; live email delivery unverified.
 - Parameters: none declared.
 - Request content and fields: application/json: PasswordResetRequest { email: string (nullable) } | text/json: PasswordResetRequest { email: string (nullable) } | application/*+json: PasswordResetRequest { email: string (nullable) }.
 - Declared response statuses and DTOs: 200: PasswordResetResponse; 400: ValidationProblemDetails; 429: ProblemDetails.
 - Source review notes: `PasswordResetRequest` → generic `200 PasswordResetResponse`; does not disclose whether an account exists. Email is queued only when SMTP is enabled.
 - Source validator for PasswordResetRequest (backend `Ecommerce.API/Application/Validators/Auth/PasswordResetRequestValidator.cs`): `RuleFor(request => request.Email) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Email is required.") .MaximumLength(MaximumEmailLength) .WithMessage($"Email must not exceed {MaximumEmailLength} characters.") .EmailAddress() .WithMessage("Email must be a valid email address.") .Must(IsSingleAddress) .WithMessage("Email must be a valid email address.");`
 
+- Phase 02D5: Frontend uses anonymous JSON transport; no automatic retry or authenticated session is created.
+
 ## POST /api/auth/password-reset/confirm
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend reset form implemented; live email delivery unverified.
 - Parameters: none declared.
 - Request content and fields: application/json: PasswordResetConfirmRequest { email: string (nullable); token: string (nullable); newPassword: string (nullable); confirmPassword: string (nullable) } | text/json: PasswordResetConfirmRequest { email: string (nullable); token: string (nullable); newPassword: string (nullable); confirmPassword: string (nullable) } | application/*+json: PasswordResetConfirmRequest { email: string (nullable); token: string (nullable); newPassword: string (nullable); confirmPassword: string (nullable) }.
 - Declared response statuses and DTOs: 200: PasswordResetConfirmResponse; 400: ValidationProblemDetails; 429: ProblemDetails; 500: ProblemDetails.
 - Source review notes: `PasswordResetConfirmRequest` → `200 PasswordResetConfirmResponse`; reset token is one-use, short-lived, and successful reset invalidates prior sessions.
-- Source validator for PasswordResetConfirmRequest (backend `Ecommerce.API/Application/Validators/Auth/PasswordResetConfirmRequestValidator.cs`): `RuleFor(request => request.Email) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Email is required.") .MaximumLength(MaximumEmailLength) .WithMessage($"Email must not exceed {MaximumEmailLength} characters.") .EmailAddress() .WithMessage("Email must be a valid email address.") .Must(IsSingleAddress) .WithMessage("Email must be a valid email address.");` `RuleFor(request => request.Token) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Reset token is required.") .MaximumLength(MaximumTokenLength) .WithMessage("Reset token is too long.");` `RuleFor(request => request.NewPassword) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("New password is required.") .MaximumLength(MaximumPasswordLength) .WithMessage($"New password must not exceed {MaximumPasswordLength} characters.");` `RuleFor(request => request.ConfirmPassword) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Password confirmation is required.") .Equal(request => request.NewPassword) .WithMessage("Password confirmation must match the new password.");`
+- Source validator for PasswordResetConfirmRequest (backend `Ecommerce.API/Application/Validators/Auth/PasswordResetConfirmRequestValidator.cs`): `RuleFor(request => request.Email) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Email is required.") .MaximumLength(MaximumEmailLength) .WithMessage($"Email must not exceed {MaximumEmailLength} characters.") .EmailAddress() .WithMessage("Email must be a valid email address.") .Must(IsSingleAddress) .WithMessage("Email must be a valid email address.");` `RuleFor(request => request.Token) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Reset token is required.") .MaximumLength(MaximumTokenLength) .WithMessage("Reset token is too long.");` `RuleFor(request => request.NewPassword) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("New password is required.") .MinimumLength(PasswordPolicy.MinimumLength) .MaximumLength(MaximumPasswordLength) .WithMessage($"New password must not exceed {MaximumPasswordLength} characters.");` `RuleFor(request => request.ConfirmPassword) .Cascade(CascadeMode.Stop) .NotEmpty() .WithMessage("Password confirmation is required.") .Equal(request => request.NewPassword) .WithMessage("Password confirmation must match the new password.");`
+
+- Phase 02D5: Frontend uses anonymous JSON transport; no automatic retry or authenticated session is created.
 
 ## POST /api/auth/login
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; real frontend session flow implemented; live browser authentication pending.
 - Parameters: none declared.
 - Request content and fields: application/json: LoginRequest { email: string (nullable); password: string (nullable) } | text/json: LoginRequest { email: string (nullable); password: string (nullable) } | application/*+json: LoginRequest { email: string (nullable); password: string (nullable) }.
 - Declared response statuses and DTOs: 200: LoginResponse; 400: ValidationProblemDetails; 401: ProblemDetails; 403: ProblemDetails; 429: ProblemDetails; 500: ProblemDetails.
-- Source review notes: `LoginRequest` plus HTTPS, configured Origin, and `X-CSRF-Protection` → `200 LoginResponse` and secure refresh cookie.
+- Source review notes: `LoginRequest` plus HTTPS, configured Origin, and `X-CSRF-Protection: 1` → `200 LoginResponse` and secure refresh cookie for eligible Admin, Supplier or password-bearing Buyer (PR #39).
 
 ## POST /api/auth/refresh
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; real frontend session flow implemented; live browser authentication pending.
 - Parameters: none declared.
 - Request content and fields: none declared.
 - Declared response statuses and DTOs: 200: LoginResponse; 400: ProblemDetails; 401: ProblemDetails; 403: ProblemDetails; 429: ProblemDetails; 500: ProblemDetails.
@@ -256,7 +260,7 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/auth/logout
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; real frontend session flow implemented; live browser authentication pending.
 - Parameters: none declared.
 - Request content and fields: none declared.
 - Declared response statuses and DTOs: 204: empty/unspecified; 400: ProblemDetails; 403: ProblemDetails; 429: ProblemDetails; 500: ProblemDetails.
@@ -264,15 +268,17 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/auth/register/buyer
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend registration form implemented; live verification pending.
 - Parameters: none declared.
 - Request content and fields: application/json: RegisterBuyerRequest { fullName: string (required), maxLength 200; email: string (required), maxLength 256; mobileNumber: string (required), maxLength 32; password: string (required), maxLength 128; confirmPassword: string (required); address: string (required), maxLength 500; district: string (required), maxLength 100 } | text/json: RegisterBuyerRequest { fullName: string (required), maxLength 200; email: string (required), maxLength 256; mobileNumber: string (required), maxLength 32; password: string (required), maxLength 128; confirmPassword: string (required); address: string (required), maxLength 500; district: string (required), maxLength 100 } | application/*+json: RegisterBuyerRequest { fullName: string (required), maxLength 200; email: string (required), maxLength 256; mobileNumber: string (required), maxLength 32; password: string (required), maxLength 128; confirmPassword: string (required); address: string (required), maxLength 500; district: string (required), maxLength 100 }.
 - Declared response statuses and DTOs: 201: RegistrationResponse; 400: ValidationProblemDetails; 409: ProblemDetails; 500: ProblemDetails.
 - Source review notes: `RegisterBuyerRequest` → `201 RegistrationResponse`; server assigns Buyer identity and profile.
 
+- Phase 02D4: Frontend Buyer registration is implemented and submits JSON without creating a session; live account creation is unverified.
+
 ## POST /api/auth/google/sign-in
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend unavailable until Google authentication is configured.
 - Parameters: none declared.
 - Request content and fields: application/json: GoogleLoginRequest { credential: string (nullable) } | text/json: GoogleLoginRequest { credential: string (nullable) } | application/*+json: GoogleLoginRequest { credential: string (nullable) }.
 - Declared response statuses and DTOs: 200: LoginResponse; 400: ProblemDetails; 401: ProblemDetails; 403: ProblemDetails; 429: ProblemDetails; 500: ProblemDetails.
@@ -280,7 +286,7 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/auth/google/challenge
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend unavailable until Google authentication is configured.
 - Parameters: none declared.
 - Request content and fields: none declared.
 - Declared response statuses and DTOs: 200: GoogleChallengeResponse; 400: ProblemDetails; 403: ProblemDetails; 429: ProblemDetails; 500: empty/unspecified.
@@ -471,11 +477,11 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/supplier/login
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; real frontend session flow implemented; live browser authentication pending.
 - Parameters: none declared.
 - Request content and fields: application/json: LoginRequest { email: string (nullable); password: string (nullable) } | text/json: LoginRequest { email: string (nullable); password: string (nullable) } | application/*+json: LoginRequest { email: string (nullable); password: string (nullable) }.
 - Declared response statuses and DTOs: 200: LoginResponse; 400: ProblemDetails; 401: ProblemDetails; 403: SupplierLoginRejectionResponse; 429: ProblemDetails; 500: ProblemDetails.
-- Source review notes: `LoginRequest` → `200 LoginResponse` and secure refresh cookie; only eligible approved Suppliers receive an authenticated session.
+- Source review notes: `LoginRequest` plus HTTPS, configured Origin and `X-CSRF-Protection: 1` → `200 LoginResponse` and secure refresh cookie for eligible approved Suppliers (PR #38).
 
 ## GET /api/supplier/categories
 
@@ -630,18 +636,22 @@ Generated from the running backend Swagger on 2026-12-07 (67 paths, 77 operation
 
 ## POST /api/supplier/register
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend registration form implemented; live verification pending.
 - Parameters: none declared.
 - Request content and fields: multipart/form-data: object { Email: string; Password: string; ConfirmPassword: string; NicFrontDocument: string (required); NicBackDocument: string (required); BusinessName: string; BusinessRegistrationNumber: string; ContactNumber: string; District: string; BusinessType: string; BusinessOfficialMail: string; BusinessAddress: string; CityOrTown: string; BusinessDescription: string; FullName: string; ResidentialAddress: string; NICNumber: string; MobileNumber: string; CategoryIds: array of integer (required) }.
 - Declared response statuses and DTOs: 200: empty/unspecified.
 - Source review notes: `multipart/form-data` `RegisterSupplierRequest`, including the two NIC images; 12 MiB request bound → `201 RegisterSupplierResponse`; duplicate/busy/scan failures do not silently approve.
-- Source validator for RegisterSupplierRequest (backend `Ecommerce.API/Application/Validators/Supplier/RegisterSupplierRequestValidator.cs`): `RuleFor(request => request.Email).NotEmpty().EmailAddress();` `RuleFor(request => request.Password).NotEmpty().MinimumLength(15);` `RuleFor(request => request.ConfirmPassword).NotEmpty().Equal(request => request.Password);` `RuleFor(request => request.NicFrontDocument) .Cascade(CascadeMode.Stop) .NotNull() .Must(file => file.Length > 0).WithMessage("The front NIC document must not be empty.") .Must(file => file.Length <= MaximumDocumentSizeBytes).WithMessage("The front NIC document must not exceed 5 MB.") .Must(HasSupportedExtension).WithMessage("The front NIC document must have a .jpg, .jpeg or .png extension.");` `RuleFor(request => request.NicBackDocument) .Cascade(CascadeMode.Stop) .NotNull() .Must(file => file.Length > 0).WithMessage("The back NIC document must not be empty.") .Must(file => file.Length <= MaximumDocumentSizeBytes).WithMessage("The back NIC document must not exceed 5 MB.") .Must(HasSupportedExtension).WithMessage("The back NIC document must have a .jpg, .jpeg or .png extension.") .Must((request, file) => !ReferenceEquals(request.NicFrontDocument, file)) .WithMessage("The front and back NIC documents must be separate files.");`
+- Source validator for RegisterSupplierRequest (backend `Ecommerce.API/Application/Validators/Supplier/RegisterSupplierRequestValidator.cs`): `RuleFor(request => request.Email).NotEmpty().EmailAddress();` `RuleFor(request => request.Password).NotEmpty().MinimumLength(PasswordPolicy.MinimumLength).MaximumLength(PasswordPolicy.MaximumLength);` `RuleFor(request => request.ConfirmPassword).NotEmpty().Equal(request => request.Password);` `RuleFor(request => request.NicFrontDocument) .Cascade(CascadeMode.Stop) .NotNull() .Must(file => file.Length > 0).WithMessage("The front NIC document must not be empty.") .Must(file => file.Length <= MaximumDocumentSizeBytes).WithMessage("The front NIC document must not exceed 5 MB.") .Must(HasSupportedExtension).WithMessage("The front NIC document must have a .jpg, .jpeg or .png extension.");` `RuleFor(request => request.NicBackDocument) .Cascade(CascadeMode.Stop) .NotNull() .Must(file => file.Length > 0).WithMessage("The back NIC document must not be empty.") .Must(file => file.Length <= MaximumDocumentSizeBytes).WithMessage("The back NIC document must not exceed 5 MB.") .Must(HasSupportedExtension).WithMessage("The back NIC document must have a .jpg, .jpeg or .png extension.") .Must((request, file) => !ReferenceEquals(request.NicFrontDocument, file)) .WithMessage("The front and back NIC documents must be separate files.");`
+
+- Phase 02D4: Frontend multipart registration is implemented; repeated CategoryIds contain selected eligible backend category IDs and both NIC images are required. Live scanning and account creation are unverified.
 
 ## POST /api/supplier/reapply
 
-- Access: Public; frontend: AuthService, mock/unintegrated.
+- Access: Public; frontend registration form implemented; live verification pending.
 - Parameters: none declared.
 - Request content and fields: multipart/form-data: object { AccountEmail: string; Password: string; NicFrontDocument: string; NicBackDocument: string; BusinessName: string; BusinessRegistrationNumber: string; ContactNumber: string; District: string; BusinessType: string; BusinessOfficialMail: string; BusinessAddress: string; CityOrTown: string; BusinessDescription: string; FullName: string; ResidentialAddress: string; NICNumber: string; MobileNumber: string; CategoryIds: array of integer (required) }.
 - Declared response statuses and DTOs: 200: SupplierReapplicationResponse; 400: ValidationProblemDetails; 401: ProblemDetails; 403: ProblemDetails; 409: ProblemDetails; 429: ProblemDetails; 503: ProblemDetails.
 - Source review notes: `multipart/form-data` `ReapplySupplierRequest`; 12 MiB request bound → `200 SupplierReapplicationResponse`; limited to eligible rejected Supplier accounts.
 - Source validator for ReapplySupplierRequest (backend `Ecommerce.API/Application/Validators/Supplier/ReapplySupplierRequestValidator.cs`): `RuleFor(request => request.AccountEmail).NotEmpty().EmailAddress();` `RuleFor(request => request.Password).NotEmpty();` `RuleFor(request => request.NicBackDocument) .Must((request, back) => back is null || request.NicFrontDocument is null || !ReferenceEquals(request.NicFrontDocument, back)) .WithMessage("The front and back NIC documents must be separate files.");` `RuleFor(selector) .Must(file => file is null || (file.Length > 0 && file.Length <= 5L * 1024 * 1024)) .WithMessage($"The {side} NIC document must be between 1 byte and 5 MB.") .Must(file => file is null || RegisterSupplierRequestValidator.HasSupportedExtension(file)) .WithMessage($"The {side} NIC document must have a .jpg, .jpeg or .png extension.");`
+
+- Phase 02D4: Frontend multipart reapplication is implemented; omitted replacement images require reusable existing documents, verified by the backend. Live reapplication is unverified.

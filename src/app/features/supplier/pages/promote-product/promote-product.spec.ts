@@ -18,7 +18,7 @@ describe('SupplierPromoteProductComponent', () => {
   });
 
   it('shows only the signed-in supplier promotion records and eligible products', () => {
-    auth.loginSupplier(MOCK_SUPPLIERS[0].email, 'pass');
+    auth.currentSupplier.set(MOCK_SUPPLIERS[0]);
     const fixture = TestBed.createComponent(SupplierPromoteProductComponent);
     fixture.detectChanges();
 

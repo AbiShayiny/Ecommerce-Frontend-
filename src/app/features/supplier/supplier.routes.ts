@@ -17,12 +17,14 @@ import { SupplierRegisterComponent } from './pages/register/register';
 export const SUPPLIER_ROUTES: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: SupplierLoginComponent, title: 'Supplier Login — BIDLIFY' },
+  { path: 'reapply', component: SupplierRegisterComponent, title: 'Supplier Reapplication' },
   { path: 'register', component: SupplierRegisterComponent, title: 'Supplier Registration — BIDLIFY' },
   { path: 'pending-approval', component: PendingApprovalComponent, title: 'Pending Approval — BIDLIFY' },
   {
     path: '',
     component: SupplierShellComponent,
     canActivate: [approvedSupplierGuard],
+    canActivateChild: [approvedSupplierGuard],
     children: [
       { path: 'dashboard', component: SupplierDashboardComponent, title: 'Supplier Dashboard — BIDLIFY' },
       { path: 'profile', component: SupplierProfileComponent, title: 'Supplier Profile — BIDLIFY' },

@@ -59,4 +59,11 @@ describe('App', () => {
 
     expect(scrollSpy).not.toHaveBeenCalled();
   });
+  it('warns when server logout could not be confirmed', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.logoutNotice.set('uncertain');
+    const fixture = TestBed.createComponent(App); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Server sign-out could not be confirmed');
+  });
+
 });

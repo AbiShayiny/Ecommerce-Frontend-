@@ -20,6 +20,7 @@ export const ADMIN_ROUTES: Routes = [
     path: '',
     component: AdminShellComponent,
     canActivate: [adminAuthGuard],
+    canActivateChild: [adminAuthGuard],
     children: [
       { path: 'dashboard', component: AdminDashboardComponent, title: 'Admin Dashboard — BIDLIFY' },
       { path: 'suppliers', component: AdminSuppliersComponent, title: 'Supplier Approvals — BIDLIFY' },

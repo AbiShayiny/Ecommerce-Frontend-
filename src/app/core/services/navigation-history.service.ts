@@ -27,6 +27,7 @@ export class NavigationHistoryService {
       )
       .subscribe((event) => {
         const url = event.urlAfterRedirects || event.url;
+        if (url.split('?')[0].split('#')[0] === '/reset-password') return;
         const rawState = this.router.lastSuccessfulNavigation()?.extras?.state;
         const state =
           rawState && typeof rawState === 'object' ? (rawState as { [k: string]: unknown }) : undefined;
