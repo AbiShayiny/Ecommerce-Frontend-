@@ -14,6 +14,7 @@
     <nav class="desktop-nav" aria-label="Primary navigation">
       <a routerLink="/products" routerLinkActive="active">Products</a>
       <a routerLink="/categories" routerLinkActive="active">Categories</a>
+      <button type="button" class="nav-trigger" [attr.aria-expanded]="categoriesOpen()" (click)="toggleCategories()">Browse categories</button>
       <button
         type="button"
         class="nav-trigger portal-link"
@@ -170,6 +171,15 @@
     </div>
   </div>
 
+  @if (categoriesOpen()) {
+    <div class="category-menu container" aria-label="Category navigation">
+      @if (categoriesStatus() === 'loading') { <p role="status">Loading categories...</p> }
+      @else if (categoriesStatus() === 'error') { <p role="alert">Categories unavailable. <button type="button" (click)="loadCategories()">Retry</button></p> }
+      @else if (!categories().length) { <p role="status">No categories available.</p> }
+      @else { @for (category of categories(); track category.id) { <a [routerLink]="['/categories', category.code]" (click)="closeMobileMenu()">{{ category.name }}</a> } }
+    </div>
+  }
+
   @if (mobileMenuOpen()) {
     <div class="mobile-drawer">
       <app-catalog-search-bar
@@ -179,6 +189,7 @@
       />
       <a routerLink="/products" (click)="closeMobileMenu()">Products</a>
       <a routerLink="/categories" (click)="closeMobileMenu()">Categories</a>
+      <button type="button" class="mobile-nav-btn" [attr.aria-expanded]="categoriesOpen()" (click)="toggleCategories()">Browse categories</button>
       <button type="button" class="mobile-nav-btn" (click)="openSupplierModal()">Supplier</button>
       <button type="button" class="mobile-nav-btn" (click)="openAiAssistant()">AI Assistant</button>
       @if (auth.isBuyerSignedIn()) {

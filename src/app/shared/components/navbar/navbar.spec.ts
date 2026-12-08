@@ -111,7 +111,7 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
-    const supplierBtn = el.querySelector('.desktop-nav .nav-trigger') as HTMLButtonElement;
+    const supplierBtn = el.querySelector('.desktop-nav .portal-link') as HTMLButtonElement;
     supplierBtn.click();
     fixture.detectChanges();
 

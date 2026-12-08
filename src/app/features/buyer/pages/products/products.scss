@@ -5,6 +5,13 @@
   min-height: 0;
 }
 
+.public-product-card { overflow: hidden; display: flex; flex-direction: column; }
+.public-placeholder { display: grid; place-items: center; min-height: 170px; background: #eef3f0; color: #52645d; text-decoration: none; }
+.public-product-card .product-body { display: grid; gap: 0.5rem; padding: 1rem; }
+.public-product-card .product-title { color: #1b604d; font-weight: 700; }
+.public-product-card p { margin: 0; }
+.filter-group input, .filter-group select { box-sizing: border-box; max-width: 100%; width: 100%; margin: 0.4rem 0 0.75rem; padding: 0.6rem; }
+
 .products-page {
   background: #f4ede4;
   color: #242424;

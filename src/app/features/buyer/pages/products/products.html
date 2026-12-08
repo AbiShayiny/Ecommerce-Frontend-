@@ -1,225 +1,44 @@
 <div class="products-page">
-  @if (cartFeedback()) {
-    <div class="toast-banner" role="status" aria-live="polite">{{ cartFeedback() }}</div>
-  }
-
   <section class="container catalog-layout">
-    <!-- Mobile Filter Toggle -->
-    <div class="mobile-filter-bar">
-      <button
-        type="button"
-        class="btn btn-outline btn-sm mobile-filter-toggle"
-        [attr.aria-expanded]="mobileFiltersOpen()"
-        (click)="toggleMobileFilters()"
-      >
-        {{ mobileFiltersOpen() ? 'Hide Filters' : 'Show Filters' }}
-        @if (activeFilterChips().length > 0) {
-          <span class="filter-badge">{{ activeFilterChips().length }}</span>
-        }
-      </button>
-    </div>
-
-    <!-- Left Filter Sidebar -->
-    <aside
-      class="filters-panel card"
-      [class.is-open]="mobileFiltersOpen()"
-      aria-label="Product filters"
-    >
-      <div class="filters-header">
-        <h2>Filters</h2>
-        <button type="button" class="clear-link" (click)="clearFilters()">
-          Clear All Filters
-        </button>
+    <div class="mobile-filter-bar"><button type="button" class="btn btn-outline btn-sm mobile-filter-toggle" [attr.aria-expanded]="mobileFiltersOpen()" (click)="mobileFiltersOpen.set(!mobileFiltersOpen())">{{ mobileFiltersOpen() ? 'Hide Filters' : 'Show Filters' }}</button></div>
+    <aside class="filters-panel card" [class.is-open]="mobileFiltersOpen()" aria-label="Product filters">
+      <div class="filters-header"><h2>Filters</h2><button type="button" class="clear-link" (click)="clearFilters()">Clear All Filters</button></div>
+      <div class="filter-group"><label for="filter-category">Category</label>
+        <select id="filter-category" [value]="category()" (change)="setCategory($any($event.target).value)">
+          <option value="all">All Electronics</option>
+          @for (item of categories(); track item.id) { <option [value]="item.code">{{ item.name }}</option> }
+        </select>
+        @if (categoryStatus() === 'loading') { <p role="status">Loading categories...</p> }
+        @if (categoryStatus() === 'error') { <p role="alert">Categories are unavailable. <button type="button" (click)="loadCategories()">Retry</button></p> }
       </div>
-
-      <details class="filter-group" open>
-        <summary>Electronics Category</summary>
-        <div class="filter-group-body">
-          <div class="form-field">
-            <label for="filter-category" class="sr-only">Category</label>
-            <select
-              id="filter-category"
-              [value]="selectedCategory()"
-              (change)="onCategoryChange($any($event.target).value)"
-            >
-              <option value="all">All Electronics</option>
-              @for (cat of catalog.activeCategories(); track cat.id) {
-                <option [value]="cat.slug">{{ cat.name }}</option>
-              }
-            </select>
-          </div>
-        </div>
-      </details>
-
-      <details class="filter-group" open>
-        <summary>Brand</summary>
-        <div class="filter-group-body">
-          <div class="form-field">
-            <label for="filter-brand" class="sr-only">Brand</label>
-            <select
-              id="filter-brand"
-              [disabled]="brands().length === 0"
-              [value]="selectedBrand()"
-              (change)="selectedBrand.set($any($event.target).value)"
-            >
-              <option value="all">
-                {{ brands().length === 0 ? 'No brands available' : 'All Brands' }}
-              </option>
-              @for (brand of brands(); track brand) {
-                <option [value]="brand">{{ brand }}</option>
-              }
-            </select>
-            @if (brands().length === 0) {
-              <span class="field-hint">No brands available for this category.</span>
+      <form class="filter-group" (ngSubmit)="applyPrice()">
+        <label for="min-price">Minimum price (LKR)</label><input id="min-price" name="minPrice" inputmode="decimal" [(ngModel)]="minInput" placeholder="Any" />
+        <label for="max-price">Maximum price (LKR)</label><input id="max-price" name="maxPrice" inputmode="decimal" [(ngModel)]="maxInput" placeholder="Any" />
+        <button type="submit" class="btn btn-outline btn-sm">Apply price</button>
+      </form>
+    </aside>
+    <div class="results-column">
+      <section class="page-banner"><div class="banner-inner"><div class="banner-top-row"><app-back-button variant="on-dark" /><nav class="breadcrumb" aria-label="Breadcrumb"><a routerLink="/">Home</a><span>/</span><a routerLink="/products">Shop</a></nav></div><div class="banner-copy"><span class="kicker">Click &amp; Collect Electronics</span><h1>Shop Electronics</h1><p>Browse electronics from BIDLIFY suppliers.</p></div></div></section>
+      <div class="results-toolbar card">
+        <span class="product-count">@if (result(); as data) { {{ data.totalCount }} products }</span>
+        <div class="sort-control"><label for="sort-select">Sort by</label><select id="sort-select" [ngModel]="sort()" (ngModelChange)="setSort($event)"><option value="newest">Newest</option><option value="priceAsc">Price: Low to High</option><option value="priceDesc">Price: High to Low</option><option value="nameAsc">Name: A to Z</option></select></div>
+      </div>
+      @if (status() === 'loading') { <p role="status">Loading products...</p> }
+      @else if (status() === 'error') { <p role="alert">{{ error() }} <button type="button" (click)="retry()">Retry</button></p> }
+      @else if (status() === 'invalid') { <p role="alert">{{ error() }}</p> }
+      @else if (result(); as data) {
+        @if (data.items.length) {
+          <div class="product-grid product-grid--catalog">
+            @for (product of data.items; track product.id) {
+              <article class="product-card card public-product-card">
+                <a class="product-media public-placeholder" [routerLink]="['/products', product.id]" [attr.aria-label]="'View ' + product.name"><span>Image unavailable</span></a>
+                <div class="product-body"><a class="product-title" [routerLink]="['/products', product.id]">{{ product.name }}</a><p class="price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p><p>Cart is not yet available.</p></div>
+              </article>
             }
           </div>
-        </div>
-      </details>
-
-      <details class="filter-group" open>
-        <summary>Price Range (LKR)</summary>
-        <div class="filter-group-body">
-          <div class="form-field">
-            <label for="filter-price" class="sr-only">Price Range (LKR)</label>
-            <select
-              id="filter-price"
-              [ngModel]="selectedPriceRange()"
-              (ngModelChange)="selectedPriceRange.set($event)"
-            >
-              <option value="all">Any Price</option>
-              <option value="under-100k">Under LKR 100,000</option>
-              <option value="100k-300k">LKR 100,000 – 300,000</option>
-              <option value="above-300k">Above LKR 300,000</option>
-            </select>
-          </div>
-        </div>
-      </details>
-
-      <details class="filter-group" open>
-        <summary>Minimum Rating</summary>
-        <div class="filter-group-body">
-          <div class="form-field">
-            <label for="filter-rating" class="sr-only">Minimum Rating</label>
-            <select
-              id="filter-rating"
-              [ngModel]="minRating()"
-              (ngModelChange)="minRating.set(+$event)"
-            >
-              <option [value]="0">All Ratings</option>
-              <option [value]="4.5">4.5 ★ &amp; above</option>
-              <option [value]="4">4.0 ★ &amp; above</option>
-            </select>
-          </div>
-        </div>
-      </details>
-
-      <details class="filter-group" open>
-        <summary>Availability</summary>
-        <div class="filter-group-body">
-          <label class="checkbox-row">
-            <input
-              id="filter-instock"
-              type="checkbox"
-              [ngModel]="inStockOnly()"
-              (ngModelChange)="inStockOnly.set($event)"
-            />
-            <span>In Stock (Click &amp; Collect)</span>
-          </label>
-        </div>
-      </details>
-    </aside>
-
-    <!-- Results Column -->
-    <div class="results-column">
-      <!-- Hero Banner (scrolls with product content) -->
-      <section class="page-banner">
-        <div class="banner-inner">
-          <div class="banner-top-row">
-            <app-back-button variant="on-dark" />
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-              <a routerLink="/">Home</a>
-              <span aria-hidden="true">/</span>
-              <a routerLink="/products" (click)="onCategoryChange('all')">Shop</a>
-              @if (activeCategoryDetails(); as cat) {
-                <span aria-hidden="true">/</span>
-                <span class="current">{{ cat.name }}</span>
-              }
-            </nav>
-          </div>
-
-          <div class="banner-main-row">
-            <div class="banner-copy">
-              <span class="kicker">Click &amp; Collect Electronics</span>
-              <h1>{{ activeCategoryDetails()?.name || 'Shop All Electronics' }}</h1>
-              <p>
-                {{
-                  activeCategoryDetails()?.description ||
-                    'Browse verified laptops, smartphones, audio gear, monitors, and tech accessories.'
-                }}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div class="results-toolbar card">
-        <span class="product-count">
-          Showing <strong>{{ filteredProducts().length }}</strong> of
-          {{ catalog.activeProducts().length }} electronics
-        </span>
-
-        <div class="sort-control">
-          <label for="sort-select">Sort by</label>
-          <select
-            id="sort-select"
-            [ngModel]="sortBy()"
-            (ngModelChange)="sortBy.set($event)"
-          >
-            <option value="featured">Featured</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-            <option value="rating">Top Rated</option>
-          </select>
-        </div>
-      </div>
-
-      @if (activeFilterChips().length > 0) {
-        <div class="active-chips-bar" aria-label="Active filters">
-          @for (chip of activeFilterChips(); track chip.key) {
-            <button
-              type="button"
-              class="filter-chip"
-              [attr.aria-label]="'Remove ' + chip.label"
-              (click)="removeChip(chip.key)"
-            >
-              <span>{{ chip.label }}</span>
-              <span class="chip-x" aria-hidden="true">×</span>
-            </button>
-          }
-        </div>
+        } @else { <p role="status">No products match these filters.</p> }
+        <nav aria-label="Product pages"><button type="button" (click)="previousPage()" [disabled]="page() <= 1">Previous</button><span> Page {{ data.page }} of {{ data.totalPages || 1 }} </span><button type="button" (click)="nextPage()" [disabled]="page() >= data.totalPages">Next</button></nav>
       }
-
-      @if (filteredProducts().length > 0) {
-        <div class="product-grid product-grid--catalog">
-          @for (product of filteredProducts(); track product.id) {
-            <app-product-card [product]="product" (addToCart)="handleAddToCart($event)" />
-          }
-        </div>
-      } @else {
-        <app-empty-state
-          title="No matching electronics found"
-          description="Try adjusting your search keywords or clearing active filters."
-          actionLabel="Clear All Filters"
-          (actionClick)="clearFilters()"
-        />
-      }
-
-      <div class="ai-rec-wrapper">
-        <app-ai-recommendations
-          [categorySlug]="selectedCategory()"
-          (addToCart)="handleAddToCart($event)"
-        />
-      </div>
     </div>
   </section>
 </div>

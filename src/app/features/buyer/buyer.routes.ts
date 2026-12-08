@@ -8,7 +8,7 @@ import { HomeComponent } from './pages/home/home';
 import { MyOrdersComponent } from './pages/my-orders/my-orders';
 import { OrderConfirmationComponent } from './pages/order-confirmation/order-confirmation';
 import { OrderDetailComponent } from './pages/order-detail/order-detail';
-import { ProductDetailComponent } from './pages/product-detail/product-detail';
+import { PublicProductDetailComponent } from './pages/product-detail/public-product-detail';
 import { ProductsComponent } from './pages/products/products';
 
 export const BUYER_ROUTES: Routes = [
@@ -24,7 +24,7 @@ export const BUYER_ROUTES: Routes = [
   },
   {
     path: 'products/:id',
-    component: ProductDetailComponent,
+    component: PublicProductDetailComponent,
     title: 'Product Details — BIDLIFY',
   },
   {

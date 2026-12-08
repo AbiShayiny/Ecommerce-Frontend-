@@ -1,4 +1,5 @@
-import { Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, HostListener, inject, Injector, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AiAssistantService } from '../../../core/services/ai-assistant.service';
 import { AccountProfileService } from '../../../core/services/account-profile.service';
@@ -6,6 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
 import { SupplierRegisterComponent } from '../../../features/supplier/pages/register/register';
 import { CatalogSearchBarComponent } from '../catalog-search-bar/catalog-search-bar';
+import { PublicCategoriesService, PublicCategory } from '../../../core/api/public-categories.service';
 
 @Component({
   selector: 'app-navbar',
@@ -20,12 +22,32 @@ export class NavbarComponent {
   protected readonly ai = inject(AiAssistantService);
   protected readonly portal = inject(PortalService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
 
   protected readonly mobileMenuOpen = signal(false);
   protected readonly supplierModalOpen = signal(false);
   protected readonly supplierBusy = signal(false);
   protected readonly notificationsOpen = signal(false);
+  protected readonly categoriesOpen = signal(false);
+  protected readonly categories = signal<PublicCategory[]>([]);
+  protected readonly categoriesStatus = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+
+  protected toggleCategories(): void {
+    this.categoriesOpen.update(value => !value);
+    if (this.categoriesOpen() && this.categoriesStatus() === 'idle') this.loadCategories();
+  }
+  protected loadCategories(): void {
+    if (this.categoriesStatus() === 'loading') return;
+    this.categoriesStatus.set('loading');
+    try {
+      this.injector.get(PublicCategoriesService).list().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: values => { this.categories.set(values); this.categoriesStatus.set('loaded'); },
+        error: () => this.categoriesStatus.set('error'),
+      });
+    } catch { this.categoriesStatus.set('error'); }
+  }
 
   protected readonly buyerNotifications = computed(() =>
     this.portal.getNotificationsFor('buyer'),
@@ -73,6 +95,7 @@ export class NavbarComponent {
 
   protected closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
+    this.categoriesOpen.set(false);
   }
 
   protected openSupplierModal(): void {
