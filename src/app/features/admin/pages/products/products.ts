@@ -1,79 +1,47 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Product } from '../../../../core/models';
-import { CatalogService } from '../../../../core/services/catalog.service';
-import { PortalService } from '../../../../core/services/portal.service';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { AdminProductsApi, PendingProductImage, PendingProductImages } from '../../../../core/api/admin-products-api';
+import { AuthService } from '../../../../core/services/auth.service';
+import { AdminImagePreviewComponent } from './admin-image-preview';
 
-@Component({
-  selector: 'app-admin-products',
-  standalone: true,
-  imports: [DecimalPipe, FormsModule, StatusBadgeComponent],
-  templateUrl: './products.html',
-  styleUrl: './products.scss',
-})
+type Decision = 'approve-image' | 'reject-image' | 'suspend-product' | 'reinstate-product';
+@Component({ selector: 'app-admin-products', standalone: true, imports: [FormsModule, AdminImagePreviewComponent], templateUrl: './products.html', styleUrl: './products.scss' })
 export class AdminProductsComponent {
-  protected readonly catalog = inject(CatalogService);
-  protected readonly portal = inject(PortalService);
-
-  protected readonly search = signal('');
-  protected readonly categoryFilter = signal('all');
-  protected readonly supplierFilter = signal('all');
-  protected readonly statusFilter = signal('all');
-  protected readonly selectedProduct = signal<Product | null>(null);
-  protected readonly rejectionReason = signal('');
-  protected readonly feedback = signal('');
-
-  protected readonly filteredProducts = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    const cat = this.categoryFilter();
-    const sup = this.supplierFilter();
-    const st = this.statusFilter();
-
-    return this.catalog.products().filter((p) => {
-      if (cat !== 'all' && p.categorySlug !== cat) return false;
-      if (sup !== 'all' && p.supplierId !== sup) return false;
-      const status = this.getStatus(p);
-      if (st !== 'all' && status !== st) return false;
-      if (q && !`${p.name} ${p.sku} ${p.brand}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  });
-
-  protected getStatus(p: Product): string {
-    return p.approvalStatus ?? (p.active ? 'Active' : 'Pending');
+  private readonly api = inject(AdminProductsApi); private readonly auth = inject(AuthService); private readonly destroy = inject(DestroyRef);
+  private listVersion = 0; private mutationVersion = 0;
+  protected readonly page = signal(1); protected readonly result = signal<PendingProductImages | null>(null);
+  protected readonly loading = signal(false); protected readonly listError = signal(''); protected readonly selected = signal<PendingProductImage | null>(null);
+  protected readonly decision = signal<Decision | null>(null); protected readonly reason = signal(''); protected readonly saving = signal(false); protected readonly error = signal(''); protected readonly feedback = signal('');
+  constructor() {
+    effect(() => { const session = this.auth.session(); this.listVersion++; this.mutationVersion++; this.result.set(null); this.selected.set(null); this.decision.set(null); this.reason.set(''); this.loading.set(false); this.saving.set(false); this.listError.set(''); this.error.set(''); this.feedback.set(''); if (session.status === 'authenticated' && session.role === 'Admin') untracked(() => this.load()); });
+    this.destroy.onDestroy(() => { this.listVersion++; this.mutationVersion++; });
   }
-
-  protected getSpecs(p: Product): [string, string][] {
-    return Object.entries(p.specs);
+  private valid(version: number): boolean { return !this.destroy.destroyed && this.auth.sessionVersion() === version && this.auth.isAdminSignedIn(); }
+  protected load(): void {
+    if (!this.auth.isAdminSignedIn()) return;
+    const request = ++this.listVersion, session = this.auth.sessionVersion(); this.loading.set(true); this.listError.set(''); this.result.set(null);
+    this.api.pending(this.page()).subscribe({ next: data => { if (request === this.listVersion && this.valid(session)) { this.result.set(data); this.loading.set(false); } }, error: error => { if (request === this.listVersion && this.valid(session)) { this.loading.set(false); this.listError.set(this.errorMessage(error)); } } });
   }
-
-  protected inspect(p: Product): void {
-    this.selectedProduct.set(p);
-    this.rejectionReason.set(p.rejectionReason ?? '');
+  protected go(page: number): void { if (this.saving()) return; this.selected.set(null); this.decision.set(null); this.page.set(page); this.load(); }
+  protected inspect(item: PendingProductImage): void { if (this.saving() || !this.auth.isAdminSignedIn()) return; this.selected.set(item); this.decision.set(null); this.error.set(''); this.feedback.set(''); }
+  protected confirm(action: Decision): void {
+    const item = this.selected(); if (!item || this.saving() || !this.auth.isAdminSignedIn()) return;
+    if ((action === 'approve-image' || action === 'reject-image') && item.moderationStatus !== 'Pending') return;
+    if (action === 'suspend-product' && item.productModerationStatus !== 'Active' || action === 'reinstate-product' && item.productModerationStatus !== 'Suspended') return;
+    this.decision.set(action); this.reason.set(''); this.error.set(''); this.feedback.set('');
   }
-
-  protected approve(p: Product): void {
-    this.catalog.approveProduct(p.id);
-    this.selectedProduct.set({ ...p, approvalStatus: 'Active', active: true });
-    this.feedback.set(`"${p.name}" approved and published to Buyer Shop.`);
+  protected submit(): void {
+    const item = this.selected(), action = this.decision(), reason = this.reason().trim();
+    if (!item || !action || this.saving() || !this.auth.isAdminSignedIn()) return;
+    if ((action === 'approve-image' || action === 'reject-image') && item.moderationStatus !== 'Pending' || action === 'suspend-product' && item.productModerationStatus !== 'Active' || action === 'reinstate-product' && item.productModerationStatus !== 'Suspended') return;
+    if ((action === 'reject-image' || action === 'suspend-product') && (!reason || (action === 'reject-image' && reason.length > 1000))) { this.error.set('A reason is required; image rejection reasons must be at most 1000 characters.'); return; }
+    const request = ++this.mutationVersion, session = this.auth.sessionVersion(); this.saving.set(true); this.error.set('');
+    const call = action === 'approve-image' ? this.api.moderateImage(item.productId, item.imageId, 'Approved') : action === 'reject-image' ? this.api.moderateImage(item.productId, item.imageId, 'Rejected', reason) : this.api.moderateProduct(item.productId, action === 'suspend-product' ? 'Suspended' : 'Active', action === 'suspend-product' ? reason : undefined);
+    call.subscribe({ next: () => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.decision.set(null); this.selected.set(null); this.feedback.set('Moderation decision saved.'); this.load(); } }, error: error => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.decision.set(null); this.error.set(this.errorMessage(error)); } } });
   }
-
-  protected reject(p: Product): void {
-    const reason = this.rejectionReason().trim();
-    if (!reason) {
-      this.feedback.set('Please enter a rejection reason.');
-      return;
-    }
-    this.catalog.rejectProduct(p.id, reason);
-    this.selectedProduct.set({ ...p, approvalStatus: 'Rejected', active: false, rejectionReason: reason });
-    this.feedback.set(`"${p.name}" rejected and hidden from Buyer Shop.`);
-  }
-
-  protected toggleActive(p: Product): void {
-    this.catalog.toggleProductActive(p.id);
-    this.selectedProduct.set({ ...p, active: !p.active });
+  private errorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) { if (error.status === 401) return 'Your session has expired. Please sign in again.'; if (error.status === 403) return 'You are not authorized to moderate products.'; if (error.status === 400) return 'The moderation request is invalid. Check your input.'; if (error.status === 404) return 'The product or image no longer exists. Refresh the queue.'; if (error.status === 409) return 'The current state conflicts with this decision. Refresh the queue.'; }
+    return 'The request could not be completed; the outcome may be uncertain. Refresh the queue before another decision.';
   }
 }
-

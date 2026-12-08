@@ -8,11 +8,11 @@ An operation is integrated only when an actual frontend flow invokes it; a typed
 
 | Module | Merged operations | Integrated | Partial | Remaining including partial |
 |---|---:|---:|---:|---:|
-| Categories | 9 | 1 | 0 | 8 |
+| Categories | 9 | 7 | 0 | 2 |
 | Orders, checkout and pickup | 9 | 0 | 0 | 9 |
-| Products and images | 16 | 3 | 0 | 13 |
-| Account profiles | 6 | 3 | 0 | 3 |
-| Admin users and suppliers | 10 | 0 | 0 | 10 |
+| Products and images | 16 | 4 | 3 | 12 |
+| Account profiles | 6 | 4 | 0 | 2 |
+| Admin users and suppliers | 10 | 9 | 0 | 1 |
 | AI assistant | 3 | 0 | 0 | 3 |
 | Authentication | 11 | 9 | 0 | 2 |
 | Cart | 4 | 0 | 0 | 4 |
@@ -27,29 +27,29 @@ The UI column names candidate integration locations; portal shells intentionally
 
 | Operation | Module | Access in existing inventory | Classification | Frontend mapping |
 |---|---|---|---|---|
-| `GET /api/admin/categories` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `POST /api/admin/categories` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `GET /api/admin/categories/{id}` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `PUT /api/admin/categories/{id}` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `PATCH /api/admin/categories/{id}/deactivate` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
-| `PATCH /api/admin/categories/{id}/reactivate` | Categories | Admin | Not integrated | src/app/core/api/public-categories.service.ts; admin/pages/categories; supplier/pages/register |
+| `GET /api/admin/categories` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
+| `POST /api/admin/categories` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
+| `GET /api/admin/categories/{id}` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
+| `PUT /api/admin/categories/{id}` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
+| `PATCH /api/admin/categories/{id}/deactivate` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
+| `PATCH /api/admin/categories/{id}/reactivate` | Categories | Admin | Integrated | src/app/features/admin/pages/categories |
 | `GET /api/admin/orders` | Orders, checkout and pickup | Admin | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `GET /api/admin/products/images/pending` | Products and images | Admin | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/admin/products/{productId}/images/{imageId}/moderation-status` | Products and images | Admin | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `GET /api/admin/products/{productId}/images/{imageId}` | Products and images | Admin | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
-| `PUT /api/admin/products/{productId}/moderation-status` | Products and images | Admin | Not integrated | buyer/pages/products and product-detail; supplier/pages/products and product-form; admin/pages/products |
+| `GET /api/admin/products/images/pending` | Products and images | Admin | Integrated | src/app/features/admin/pages/products |
+| `PUT /api/admin/products/{productId}/images/{imageId}/moderation-status` | Products and images | Admin | Partial: pending-queue context only | src/app/features/admin/pages/products |
+| `GET /api/admin/products/{productId}/images/{imageId}` | Products and images | Admin | Partial: pending-queue context only | src/app/features/admin/pages/products |
+| `PUT /api/admin/products/{productId}/moderation-status` | Products and images | Admin | Partial: pending-queue context only | src/app/features/admin/pages/products |
 | `GET /api/admin/profile` | Account profiles | Admin | Integrated | src/app/core/services/account-profile.service.ts; supplier/pages/profile |
-| `PUT /api/admin/profile` | Account profiles | Admin | No corresponding profile edit UI | src/app/core/services/account-profile.service.ts; supplier/pages/profile |
-| `GET /api/admin/suppliers` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `GET /api/admin/suppliers/{id}` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `GET /api/admin/suppliers/{id}/documents/{documentType}` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `GET /api/admin/suppliers/pending` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `POST /api/admin/suppliers/{id}/approve` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `POST /api/admin/suppliers/{id}/reject` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
+| `PUT /api/admin/profile` | Account profiles | Admin | Integrated | src/app/features/admin/pages/profile |
+| `GET /api/admin/suppliers` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
+| `GET /api/admin/suppliers/{id}` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
+| `GET /api/admin/suppliers/{id}/documents/{documentType}` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
+| `GET /api/admin/suppliers/pending` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
+| `POST /api/admin/suppliers/{id}/approve` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
+| `POST /api/admin/suppliers/{id}/reject` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/suppliers |
 | `PUT /api/admin/suppliers/{supplierId}/approval-status` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `GET /api/admin/users` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `GET /api/admin/users/{userId}` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
-| `PUT /api/admin/users/{userId}/account-status` | Admin users and suppliers | Admin | Not integrated | src/app/features/admin/pages/users; admin/pages/suppliers |
+| `GET /api/admin/users` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/users |
+| `GET /api/admin/users/{userId}` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/users |
+| `PUT /api/admin/users/{userId}/account-status` | Admin users and suppliers | Admin | Integrated | src/app/features/admin/pages/users |
 | `POST /api/assistant/conversations` | AI assistant | Buyer | Not integrated | src/app/core/services/ai-assistant.service.ts; buyer/pages/ai-assistant |
 | `GET /api/assistant/conversations/{conversationId}` | AI assistant | Buyer | Not integrated | src/app/core/services/ai-assistant.service.ts; buyer/pages/ai-assistant |
 | `POST /api/assistant/conversations/{conversationId}/messages` | AI assistant | Buyer | Blocked: AI provider unconfigured | src/app/core/services/ai-assistant.service.ts; buyer/pages/ai-assistant |
@@ -155,3 +155,33 @@ The following merged controllers and their DTOs, validator, service, repository,
 Product visibility requires published and active moderation state, an active eligible Electronics category path, an approved Supplier with an active, unlocked account and exactly the Supplier role. Search matches product name or description; category filter matches the exact category ID. Detail and public image reads apply the same visibility rules. Backend storage keys must never be passed to the UI.
 
 A typed anonymous product transport now feeds the Buyer home, catalogue, category-filtered product listings, numeric product-detail routes and approved image IDs. The catalogue sends supported search, exact category ID, price, sort and pagination parameters; it handles loading, empty, error, retry and cancellation states. Home uses a bounded newest-products query. List summaries have no image references, so cards show placeholders without per-product requests. Public categories feed home, navbar, category page, catalogue filter and Supplier registration. Product routes reject legacy and invalid IDs without falling back to mock data; simulated AI suggestions remain explicitly labelled as demo content. Counts are **16 fully integrated and 61 remaining**. Manual browser acceptance remains outstanding.
+
+## Phase 05A Admin users
+
+Three user endpoints now feed the Admin Users page: listing, detail and account-status update. The total is **19 integrated, 58 remaining** of 77. Supplier approval, supplier documents and other account actions remain outside this phase. See the integration notes and inventory for the audited contract and verification.
+
+## Phase 05B Admin suppliers
+
+Five distinct operations now feed the supplier management page: paginated list, pending list, details, approve and reject. The Admin users and suppliers module has eight integrated operations and two remaining (document retrieval and the duplicate approval-status PUT). Across the inventory, **24 are integrated and 53 remain**. The compatibility PUT uses the same decision service but has no separate UI consumer and is not counted. The unpaginated pending route may be costly for large datasets. Manual browser and live backend acceptance remain outstanding.
+
+## Phase 05C supplier document preview
+
+The Admin supplier detail page now invokes the private current-document preview operation. The count is **25 integrated and 52 remaining** out of 77; the duplicate compatibility PUT remains unintegrated. The backend exposes no Admin document list, metadata/scan-status endpoint, or document-review mutation. Approval remains subject to the backend's independent checks. Live storage, scanning, CORS and browser acceptance remain outstanding.
+
+## Phase 05D Admin categories
+
+Six Admin category operations now feed the category management page. The public category read was already counted. Categories now have seven integrated operations and two remaining Supplier operations; overall **31 of 77 are integrated and 46 remain**. There is no Admin category deletion endpoint. Public category calls are uncached at the service layer, but mounted consumers including the navbar hold their fetched data; an Admin mutation does not broadcast a refresh to already mounted public views. Reopening or reloading those views fetches the public, server-filtered list again.
+
+## Phase 05E Admin product and image moderation
+
+The pending-image queue is fully connected. Image preview and image decisions are available from pending entries, and product suspension/reinstatement is available for products represented in that queue. The backend has no general Admin product list, product details, or approved/rejected image discovery endpoint; therefore those three operations are recorded as partial rather than fully integrated. **32 of 77 operations are fully integrated and 45 remain**, including three partial operations. Public product and approved-image endpoints retain their previous counts.
+
+## Phase 05F Admin profile and dashboard
+
+The Admin profile page connects the previously unintegrated phone update; profile GET was already counted. The dashboard consumes bounded metadata from already integrated user, supplier and pending-image lists. **33 of 77 operations are fully integrated and 44 remain, including the three partially integrated moderation operations.** No dashboard endpoint was invented. Future backend requirements include Admin product and approved/rejected image discovery for the partial moderation flows, plus dedicated dashboard summaries if revenue, sales, product totals or activity are required.
+
+## Phase 05G final Admin acceptance
+
+The 77-operation matrix contains **33 fully integrated, three partial and 41 other remaining**; 17 operations were added to the integrated count during Phase 05. The three partial operations are Admin product moderation, image moderation and private image preview, all accessible only from pending-image queue context. The compatibility supplier approval-status PUT remains uncounted. Notifications are deferred to a shared module.
+
+Future backend requirements: Admin product list/detail and approved/rejected image discovery; supplier document metadata and review decisions if those workflows are desired; category branch descendant-depth enforcement; and dedicated dashboard summaries for metrics not currently available. Category deletion is not supported. Mounted public category consumers retain their last snapshot until recreated or reloaded. Dashboard counts are independent snapshots, not a transactionally consistent summary. Live storage, scanning, CORS, moderation and cross-tab/browser acceptance remain deferred.

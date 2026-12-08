@@ -6,6 +6,7 @@ import { AdminDashboardComponent } from './pages/dashboard/dashboard';
 import { AdminLoginComponent } from './pages/login/login';
 import { AdminNotificationsComponent } from './pages/notifications/notifications';
 import { AdminOrdersComponent } from './pages/orders/orders';
+import { AdminProfileComponent } from './pages/profile/profile';
 import { AdminProductsComponent } from './pages/products/products';
 import { AdminReportsComponent } from './pages/reports/reports';
 import { AdminReviewsComponent } from './pages/reviews/reviews';
@@ -22,6 +23,7 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [adminAuthGuard],
     canActivateChild: [adminAuthGuard],
     children: [
+      { path: 'profile', component: AdminProfileComponent, title: 'Admin Profile — BIDLIFY' },
       { path: 'dashboard', component: AdminDashboardComponent, title: 'Admin Dashboard — BIDLIFY' },
       { path: 'suppliers', component: AdminSuppliersComponent, title: 'Supplier Approvals — BIDLIFY' },
       { path: 'users', component: AdminUsersComponent, title: 'User Management — BIDLIFY' },

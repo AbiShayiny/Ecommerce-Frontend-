@@ -1,0 +1,64 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe, it, expect, vi } from 'vitest';
+import { AdminUsersApi } from '../../../../core/api/admin-users-api';
+import { ApiAccessToken, apiAuthInterceptor } from '../../../../core/api/api-auth.interceptor';
+import { ApiUrl } from '../../../../core/api/api-url';
+import { AuthService, SessionState } from '../../../../core/services/auth.service';
+import { AdminUsersComponent } from './users';
+
+describe('Admin user management', () => {
+  it('connects listing, filters, pagination, details and confirmed status updates with session fencing', () => {
+    const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 });
+    let version = 1;
+    const auth = { session, sessionVersion: () => version, isAdminSignedIn: () => session().status === 'authenticated' && (session() as any).role === 'Admin', invalidate: vi.fn() };
+    TestBed.configureTestingModule({ imports: [AdminUsersComponent], providers: [provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: AuthService, useValue: auth }] });
+    TestBed.inject(ApiAccessToken).set('token');
+    const http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl);
+    const fixture = TestBed.createComponent(AdminUsersComponent); fixture.detectChanges();
+    const component = fixture.componentInstance as any;
+    const user = { userId: '12345678-1234-1234-1234-123456789012', email: 'buyer@example.test', roles: ['Buyer'], isActive: true };
+    const first = http.expectOne(r => r.url === urls.resolve('admin/users'));
+    expect(first.request.headers.get('Authorization')).toBe('Bearer token');
+    expect(first.request.params.get('page')).toBe('1'); expect(first.request.params.get('pageSize')).toBe('25');
+    first.flush({ items: [user], page: 1, pageSize: 25, totalCount: 26 }); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(user.email);
+    component.search.set(' buyer '); component.role.set('Buyer'); component.status.set('false'); component.filter();
+    const filtered = http.expectOne(r => r.url === urls.resolve('admin/users'));
+    expect(filtered.request.params.get('search')).toBe('buyer'); expect(filtered.request.params.get('role')).toBe('Buyer'); expect(filtered.request.params.get('isActive')).toBe('false');
+    filtered.flush({ items: [], page: 1, pageSize: 25, totalCount: 26 }); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('No users found');
+    component.go(2); const second = http.expectOne(r => r.url === urls.resolve('admin/users')); expect(second.request.params.get('page')).toBe('2'); second.flush({ items: [user], page: 2, pageSize: 25, totalCount: 26 });
+    component.view(user); const detail = http.expectOne(urls.resolve(`admin/users/${user.userId}`)); expect(detail.request.method).toBe('GET'); detail.flush(user);
+    component.confirm(user); component.reason.set('  reason  '); component.submit();
+    const update = http.expectOne(urls.resolve(`admin/users/${user.userId}/account-status`)); expect(update.request.method).toBe('PUT'); expect(update.request.body).toEqual({ isActive: false, reason: 'reason' });
+    update.flush({}, { status: 409, statusText: 'Conflict' }); expect(component.mutationError()).toContain('changed'); http.expectNone(urls.resolve(`admin/users/${user.userId}/account-status`));
+    component.pending.set(null); component.confirm({ ...user, isActive: false }); component.submit();
+    const activate = http.expectOne(urls.resolve(`admin/users/${user.userId}/account-status`)); expect(activate.request.body).toEqual({ isActive: true }); activate.flush({ userId: user.userId, isActive: true });
+    const stale = http.expectOne(r => r.url === urls.resolve('admin/users'));
+    version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); stale.flush({ items: [user], page: 1, pageSize: 25, totalCount: 1 });
+    expect(component.result()).toBeNull(); component.confirm(user); component.submit(); http.expectNone(urls.resolve(`admin/users/${user.userId}/account-status`));
+    fixture.destroy(); http.verify();
+  });
+  it('shows loading, errors and retry and ignores out-of-order lists', () => {
+    const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 });
+    TestBed.configureTestingModule({ imports: [AdminUsersComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { session, sessionVersion: () => 1, isAdminSignedIn: () => true } }] });
+    const http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl), fixture = TestBed.createComponent(AdminUsersComponent); fixture.detectChanges();
+    const c = fixture.componentInstance as any, old = http.expectOne(r => r.url === urls.resolve('admin/users'));
+    expect(fixture.nativeElement.textContent).toContain('Loading users'); c.filter(); const latest = http.expectOne(r => r.url === urls.resolve('admin/users'));
+    latest.flush({}, { status: 403, statusText: 'Forbidden' }); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('not authorized');
+    old.flush({ items: [], page: 1, pageSize: 25, totalCount: 0 }); expect(c.result()).toBeNull();
+    c.load(); http.expectOne(r => r.url === urls.resolve('admin/users')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0 }); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('No users found');
+    fixture.destroy(); http.verify();
+  });
+  it('clears detail loading when filters change while the detail request is pending', () => {
+    const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 });
+    TestBed.configureTestingModule({ imports: [AdminUsersComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { session, sessionVersion: () => 1, isAdminSignedIn: () => true } }] });
+    const fixture = TestBed.createComponent(AdminUsersComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
+    const c = fixture.componentInstance as any; const user = { userId: '12345678-1234-1234-1234-123456789012', email: 'buyer@example.test', roles: ['Buyer'], isActive: true };
+    http.expectOne(r => r.url === urls.resolve('admin/users')).flush({ items: [user], page: 1, pageSize: 25, totalCount: 1 }); c.view(user); const detail = http.expectOne(urls.resolve(`admin/users/${user.userId}`));
+    expect(c.detailLoading()).toBe(true); c.filter(); http.expectOne(r => r.url === urls.resolve('admin/users')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0 }); detail.flush(user); fixture.detectChanges();
+    expect(c.detailLoading()).toBe(false); expect(c.detail()).toBeNull(); expect(fixture.nativeElement.textContent).not.toContain('Loading user details'); fixture.destroy(); http.verify();
+  });
+});

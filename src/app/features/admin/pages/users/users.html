@@ -1,54 +1,29 @@
 <div class="adm-page">
-  <div class="page-head">
-    <h1>User Management</h1>
-    <p>View Google-authenticated Buyers and registered Suppliers.</p>
-  </div>
-
-  <div class="filters-bar card">
-    <input type="search" placeholder="Search name or email..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
-      <option value="all">All Roles</option>
-      <option value="Buyer">Buyer</option>
-      <option value="Supplier">Supplier</option>
-    </select>
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Active">Active</option>
-      <option value="Suspended">Suspended</option>
-      <option value="Approved">Approved</option>
-      <option value="Pending">Pending</option>
-    </select>
-  </div>
-
-  <div class="table-card card">
-    <table>
-      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
-      <tbody>
-        @for (u of filteredUsers(); track u.id) {
-          <tr>
-            <td><strong>{{ u.name }}</strong></td>
-            <td>{{ u.email }}</td>
-            <td>{{ u.role }}</td>
-            <td><app-status-badge [status]="u.status" /></td>
-            <td class="actions">
-              <button type="button" class="link-btn" (click)="selectedUser.set(u)">View</button>
-              @if (u.role === 'Buyer') {
-                <button type="button" class="link-btn" (click)="toggleBuyer(u.id)">
-                  {{ u.status === 'Active' ? 'Deactivate' : 'Activate' }}
-                </button>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-
-  @if (selectedUser(); as u) {
-    <div class="detail-box card">
-      <strong>{{ u.name }} ({{ u.role }})</strong>
-      <span>{{ u.email }} â€¢ {{ u.detail }}</span>
-    </div>
+  <div class="page-head"><h1>User Management</h1><p>Manage Buyer and Supplier account access.</p></div>
+  <form class="filters-bar card" (ngSubmit)="filter()">
+    <input type="search" name="search" placeholder="Search email" aria-label="Search email" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    <select name="role" aria-label="Role" [ngModel]="role()" (ngModelChange)="role.set($event)"><option value="">All roles</option><option value="Buyer">Buyer</option><option value="Supplier">Supplier</option></select>
+    <select name="status" aria-label="Account status" [ngModel]="status()" (ngModelChange)="status.set($event)"><option value="">All statuses</option><option value="true">Active</option><option value="false">Inactive</option></select>
+    <button type="submit">Apply filters</button>
+  </form>
+  @if (success()) { <p role="status">{{ success() }}</p> }
+  @if (loading()) { <p role="status">Loading users...</p> }
+  @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></p> }
+  @if (result(); as data) {
+    @if (!data.items.length) { <p>No users found.</p> }
+    @else { <div class="table-card card"><table><thead><tr><th>Email</th><th>Roles</th><th>Account status</th><th>Actions</th></tr></thead><tbody>
+      @for (user of data.items; track user.userId) { <tr><td>{{ user.email || 'No email' }}</td><td>{{ user.roles.join(', ') }}</td><td>{{ user.isActive ? 'Active' : 'Inactive' }}</td><td class="actions"><button type="button" (click)="view(user)">View</button><button type="button" (click)="confirm(user)" [disabled]="saving()">{{ user.isActive ? 'Deactivate' : 'Activate' }}</button></td></tr> }
+    </tbody></table></div> }
+    <div><button type="button" [disabled]="data.page <= 1" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} · {{ data.totalCount }} users <button type="button" [disabled]="data.page * data.pageSize >= data.totalCount" (click)="go(data.page + 1)">Next</button></div>
   }
+  @if (detailLoading()) { <p role="status">Loading user details...</p> }
+  @if (detailError()) { <p role="alert">{{ detailError() }} @if (detailTarget(); as target) { <button type="button" (click)="view(target)">Retry</button> }</p> }
+  @if (detail(); as user) { <div class="detail-box card"><strong>{{ user.email || 'No email' }}</strong><span>ID: {{ user.userId }}</span><span>Roles: {{ user.roles.join(', ') }}</span><span>Account: {{ user.isActive ? 'Active' : 'Inactive' }}</span></div> }
+  @if (pending(); as user) { <div class="detail-box card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <strong id="confirm-title">{{ user.isActive ? 'Deactivate' : 'Activate' }} {{ user.email || 'this account' }}?</strong>
+    @if (user.isActive) { <p>Deactivation revokes this account's sessions.</p><label>Reason (optional, up to 500 characters)<textarea maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea></label> }
+    @if (mutationError()) { <p role="alert">{{ mutationError() }}</p> }
+    <div><button type="button" [disabled]="saving()" (click)="submit()">{{ saving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="pending.set(null)">Cancel</button></div>
+  </div> }
 </div>
 

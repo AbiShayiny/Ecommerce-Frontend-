@@ -33,6 +33,7 @@ export class AdminShellComponent {
   protected readonly navItems = computed<PortalNavItem[]>(() => {
     return [
       { label: 'Dashboard', route: '/admin/dashboard' },
+      { label: 'My Profile', route: '/admin/profile' },
       { label: 'Supplier Approvals', route: '/admin/suppliers' },
       { label: 'User Management', route: '/admin/users' },
       { label: 'Product Approvals', route: '/admin/products' },
