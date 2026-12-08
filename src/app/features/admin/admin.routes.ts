@@ -4,7 +4,7 @@ import { AdminShellComponent } from './admin-shell';
 import { AdminCategoriesComponent } from './pages/categories/categories';
 import { AdminDashboardComponent } from './pages/dashboard/dashboard';
 import { AdminLoginComponent } from './pages/login/login';
-import { AdminNotificationsComponent } from './pages/notifications/notifications';
+import { AdminNotificationInboxPage } from './pages/notifications-inbox';
 import { AdminOrdersComponent } from './pages/orders/orders';
 import { AdminProfileComponent } from './pages/profile/profile';
 import { AdminProductsComponent } from './pages/products/products';
@@ -16,6 +16,7 @@ import { AdminUsersComponent } from './pages/users/users';
 
 export const ADMIN_ROUTES: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'notifications', component: AdminNotificationInboxPage, canActivate: [adminAuthGuard], title: 'Notifications' },
   { path: 'login', component: AdminLoginComponent, title: 'Admin Login — BIDLIFY' },
   {
     path: '',
@@ -32,7 +33,6 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'categories', component: AdminCategoriesComponent, title: 'Category Management — BIDLIFY' },
       { path: 'orders', component: AdminOrdersComponent, title: 'Order Management — BIDLIFY' },
       { path: 'reviews', component: AdminReviewsComponent, title: 'Reviews Moderation — BIDLIFY' },
-      { path: 'notifications', component: AdminNotificationsComponent, title: 'Notifications — BIDLIFY' },
       { path: 'reports', component: AdminReportsComponent, title: 'Reports & Analytics — BIDLIFY' },
     ],
   },

@@ -1,0 +1,11 @@
+﻿import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
+import { ApiUrl } from '../../../core/api/api-url';
+import { AuthService } from '../../../core/services/auth.service';
+import { AccountProfileService } from '../../../core/services/account-profile.service';
+import { AdminNotificationInboxPage } from './notifications-inbox';
+describe('Admin notifications page',()=>{it('mounts the shared inbox within the Admin portal',()=>{const session=signal({status:'authenticated',role:'Admin',userId:'admin',expiresAt:Date.now()+100000});TestBed.configureTestingModule({imports:[AdminNotificationInboxPage],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>1,isAdminSignedIn:()=>true}},{provide:AccountProfileService,useValue:{profile:()=>null}}]});const f=TestBed.createComponent(AdminNotificationInboxPage),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl);f.detectChanges();http.expectOne(r=>r.url===urls.resolve('notifications')).flush({items:[],unreadCount:2,nextCursor:null});f.detectChanges();expect(f.nativeElement.textContent).toContain('Admin Portal');expect(f.nativeElement.textContent).toContain('Unread: 2');http.verify();f.destroy();});});

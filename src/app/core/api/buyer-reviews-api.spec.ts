@@ -1,0 +1,19 @@
+﻿import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { describe, expect, it } from 'vitest';
+import { ApiAccessToken, apiAuthInterceptor } from './api-auth.interceptor';
+import { ApiUrl } from './api-url';
+import { BuyerReviewsApi } from './buyer-reviews-api';
+import { AuthService } from '../services/auth.service';
+describe('Buyer review mutation API',()=>{
+ it('sends authenticated exact routes and DTOs without automatic retry',()=>{
+  const session=signal({status:'authenticated',role:'Buyer',expiresAt:Date.now()+100000,userId:'one'});
+  TestBed.configureTestingModule({providers:[provideHttpClient(withInterceptors([apiAuthInterceptor])),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>1}}]});
+  TestBed.inject(ApiAccessToken).set('synthetic-token'); const api=TestBed.inject(BuyerReviewsApi),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl);
+  api.create('order',7,{rating:5,comment:null}).subscribe();let req=http.expectOne(urls.resolve('orders/order/review'));expect(req.request.method).toBe('POST');expect(req.request.body).toEqual({productId:7,rating:5,comment:null});expect(req.request.headers.get('Authorization')).toBe('Bearer synthetic-token');req.flush({id:2,rating:5,comment:null,createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'});
+  api.update(2,{rating:4,comment:'Changed'}).subscribe();req=http.expectOne(urls.resolve('reviews/2'));expect(req.request.method).toBe('PUT');expect(req.request.body).toEqual({rating:4,comment:'Changed'});req.flush({id:2,rating:4,comment:'Changed',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'});
+  api.delete(2).subscribe();req=http.expectOne(urls.resolve('reviews/2'));expect(req.request.method).toBe('DELETE');req.flush(null,{status:204,statusText:'No Content'});http.verify();
+ });
+});

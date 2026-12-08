@@ -41,3 +41,10 @@ describe('Buyer orders',()=>{
 });
 
 describe('production payment gate',()=>{it('defaults to disabled without a test override',()=>{TestBed.configureTestingModule({});expect(TestBed.inject(PAYMENT_REFERENCE_ENABLED)).toBe(false);});});
+
+it('connects an eligible order item to the Buyer review action',()=>{
+ const {fixture,http,urls}=setup(OrderDetailComponent);
+ http.expectOne(urls.resolve('orders/'+id)).flush({...detail,orderPaymentState:2,payment:{...detail.payment,status:3},fulfillmentProgress:'Collected',readyAtUtc:'2026-01-01T00:00:00Z',collectedAtUtc:'2026-01-02T00:00:00Z'});fixture.detectChanges();
+ http.expectOne(urls.resolve('orders/'+id+'/pickup')).flush({orderId:id,payment:{},eligibility:{canArriveForPickup:false,canConfirmCollection:false,reasonCodes:[]}});fixture.detectChanges();
+ const panel=fixture.debugElement.query(By.css('app-buyer-review'));expect(panel).toBeTruthy();const c=panel.componentInstance as any;c.rating=5;c.comment='Order review';c.prepare('create');c.submit();const req=http.expectOne(urls.resolve('orders/'+id+'/review'));expect(req.request.body).toEqual({productId:7,rating:5,comment:'Order review'});req.flush({id:42,rating:5,comment:'Order review',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'});fixture.detectChanges();expect(panel.nativeElement.textContent).toContain('Order review');http.verify();fixture.destroy();
+});

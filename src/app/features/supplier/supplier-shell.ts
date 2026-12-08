@@ -31,6 +31,7 @@ export class SupplierShellComponent {
 
   protected readonly navItems = computed<PortalNavItem[]>(() => {
     return [
+      { label: 'Notifications', route: '/supplier/notifications' },
       { label: 'Dashboard', route: '/supplier/dashboard' },
       { label: 'My Products', route: '/supplier/products', exact: true },
       { label: 'Add Product', route: '/supplier/products/new', exact: true },

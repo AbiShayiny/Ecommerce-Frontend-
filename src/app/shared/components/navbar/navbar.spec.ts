@@ -4,7 +4,6 @@ import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { approvedSupplierGuard } from '../../../core/guards/auth.guards';
 import { AuthService } from '../../../core/services/auth.service';
 import { CatalogService } from '../../../core/services/catalog.service';
-import { PortalService } from '../../../core/services/portal.service';
 import { AiChatbotComponent } from '../ai-chatbot/ai-chatbot';
 import { NavbarComponent } from './navbar';
 
@@ -170,57 +169,11 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     expect(router.url).toBe('/products');
   });
 
-  it('toggles Buyer Notification dropdown, marks individual/all as read, closes on outside click, preserves state across routes, and shows empty state', async () => {
-    const portal = TestBed.inject(PortalService);
-    const fixture = TestBed.createComponent(NavHostComponent);
-    await router.navigateByUrl('/products');
-    fixture.detectChanges();
+  it('does not expose mock notifications or a mark-all action to signed-out visitors', () => {
+    const fixture = TestBed.createComponent(NavbarComponent); fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-
-    // Initial unread badge reflects Buyer unread notifications (2)
-    const initialUnread = portal.getNotificationsFor('buyer').filter((n) => !n.read).length;
-    expect(initialUnread).toBe(2);
-    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('2');
     expect(el.querySelector('.notification-dropdown')).toBeNull();
-
-    // Click Bell icon -> opens dropdown
-    const bellBtn = el.querySelector('.notification-btn') as HTMLButtonElement;
-    bellBtn.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.notification-dropdown')).toBeTruthy();
-    expect(el.querySelectorAll('.notif-item').length).toBe(3);
-    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(2);
-
-    // Mark one notification as read -> unread badge updates immediately
-    const firstReadBtn = el.querySelector('.notif-read-btn') as HTMLButtonElement;
-    firstReadBtn.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('1');
-    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(1);
-
-    // Navigate to /categories -> read state is preserved
-    await router.navigateByUrl('/categories');
-    fixture.detectChanges();
-    expect(el.querySelector('.notif-badge')?.textContent?.trim()).toBe('1');
-
-    // Mark all as read -> badge hides, Supplier/Admin notifications stay untouched
-    (el.querySelector('.notif-mark-all-btn') as HTMLButtonElement).click();
-    fixture.detectChanges();
     expect(el.querySelector('.notif-badge')).toBeNull();
-    expect(el.querySelectorAll('.notif-item.is-unread').length).toBe(0);
-    expect(portal.getNotificationsFor('supplier').some((n) => !n.read)).toBe(true);
-    expect(portal.getNotificationsFor('admin').some((n) => !n.read)).toBe(true);
-
-    // Click outside dropdown -> closes it
-    document.body.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.notification-dropdown')).toBeNull();
-
-    // Empty state when no Buyer notifications exist
-    portal.notifications.update((list) => list.filter((n) => n.recipientRole !== 'buyer'));
-    bellBtn.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.notif-empty')).toBeTruthy();
+    expect(el.textContent).not.toContain('Mark all as read');
   });
 });
-

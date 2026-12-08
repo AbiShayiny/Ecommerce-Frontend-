@@ -4,9 +4,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BuyerOrderDetail, BuyerOrdersApi, orderPaymentState, paymentMethod, paymentStatus, validOrderId } from '../../../../core/api/buyer-orders-api';
 import { AuthService } from '../../../../core/services/auth.service';
+import { BuyerReviewComponent } from './buyer-review';
 import { BuyerPickupComponent } from '../pickup/pickup';
 import { PaymentReferenceComponent } from '../payment-reference/payment-reference';
-@Component({selector:'app-order-detail',standalone:true,imports:[RouterLink,DatePipe,DecimalPipe,BuyerPickupComponent,PaymentReferenceComponent],templateUrl:'./order-detail.html',styleUrl:'./order-detail.scss'})
+@Component({selector:'app-order-detail',standalone:true,imports:[RouterLink,DatePipe,DecimalPipe,BuyerPickupComponent,PaymentReferenceComponent,BuyerReviewComponent],templateUrl:'./order-detail.html',styleUrl:'./order-detail.scss'})
 export class OrderDetailComponent {
   private readonly api=inject(BuyerOrdersApi); private readonly auth=inject(AuthService); private readonly route=inject(ActivatedRoute); private readonly destroy=inject(DestroyRef); private generation=0; private request=0; private readonly id=signal('');
   private readonly snapshot=signal<{version:number;id:string;value:BuyerOrderDetail}|null>(null); protected readonly order=computed(()=>{const s=this.auth.session(),value=this.snapshot();return s.status==='authenticated' && s.role==='Buyer' && value?.version===this.auth.sessionVersion() && value.id===this.id()?value.value:null;}); protected readonly loading=signal(false); protected readonly error=signal(''); protected readonly orderPaymentState=orderPaymentState; protected readonly paymentMethod=paymentMethod; protected readonly paymentStatus=paymentStatus;
