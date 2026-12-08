@@ -5,12 +5,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, combineLatest, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PublicProductDetail, PublicProductsService } from '../../../../core/api/public-products.service';
+import { PublicReviewsComponent } from './public-reviews';
 import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 
 type DetailState = { status: 'loading' | 'not-found' | 'error' } | { status: 'loaded'; product: PublicProductDetail };
 
 @Component({
-  selector: 'app-public-product-detail', standalone: true, imports: [RouterLink, DecimalPipe, CartActionComponent],
+  selector: 'app-public-product-detail', standalone: true, imports: [RouterLink, DecimalPipe, CartActionComponent, PublicReviewsComponent],
   styleUrl: './product-detail.scss',
   template: `
     <div class="product-detail-page"><div class="container page-wrap">
@@ -46,6 +47,7 @@ type DetailState = { status: 'loading' | 'not-found' | 'error' } | { status: 'lo
           @if (item.specifications.length) { <dl class="specs-list">@for (spec of item.specifications; track $index) { <div class="spec-row"><dt>{{ spec.key }}</dt><dd>{{ spec.value }}</dd></div> }</dl> }
           @else { <p class="muted-note">No specifications listed.</p> }
         </section>
+        <app-public-reviews [productId]="item.id" />
       }
     </div></div>
   `,
@@ -66,7 +68,7 @@ export class PublicProductDetailComponent {
         this.selectedImage.set(null); this.imageFailed.set(false);
         if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) > 2147483647) return of<DetailState>({ status: 'not-found' });
         return this.api.detail(Number(raw)).pipe(
-          map(product => ({ status: 'loaded', product }) as DetailState),
+          map(product => product && product.id === Number(raw) && Array.isArray(product.images) && Array.isArray(product.specifications) ? ({ status: 'loaded', product }) as DetailState : ({ status: 'error' }) as DetailState),
           catchError(error => of<DetailState>({ status: error instanceof HttpErrorResponse && error.status === 404 ? 'not-found' : 'error' })),
           startWith<DetailState>({ status: 'loading' }),
         );

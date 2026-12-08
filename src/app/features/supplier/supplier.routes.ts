@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { NotificationInboxComponent } from '../../shared/components/notifications/notification-inbox';
 import { approvedSupplierGuard } from '../../core/guards/auth.guards';
 import { SupplierShellComponent } from './supplier-shell';
 import { SupplierDashboardComponent } from './pages/dashboard/dashboard';
@@ -26,6 +27,7 @@ export const SUPPLIER_ROUTES: Routes = [
     canActivate: [approvedSupplierGuard],
     canActivateChild: [approvedSupplierGuard],
     children: [
+      { path: 'notifications', component: NotificationInboxComponent, title: 'Notifications' },
       { path: 'dashboard', component: SupplierDashboardComponent, title: 'Supplier Dashboard Ã¢â‚¬â€ BIDLIFY' },
       { path: 'profile', component: SupplierProfileComponent, title: 'Supplier Profile Ã¢â‚¬â€ BIDLIFY' },
       { path: 'products', component: SupplierProductsComponent, title: 'My Products Ã¢â‚¬â€ BIDLIFY' },

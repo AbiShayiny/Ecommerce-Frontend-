@@ -1,0 +1,22 @@
+﻿import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { NotificationFilter, NotificationPage, NotificationsApi } from '../api/notifications-api';
+import { AuthService, SessionRole } from './auth.service';
+type Identity={version:number;userId:string;role:SessionRole};
+@Injectable({providedIn:'root'})
+export class NotificationsStore {
+ private readonly api=inject(NotificationsApi); private readonly auth=inject(AuthService); private generation=0; private request=0;
+ private readonly snapshot=signal<{identity:Identity;value:NotificationPage}|null>(null);
+ readonly page=computed(()=>{const s=this.auth.session(),value=this.snapshot();return s.status==='authenticated'&&s.expiresAt>Date.now()&&value?.identity.version===this.auth.sessionVersion()&&value.identity.userId===s.userId&&value.identity.role===s.role?value.value:null;});
+ readonly status=signal<'idle'|'loading'|'ready'|'error'>('idle'); readonly filter=signal<NotificationFilter>('all'); readonly busy=signal(false); readonly error=signal(''); readonly notice=signal('');
+ constructor(){effect(()=>{const s=this.auth.session();this.auth.sessionVersion();this.generation++;this.request++;this.snapshot.set(null);this.filter.set('all');this.status.set('idle');this.busy.set(false);this.error.set('');this.notice.set('');if(s.status==='authenticated'&&s.expiresAt>Date.now())untracked(()=>this.load());});}
+ private identity():Identity|null {const s=this.auth.session();return s.status==='authenticated'&&s.expiresAt>Date.now()?{version:this.auth.sessionVersion(),userId:s.userId,role:s.role}:null;}
+ private valid(g:number,r:number,identity:Identity):boolean {const current=this.identity();return g===this.generation&&r===this.request&&!!current&&current.version===identity.version&&current.userId===identity.userId&&current.role===identity.role;}
+ private validPage(value:NotificationPage):boolean {return !!value&&Array.isArray(value.items)&&Number.isSafeInteger(value.unreadCount)&&value.unreadCount>=0&&(value.nextCursor===null||typeof value.nextCursor==='string'&&value.nextCursor.length>0&&value.nextCursor.length<=512)&&value.items.every(i=>!!i&&this.validId(i.id)&&typeof i.notificationType==='string'&&typeof i.title==='string'&&typeof i.message==='string'&&typeof i.isRead==='boolean'&&typeof i.createdAtUtc==='string'&&!Number.isNaN(Date.parse(i.createdAtUtc))&&(i.readAtUtc===null||typeof i.readAtUtc==='string'&&!Number.isNaN(Date.parse(i.readAtUtc))));}
+ private validId(id:string):boolean {return typeof id==='string'&&/^[0-9]{1,19}$/.test(id)&&BigInt(id)>0n&&BigInt(id)<=9223372036854775807n;}
+ load(cursor:string|null=null):void {if(this.busy()||this.status()==='loading')return;this.fetch(cursor);}
+ private fetch(cursor:string|null):void {const identity=this.identity();if(!identity)return;const g=this.generation,r=++this.request;this.snapshot.set(null);this.status.set('loading');this.error.set('');this.api.list(this.filter(),cursor).subscribe({next:value=>{if(!this.valid(g,r,identity))return;this.busy.set(false);if(!this.validPage(value)){this.status.set('error');this.error.set('The notifications response could not be verified.');return;}this.snapshot.set({identity,value});this.status.set('ready');},error:()=>{if(!this.valid(g,r,identity))return;this.busy.set(false);this.status.set('error');this.error.set('Notifications are unavailable. Retry to load the inbox.');}});}
+ setFilter(filter:NotificationFilter):void {if(this.busy()||this.status()==='loading'||filter===this.filter())return;this.filter.set(filter);this.notice.set('');this.fetch(null);}
+ next():void {const cursor=this.page()?.nextCursor;if(cursor)this.load(cursor);}
+ markRead(id:string):void {const identity=this.identity(),page=this.page();if(!identity||this.busy()||this.status()!=='ready'||!this.validId(id)||!page?.items.some(item=>item.id===id&&!item.isRead))return;const g=this.generation,r=++this.request;this.busy.set(true);this.notice.set('');this.api.markRead(id).subscribe({next:()=>{if(!this.valid(g,r,identity))return;this.notice.set('Notification marked as read. Refreshing inbox.');this.fetch(null);},error:(e:HttpErrorResponse)=>{if(!this.valid(g,r,identity))return;this.notice.set([400,401,403,404].includes(e.status)?'The notification could not be marked as read. Refreshing inbox.':'The update outcome could not be confirmed. Refreshing inbox.');this.fetch(null);}});}
+}

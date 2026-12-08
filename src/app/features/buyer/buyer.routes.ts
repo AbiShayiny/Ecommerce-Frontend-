@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { NotificationInboxComponent } from '../../shared/components/notifications/notification-inbox';
 import { buyerAuthGuard } from '../../core/guards/auth.guards';
 import { AiAssistantPageComponent } from './pages/ai-assistant/ai-assistant';
 import { CartComponent } from './pages/cart/cart';
@@ -38,6 +39,7 @@ export const BUYER_ROUTES: Routes = [
     component: ProductsComponent,
     title: 'Electronics Category â€” BIDLIFY',
   },
+  { path: 'notifications', component: NotificationInboxComponent, canActivate: [buyerAuthGuard], title: 'Notifications' },
   { path: 'profile', component: BuyerProfileComponent, canActivate: [buyerAuthGuard], title: 'Buyer Profile' },
   {
     path: 'cart',

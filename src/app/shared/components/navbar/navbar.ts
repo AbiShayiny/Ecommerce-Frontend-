@@ -1,11 +1,10 @@
-import { Component, computed, DestroyRef, ElementRef, HostListener, inject, Injector, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AiAssistantService } from '../../../core/services/ai-assistant.service';
 import { AccountProfileService } from '../../../core/services/account-profile.service';
 import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
 import { AuthService } from '../../../core/services/auth.service';
-import { PortalService } from '../../../core/services/portal.service';
 import { SupplierRegisterComponent } from '../../../features/supplier/pages/register/register';
 import { CatalogSearchBarComponent } from '../catalog-search-bar/catalog-search-bar';
 import { PublicCategoriesService, PublicCategory } from '../../../core/api/public-categories.service';
@@ -21,16 +20,13 @@ export class NavbarComponent {
   protected readonly auth = inject(AuthService);
   protected readonly profile = inject(AccountProfileService);
   protected readonly ai = inject(AiAssistantService);
-  protected readonly portal = inject(PortalService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
 
   protected readonly mobileMenuOpen = signal(false);
   protected readonly supplierModalOpen = signal(false);
   protected readonly supplierBusy = signal(false);
-  protected readonly notificationsOpen = signal(false);
   protected readonly categoriesOpen = signal(false);
   protected readonly categories = signal<PublicCategory[]>([]);
   protected readonly categoriesStatus = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
@@ -50,46 +46,6 @@ export class NavbarComponent {
         error: () => this.categoriesStatus.set('error'),
       });
     } catch { this.categoriesStatus.set('error'); }
-  }
-
-  protected readonly buyerNotifications = computed(() =>
-    this.portal.getNotificationsFor('buyer'),
-  );
-  protected readonly unreadNotificationsCount = computed(
-    () => this.buyerNotifications().filter((n) => !n.read).length,
-  );
-
-  @HostListener('document:keydown.escape')
-  protected onEscape(): void {
-    if (this.supplierModalOpen()) {
-      this.closeSupplierModal();
-    }
-    if (this.notificationsOpen()) {
-      this.notificationsOpen.set(false);
-    }
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: MouseEvent): void {
-    if (!this.notificationsOpen()) return;
-    const menuEl = this.notificationMenu()?.nativeElement;
-    if (menuEl && !menuEl.contains(event.target as Node)) {
-      this.notificationsOpen.set(false);
-    }
-  }
-
-  protected toggleNotifications(event: MouseEvent): void {
-    event.stopPropagation();
-    this.mobileMenuOpen.set(false);
-    this.notificationsOpen.update((open) => !open);
-  }
-
-  protected markNotificationRead(id: string): void {
-    this.portal.markNotificationRead(id);
-  }
-
-  protected markAllNotificationsRead(): void {
-    this.portal.markAllNotificationsRead('buyer');
   }
 
   protected toggleMobileMenu(): void {
