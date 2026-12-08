@@ -54,6 +54,13 @@ describe('SupplierShellComponent', () => {
     expect(fixture.nativeElement.querySelector('app-portal-layout')).toBeNull();
   });
 
+  it('renders the routed Supplier page within the portal', async () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    await router.navigateByUrl('/supplier/orders');
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Dummy Route');
+  });
+
   function getActiveLabels(root: HTMLElement): string[] {
     return Array.from(root.querySelectorAll('.sidebar-nav a.nav-item.active')).map((el) =>
       (el.querySelector('span')?.textContent ?? '').trim(),
@@ -89,4 +96,3 @@ describe('SupplierShellComponent', () => {
     expect(getActiveLabels(root)).toEqual(['Add Product']);
   });
 });
-

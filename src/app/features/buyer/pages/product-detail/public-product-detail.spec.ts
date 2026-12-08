@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth.service';
+import { BuyerCartStore } from '../../../../core/services/buyer-cart.store';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -48,4 +51,10 @@ describe('public product detail', () => {
     expect(api.detail).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Product not found');
   });
+});
+
+it('adds the displayed public product to the authenticated cart', () => {
+  const params=new BehaviorSubject(convertToParamMap({id:'2'})), response=new Subject<PublicProductDetail>(); const cart={status:signal('ready'),busy:signal(false),cart:signal({items:[],totalQuantity:0}),error:signal(''),message:signal(''),add:vi.fn(),load:vi.fn()};
+  TestBed.configureTestingModule({imports:[PublicProductDetailComponent],providers:[provideRouter([]),{provide:ActivatedRoute,useValue:{paramMap:params}},{provide:PublicProductsService,useValue:{detail:()=>response,imageUrl:()=>'/image'}},{provide:AuthService,useValue:{isBuyerSignedIn:()=>true}},{provide:BuyerCartStore,useValue:cart}]});
+  const fixture=TestBed.createComponent(PublicProductDetailComponent); fixture.detectChanges(); response.next(product(2)); fixture.detectChanges(); const button=Array.from(fixture.nativeElement.querySelectorAll('button')).find((element:any)=>element.textContent.trim()==='Add to cart') as HTMLButtonElement; expect(button).toBeTruthy(); button.click(); expect(cart.add).toHaveBeenCalledWith(2,1); fixture.destroy();
 });

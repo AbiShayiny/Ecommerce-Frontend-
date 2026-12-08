@@ -1,39 +1,14 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { CartService } from '../../../../core/services/cart.service';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PublicProductsService } from '../../../../core/api/public-products.service';
+import { BuyerCartStore } from '../../../../core/services/buyer-cart.store';
 import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
-import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
-
-@Component({
-  selector: 'app-cart',
-  standalone: true,
-  imports: [RouterLink, DecimalPipe, BackButtonComponent, EmptyStateComponent],
-  templateUrl: './cart.html',
-  styleUrl: './cart.scss',
-})
+@Component({selector:'app-cart',standalone:true,imports:[RouterLink,DecimalPipe,BackButtonComponent],templateUrl:'./cart.html',styleUrl:'./cart.scss'})
 export class CartComponent {
-  protected readonly cart = inject(CartService);
-  private readonly router = inject(Router);
-
-  protected increment(productId: string, currentQty: number, maxStock: number): void {
-    if (currentQty < maxStock) {
-      this.cart.updateQuantity(productId, currentQty + 1);
-    }
-  }
-
-  protected decrement(productId: string, currentQty: number): void {
-    if (currentQty > 1) {
-      this.cart.updateQuantity(productId, currentQty - 1);
-    }
-  }
-
-  protected removeItem(productId: string): void {
-    this.cart.removeItem(productId);
-  }
-
-  protected continueShopping(): void {
-    void this.router.navigate(['/products']);
-  }
+  protected readonly cart=inject(BuyerCartStore); private readonly products=inject(PublicProductsService); protected readonly failedImages=signal<number[]>([]);
+  protected change(id:number,quantity:number):void { this.cart.update(id,quantity); }
+  protected remove(id:number):void { this.cart.remove(id); }
+  protected imageUrl(id:number,image:number):string { return this.products.imageUrl(id,image); }
+  protected imageFailed(id:number):void { this.failedImages.update(values=>[...values,id]); }
 }
-

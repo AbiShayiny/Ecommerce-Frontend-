@@ -42,6 +42,20 @@ export class AccountProfileService {
       onCleanup(() => subscription.unsubscribe());
     });
   }
+  invalidateBuyer(version: number): void {
+    const session = this.auth.session();
+    if (session.status !== 'authenticated' || session.role !== 'Buyer' || this.auth.sessionVersion() !== version) return;
+    this.acceptedRevision++;
+    this.state.set({ status: 'unavailable', version });
+  }
+  acceptBuyerProfile(version: number, data: unknown): void {
+    const session = this.auth.session();
+    if (session.status !== 'authenticated' || session.role !== 'Buyer' || this.auth.sessionVersion() !== version) return;
+    const profile = this.map('Buyer', data, session.userId);
+    if (!profile) return;
+    this.acceptedRevision++;
+    this.state.set({ status: 'loaded', version, profile });
+  }
   invalidateSupplier(version: number): void {
     const session = this.auth.session();
     if (session.status !== 'authenticated' || session.role !== 'Supplier' || this.auth.sessionVersion() !== version) return;

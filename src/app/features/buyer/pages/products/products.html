@@ -32,7 +32,7 @@
             @for (product of data.items; track product.id) {
               <article class="product-card card public-product-card">
                 <a class="product-media public-placeholder" [routerLink]="['/products', product.id]" [attr.aria-label]="'View ' + product.name"><span>Image unavailable</span></a>
-                <div class="product-body"><a class="product-title" [routerLink]="['/products', product.id]">{{ product.name }}</a><p class="price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p><p>Cart is not yet available.</p></div>
+                <div class="product-body"><a class="product-title" [routerLink]="['/products', product.id]">{{ product.name }}</a><p class="price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p><app-cart-action [productId]="product.id" [inStock]="product.isInStock" /></div>
               </article>
             }
           </div>

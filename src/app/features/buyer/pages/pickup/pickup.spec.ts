@@ -1,0 +1,15 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe,expect,it } from 'vitest';
+import { ApiUrl } from '../../../../core/api/api-url';
+import { AuthService, SessionState } from '../../../../core/services/auth.service';
+import { BuyerPickupComponent } from './pickup';
+const id='11111111-1111-4111-8111-111111111111';
+const data={orderId:id,supplierBusinessName:'Example',orderPaymentState:'AwaitingPayment',payment:{method:'PayOnCollection',status:'Unpaid',amountDue:25,currency:'LKR',confirmedAtUtc:null},pickupStatus:'ReadyForPickup',collectionLocation:{address:'Example address',district:'Example district'},instructions:'Pay when you collect.',eligibility:{canArriveForPickup:true,canConfirmCollection:false,reasonCodes:['PaymentDueAtPickup']},readyAtUtc:'2026-01-01T00:00:00Z',collectedAtUtc:null};
+function setup(){const session=signal<SessionState>({status:'authenticated',role:'Buyer',userId:'one',expiresAt:Date.now()+100000}),version=signal(1);TestBed.configureTestingModule({imports:[BuyerPickupComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:version,isBuyerSignedIn:()=>session().status==='authenticated'&&(session() as any).role==='Buyer'}}]});const fixture=TestBed.createComponent(BuyerPickupComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl);fixture.componentRef.setInput('orderId',id);fixture.detectChanges();return {fixture,http,urls,session,version,c:fixture.componentInstance as any};}
+describe('Buyer collection details',()=>{
+ it('loads the owned pickup route and displays only returned location and eligibility',()=>{const {fixture,http,urls}=setup();const req=http.expectOne(urls.resolve('orders/'+id+'/pickup'));expect(req.request.method).toBe('GET');req.flush(data);fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Example address');expect(fixture.nativeElement.textContent).toContain('PaymentDueAtPickup');expect(fixture.nativeElement.textContent).toContain('does not provide pickup codes');http.verify();fixture.destroy();});
+ it('handles inconsistent payment and hides old details on account switch',()=>{const {fixture,http,urls,session,version,c}=setup();const old=http.expectOne(urls.resolve('orders/'+id+'/pickup'));version.set(2);session.set({status:'authenticated',role:'Buyer',userId:'two',expiresAt:Date.now()+100000});expect(c.details()).toBeNull();fixture.detectChanges();const current=http.expectOne(urls.resolve('orders/'+id+'/pickup'));old.flush(data);current.flush({}, {status:409,statusText:'Conflict'});fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('payment record is inconsistent');expect(fixture.nativeElement.textContent).not.toContain('Example address');http.verify();fixture.destroy();});
+});

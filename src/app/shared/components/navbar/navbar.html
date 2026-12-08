@@ -138,8 +138,9 @@
       }
       @if (auth.isBuyerSignedIn()) {
         <div class="buyer-pill">
+          @if (auth.session().status === 'authenticated') { <a routerLink="/cart" class="buyer-cart-link" aria-label="Shopping cart">Cart @if (buyerCart().status() === 'ready' && buyerCart().cart(); as cart) { <span class="cart-count">{{ cart.totalQuantity }}</span> } @else { <span>({{ buyerCart().busy() || buyerCart().status() === 'loading' ? 'updating' : 'unavailable' }})</span> }</a> }
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
-          <span class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</span>
+          <a routerLink="/profile" class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</a>
           <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">
             Sign out
           </button>
@@ -166,7 +167,7 @@
         aria-label="Toggle navigation menu"
         (click)="toggleMobileMenu()"
       >
-        {{ mobileMenuOpen() ? '✕' : '☰' }}
+        {{ mobileMenuOpen() ? 'Ã¢Å“â€¢' : 'Ã¢ËœÂ°' }}
       </button>
     </div>
   </div>
@@ -193,6 +194,8 @@
       <button type="button" class="mobile-nav-btn" (click)="openSupplierModal()">Supplier</button>
       <button type="button" class="mobile-nav-btn" (click)="openAiAssistant()">AI Assistant</button>
       @if (auth.isBuyerSignedIn()) {
+        @if (auth.session().status === 'authenticated') { <a routerLink="/cart" class="mobile-cart-link" (click)="closeMobileMenu()">Cart @if (buyerCart().status() === 'ready' && buyerCart().cart(); as cart) { <span class="cart-count">{{ cart.totalQuantity }}</span> } @else { <span>({{ buyerCart().busy() || buyerCart().status() === 'loading' ? 'updating' : 'unavailable' }})</span> }</a> }
+        <a routerLink="/profile" (click)="closeMobileMenu()">My Profile</a>
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
         <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">
           Sign out
@@ -221,7 +224,7 @@
         aria-label="Close Supplier registration"
         (click)="closeSupplierModal()"
       >
-        ✕
+        Ã¢Å“â€¢
       </button>
       <app-supplier-register
         (busyChange)="supplierBusy.set($event)"

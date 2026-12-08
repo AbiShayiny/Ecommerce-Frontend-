@@ -2,18 +2,16 @@ import { Routes } from '@angular/router';
 import { approvedSupplierGuard } from '../../core/guards/auth.guards';
 import { SupplierShellComponent } from './supplier-shell';
 import { SupplierDashboardComponent } from './pages/dashboard/dashboard';
-import { SupplierInventoryComponent } from './pages/inventory/inventory';
+import { SupplierUnavailableComponent } from './supplier-unavailable';
 import { SupplierLoginComponent } from './pages/login/login';
 import { SupplierOrderDetailComponent } from './pages/order-detail/order-detail';
 import { SupplierOrdersComponent } from './pages/orders/orders';
-import { SupplierPaymentsComponent } from './pages/payments/payments';
 import { PendingApprovalComponent } from './pages/pending-approval/pending-approval';
 import { SupplierProductEditComponent } from './pages/product-edit/product-edit';
 import { SupplierProductCreateComponent } from './pages/product-create/product-create';
 import { SupplierProductDetailComponent } from './pages/product-detail/product-detail';
 import { SupplierProductsComponent } from './pages/products/products';
 import { SupplierProfileComponent } from './pages/profile/profile';
-import { SupplierPromoteProductComponent } from './pages/promote-product/promote-product';
 import { SupplierRegisterComponent } from './pages/register/register';
 
 export const SUPPLIER_ROUTES: Routes = [
@@ -34,11 +32,11 @@ export const SUPPLIER_ROUTES: Routes = [
       { path: 'products/new', component: SupplierProductCreateComponent, title: 'Add Product Ã¢â‚¬â€ BIDLIFY' },
       { path: 'products/:id', component: SupplierProductDetailComponent, title: 'Product Details' },
       { path: 'products/:id/edit', component: SupplierProductEditComponent, title: 'Edit Product Ã¢â‚¬â€ BIDLIFY' },
-      { path: 'inventory', component: SupplierInventoryComponent, title: 'Inventory Management Ã¢â‚¬â€ BIDLIFY' },
+      { path: 'inventory', component: SupplierUnavailableComponent, title: 'Inventory Management Ã¢â‚¬â€ BIDLIFY' },
       { path: 'orders', component: SupplierOrdersComponent, title: 'Supplier Orders Ã¢â‚¬â€ BIDLIFY' },
       { path: 'orders/:id', component: SupplierOrderDetailComponent, title: 'Order Details Ã¢â‚¬â€ BIDLIFY' },
-      { path: 'payments', component: SupplierPaymentsComponent, title: 'Payment & Settlement Ã¢â‚¬â€ BIDLIFY' },
-      { path: 'promotions', component: SupplierPromoteProductComponent, title: 'Promote My Product Ã¢â‚¬â€ BIDLIFY' },
+      { path: 'payments', component: SupplierUnavailableComponent, title: 'Payment & Settlement Ã¢â‚¬â€ BIDLIFY' },
+      { path: 'promotions', component: SupplierUnavailableComponent, title: 'Promote My Product Ã¢â‚¬â€ BIDLIFY' },
     ],
   },
 ];

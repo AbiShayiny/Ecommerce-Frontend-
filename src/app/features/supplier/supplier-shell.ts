@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { AccountProfileService } from '../../core/services/account-profile.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/portal-layout/portal-layout';
@@ -7,7 +7,7 @@ import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/porta
 @Component({
   selector: 'app-supplier-shell',
   standalone: true,
-  imports: [PortalLayoutComponent],
+  imports: [PortalLayoutComponent, RouterOutlet],
   template: `
     @if (auth.isApprovedSupplier()) { <app-portal-layout
       portalTitle="Supplier Portal"
@@ -15,7 +15,7 @@ import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/porta
       [userSubtitle]="profile.profile()?.subtitle || ''"
       [navItems]="navItems()"
       (signOut)="onSignOut()"
-    /> }
+    ><router-outlet /></app-portal-layout> }
   `,
 })
 export class SupplierShellComponent {
@@ -47,4 +47,3 @@ export class SupplierShellComponent {
     void this.router.navigate(['/supplier/login']);
   }
 }
-

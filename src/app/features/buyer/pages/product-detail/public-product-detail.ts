@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, combineLatest, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PublicProductDetail, PublicProductsService } from '../../../../core/api/public-products.service';
+import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 
 type DetailState = { status: 'loading' | 'not-found' | 'error' } | { status: 'loaded'; product: PublicProductDetail };
 
 @Component({
-  selector: 'app-public-product-detail', standalone: true, imports: [RouterLink, DecimalPipe],
+  selector: 'app-public-product-detail', standalone: true, imports: [RouterLink, DecimalPipe, CartActionComponent],
   styleUrl: './product-detail.scss',
   template: `
     <div class="product-detail-page"><div class="container page-wrap">
@@ -38,7 +39,7 @@ type DetailState = { status: 'loading' | 'not-found' | 'error' } | { status: 'lo
             <p class="description">{{ item.description }}</p>
             <p class="stock-row">{{ item.isInStock ? 'In stock' : 'Out of stock' }}</p>
             <p>Warranty: {{ item.warrantyDurationMonths }} months</p>
-            <p class="muted-note">Cart and checkout are not yet connected.</p>
+            <app-cart-action [productId]="item.id" [inStock]="item.isInStock" />
           </div>
         </div>
         <section class="panel card"><h2>Specifications</h2>

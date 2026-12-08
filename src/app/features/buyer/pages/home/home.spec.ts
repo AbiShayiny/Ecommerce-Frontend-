@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ApiUrl } from '../../../../core/api/api-url';
@@ -22,6 +24,7 @@ describe('home public catalogue', () => {
     products.flush({ items: [item], page: 1, pageSize: 8, totalCount: 1, totalPages: 1 }); fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Backend product'); expect(el.textContent).toContain('Phones');
+    expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
     expect(el.querySelector('a[href="/products/42"]')).toBeTruthy(); expect(el.querySelector('a[href="/categories/phones"]')).toBeTruthy();
     expect(el.textContent).toContain('Image unavailable'); expect(el.textContent).toContain('Sponsored promotions are not yet available');
   });

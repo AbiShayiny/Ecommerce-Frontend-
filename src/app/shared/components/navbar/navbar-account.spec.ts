@@ -1,9 +1,10 @@
-﻿import { signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { AccountProfileService } from '../../../core/services/account-profile.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
 import { NavbarComponent } from './navbar';
 import { GoogleSignInModalComponent } from '../google-signin-modal/google-signin-modal';
 import { Subject } from 'rxjs';
@@ -66,4 +67,10 @@ describe('navbar authenticated account', () => {
     await fixture.whenStable();
     expect(logout).toHaveBeenCalledTimes(1);
   });
+});
+
+it('keeps desktop and mobile cart counts in sync and hides stale counts', () => {
+  const session=signal<any>({status:'authenticated',role:'Buyer',userId:'one',expiresAt:Date.now()+10000}); const status=signal('ready'),busy=signal(false),cart=signal<any>({totalQuantity:2});
+  TestBed.configureTestingModule({imports:[NavbarComponent],providers:[provideRouter([]),{provide:AuthService,useValue:{session,isBuyerSignedIn:()=>session().status==='authenticated' && session().role==='Buyer',logout:vi.fn()}},{provide:AccountProfileService,useValue:{profile:signal({name:'Buyer',email:null,subtitle:null}),status:signal('loaded')}},{provide:BuyerCartStore,useValue:{status,busy,cart}}]});
+  const fixture=TestBed.createComponent(NavbarComponent); fixture.detectChanges(); fixture.nativeElement.querySelector('.mobile-toggle').click(); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.buyer-cart-link .cart-count').textContent).toContain('2'); expect(fixture.nativeElement.querySelector('.mobile-cart-link .cart-count').textContent).toContain('2'); cart.set({totalQuantity:5}); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.buyer-cart-link .cart-count').textContent).toContain('5'); expect(fixture.nativeElement.querySelector('.mobile-cart-link .cart-count').textContent).toContain('5'); busy.set(true); cart.set(null); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.buyer-cart-link').textContent).toContain('updating'); expect(fixture.nativeElement.querySelector('.cart-count')).toBeNull(); session.set({status:'unauthenticated'}); fixture.detectChanges(); expect(fixture.nativeElement.querySelector('.buyer-cart-link')).toBeNull(); fixture.destroy();
 });

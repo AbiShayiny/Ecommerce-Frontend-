@@ -1,50 +1,9 @@
-<div class="orders-page">
-  <section class="page-banner">
-    <div class="container">
-      <div style="margin-bottom: 0.75rem;">
-        <app-back-button variant="on-dark" />
-      </div>
-      <span class="kicker">Click &amp; Collect Orders</span>
-      <h1>My Orders</h1>
-      <p>Track your electronics orders and Click &amp; Collect branch pickup status.</p>
-    </div>
-  </section>
-
-  <div class="container">
-    @if (buyerOrders().length > 0) {
-      <div class="orders-list">
-        @for (order of buyerOrders(); track order.id) {
-          <article class="order-card card">
-            <div class="order-main">
-              <div class="order-top">
-                <strong>{{ order.orderNumber }}</strong>
-                <app-status-badge [status]="order.status" />
-              </div>
-              <span class="order-meta">
-                Placed on {{ order.createdAt }} • {{ order.pickupBranchName }}
-              </span>
-              <span class="order-items-count">
-                {{ order.items.length }} item(s) • Payment: {{ order.paymentStatus }}
-              </span>
-            </div>
-
-            <div class="order-right">
-              <strong class="order-total">LKR {{ order.totalAmount | number }}</strong>
-              <a [routerLink]="['/orders', order.id]" class="btn-buyer-outline">
-                View Order Details
-              </a>
-            </div>
-          </article>
-        }
-      </div>
-    } @else {
-      <app-empty-state
-        title="No orders yet"
-        description="You have not placed any Click & Collect electronics orders yet."
-        actionLabel="Shop Electronics"
-        (actionClick)="browseShop()"
-      />
-    }
-  </div>
-</div>
-
+<div class="orders-page"><div class="container"><h1>My orders</h1><p>Orders are sorted by order ID.</p>
+<form (ngSubmit)="load(1)"><label>Order ID <input name="orderId" [(ngModel)]="orderId" placeholder="Optional order ID"></label>
+<label>Order payment state <select name="state" [(ngModel)]="orderState"><option value="">All</option><option value="AwaitingPayment">Awaiting payment</option><option value="PaymentConfirmed">Payment confirmed</option></select></label>
+<label>Payment method <select name="method" [(ngModel)]="method"><option value="">All</option><option value="OnlinePaymentAndCollect">Online payment and collect</option><option value="PayOnCollection">Pay on collection</option></select></label>
+<label>Payment status <select name="payment" [(ngModel)]="payment"><option value="">All</option><option value="Unpaid">Unpaid</option><option value="PendingSupplierVerification">Pending supplier verification</option><option value="Paid">Paid</option></select></label><button type="submit">Apply filters</button></form>
+@if (loading()) { <p role="status">Loading orders...</p> } @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load(1)">Retry</button></p> }
+@if (page(); as result) { @if (!result.items.length) { <p>No orders match these filters.</p> } @else { <div class="orders-list">@for (order of result.items; track order.orderId) { <article class="order-card card"><a [routerLink]="['/orders',order.orderId]">Order {{ order.orderId }}</a><p>Supplier: {{ order.supplierBusinessName }}</p><p>Total: {{ order.currency }} {{ order.total | number:'1.2-2' }}</p><p>{{ orderPaymentState(order.orderPaymentState) }} · {{ paymentMethod(order.paymentMethod) }} · {{ paymentStatus(order.paymentStatus) }}</p><p>Collection progress: {{ order.fulfillmentProgress || 'Unknown' }}</p><p>Created: {{ order.createdAtUtc ? (order.createdAtUtc | date:'medium') : 'Unavailable' }}</p></article> }</div> }
+<p>{{ result.totalCount }} orders · Page {{ result.page }} of {{ result.totalPages || 1 }}</p><button type="button" [disabled]="result.page<=1" (click)="load(result.page-1)">Previous</button> <button type="button" [disabled]="result.page>=result.totalPages" (click)="load(result.page+1)">Next</button> }
+</div></div>

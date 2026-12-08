@@ -1,100 +1,22 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
+import { BuyerCart } from '../../../../core/api/buyer-cart-api';
+import { BuyerProfile, BuyerProfileApi } from '../../../../core/api/buyer-profile-api';
+import { CheckoutPaymentMethod } from '../../../../core/api/checkout-api';
 import { AuthService } from '../../../../core/services/auth.service';
-import { CartService } from '../../../../core/services/cart.service';
-import { OrderService } from '../../../../core/services/order.service';
-import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
-import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
-
-@Component({
-  selector: 'app-checkout',
-  standalone: true,
-  imports: [RouterLink, DecimalPipe, FormsModule, BackButtonComponent, EmptyStateComponent],
-  templateUrl: './checkout.html',
-  styleUrl: './checkout.scss',
-})
+import { BuyerCartStore } from '../../../../core/services/buyer-cart.store';
+import { CheckoutCoordinator } from '../../../../core/services/checkout-coordinator';
+@Component({selector:'app-checkout',standalone:true,imports:[RouterLink,DecimalPipe,FormsModule],templateUrl:'./checkout.html',styleUrl:'./checkout.scss'})
 export class CheckoutComponent {
-  protected readonly auth = inject(AuthService);
-  protected readonly cart = inject(CartService);
-  protected readonly orderService = inject(OrderService);
-  private readonly router = inject(Router);
-
-  protected readonly contactName = signal(this.auth.currentBuyer()?.name ?? '');
-  protected readonly contactEmail = signal(this.auth.currentBuyer()?.email ?? '');
-  protected readonly contactPhone = signal('+94 77 123 4567');
-  protected readonly selectedBranchId = signal(this.cart.selectedBranchId());
-  protected readonly paymentMethod = signal('Merchant QR / Bank Transfer');
-  protected readonly paymentReference = signal('');
-  protected readonly paymentReceiptName = signal('');
-  protected readonly formError = signal('');
-
-  protected onBranchChange(branchId: string): void {
-    this.selectedBranchId.set(branchId);
-    this.cart.selectedBranchId.set(branchId);
-  }
-
-  protected onReceiptSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    this.paymentReceiptName.set(file ? file.name : '');
-  }
-
-  protected placeOrder(): void {
-    const name = this.contactName().trim();
-    const email = this.contactEmail().trim();
-    const phone = this.contactPhone().trim();
-    const branch = this.cart.branches().find((b) => b.id === this.selectedBranchId());
-
-    if (!name || !email || !phone) {
-      this.formError.set('Please complete all required buyer contact fields.');
-      return;
-    }
-    if (!branch) {
-      this.formError.set('Please select a Click & Collect branch.');
-      return;
-    }
-    const items = this.cart.items();
-    if (items.length === 0) {
-      this.formError.set('Your cart is empty.');
-      return;
-    }
-
-    this.formError.set('');
-    const buyer = this.auth.currentBuyer();
-    const hasRef = Boolean(this.paymentReference().trim() || this.paymentReceiptName());
-
-    const created = this.orderService.createOrder({
-      buyerId: buyer?.id ?? 'buyer-01',
-      buyerName: name,
-      buyerEmail: email,
-      supplierId: items[0].supplierId,
-      supplierName: items[0].supplierName,
-      items: items.map((i) => ({
-        productId: i.productId,
-        productName: i.name,
-        quantity: i.quantity,
-        unitPrice: i.price,
-        imageUrl: i.imageUrl,
-      })),
-      totalAmount: this.cart.subtotal(),
-      pickupBranchId: branch.id,
-      pickupBranchName: branch.name,
-      pickupAddress: branch.address,
-      status: hasRef ? 'Payment Submitted' : 'Pending Payment',
-      paymentMethod: this.paymentMethod(),
-      paymentReference: this.paymentReference().trim() || undefined,
-      paymentReceiptName: this.paymentReceiptName() || undefined,
-      paymentStatus: 'Pending',
-    });
-
-    this.cart.clearCart();
-    void this.router.navigate(['/order-confirmation', created.id]);
-  }
-
-  protected backToShop(): void {
-    void this.router.navigate(['/products']);
-  }
+  private readonly auth=inject(AuthService); private readonly profileApi=inject(BuyerProfileApi); private readonly destroy=inject(DestroyRef); private generation=0; private read=0; private reviewed:BuyerCart|null=null;
+  protected readonly cart=inject(BuyerCartStore); protected readonly checkout=inject(CheckoutCoordinator); protected readonly profile=signal<BuyerProfile|null>(null); protected readonly profileState=signal<'loading'|'ready'|'error'>('loading'); protected readonly confirm=signal(false); protected paymentMethod:CheckoutPaymentMethod=2;
+  constructor(){ effect(()=>{this.auth.session();this.auth.sessionVersion();const allowed=this.auth.isBuyerSignedIn();this.generation++;this.read++;this.profile.set(null);this.profileState.set('loading');this.confirm.set(false);this.reviewed=null;this.paymentMethod=2;if(allowed) untracked(()=>{this.cart.load();this.loadProfile();});});this.destroy.onDestroy(()=>this.generation++); }
+  protected loadProfile():void { if (!this.auth.isBuyerSignedIn()) return; const g=this.generation,v=this.auth.sessionVersion(),r=++this.read;this.profile.set(null);this.profileState.set('loading');this.profileApi.get().subscribe({next:p=>{if(this.destroy.destroyed||g!==this.generation||v!==this.auth.sessionVersion()||r!==this.read||!this.auth.isBuyerSignedIn())return;if(!p || !['fullName','email','phone','address','district'].every(k=>{const x=(p as unknown as Record<string,unknown>)[k];return x===null||typeof x==='string';})){this.profileState.set('error');return;}this.profile.set(p);this.profileState.set('ready');},error:()=>{if(!this.destroy.destroyed&&g===this.generation&&v===this.auth.sessionVersion()&&r===this.read&&this.auth.isBuyerSignedIn())this.profileState.set('error');}}); }
+  protected canReview():boolean { const c=this.cart.cart();return this.auth.isBuyerSignedIn() && !this.checkout.busy() && !this.checkout.blocked() && !this.checkout.result() && this.profileState()==='ready' && !this.cart.busy() && this.cart.status()==='ready' && !!c && c.items.length>0 && c.items.every(i=>i.isAvailable); }
+  protected review():void { if (!this.canReview()) return; this.reviewed=this.cart.cart();this.confirm.set(true); }
+  protected submit():void { if (!this.confirm() || !this.canReview() || this.cart.cart()!==this.reviewed) {this.confirm.set(false);return;}this.confirm.set(false);void this.checkout.submit(Number(this.paymentMethod) as CheckoutPaymentMethod); }
+  protected paymentStatus(value:number|string):string { return value===1||value==='Unpaid'?'Unpaid':String(value); }
+  protected paymentLabel(value:number|string):string { return value===1||value==='OnlinePaymentAndCollect'?'Online payment and collect':value===2||value==='PayOnCollection'?'Pay on collection':'Unknown'; }
 }
-
