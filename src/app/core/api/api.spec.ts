@@ -34,7 +34,7 @@ describe('API foundation', () => {
     TestBed.inject(ApiAccessToken).set('test-token');
     http.get(urls.resolve('categories')).subscribe();
     const authorized = backend.expectOne(urls.resolve('categories'));
-    expect(authorized.request.headers.get('Authorization')).toBe('Bearer test-token');
+    expect(authorized.request.headers.has('Authorization')).toBe(false);
     authorized.flush({});
     http.get('https://other.example/api/categories').subscribe();
     const external = backend.expectOne('https://other.example/api/categories');

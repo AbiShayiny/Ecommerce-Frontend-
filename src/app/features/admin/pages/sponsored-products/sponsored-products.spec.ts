@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import { MOCK_ADMIN_USER } from '../../../../core/data/mock-data';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../../core/services/auth.service';
 import { SponsoredPromotionService } from '../../../../core/services/sponsored-promotion.service';
@@ -17,7 +19,8 @@ describe('AdminSponsoredProductsComponent', () => {
   });
 
   it('allows an authorized Admin to verify payment and approve a pending promotion', () => {
-    auth.loginAdmin('admin@bidlify.lk', 'pass');
+    auth.currentAdmin.set(MOCK_ADMIN_USER);
+    vi.spyOn(auth, 'isAdminSignedIn').mockReturnValue(true);
     const fixture = TestBed.createComponent(AdminSponsoredProductsComponent);
     fixture.detectChanges();
 

@@ -51,6 +51,7 @@
         <span class="ai-label">AI Assistant</span>
       </button>
 
+      @if (!auth.isBuyerSignedIn()) {
       <div #notificationMenu class="notification-menu">
         <button
           type="button"
@@ -133,11 +134,12 @@
         }
       </div>
 
-      @if (auth.currentBuyer(); as buyer) {
+      }
+      @if (auth.isBuyerSignedIn()) {
         <div class="buyer-pill">
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
-          <span class="buyer-name">{{ buyer.name }}</span>
-          <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="auth.signOutBuyer()">
+          <span class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</span>
+          <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">
             Sign out
           </button>
         </div>
@@ -145,8 +147,8 @@
         <button
           type="button"
           class="profile-icon-btn"
-          aria-label="Buyer Sign In"
-          title="Buyer Login"
+          aria-label="Buyer account"
+          title="Buyer account"
           (click)="openBuyerProfileLogin()"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -179,14 +181,14 @@
       <a routerLink="/categories" (click)="closeMobileMenu()">Categories</a>
       <button type="button" class="mobile-nav-btn" (click)="openSupplierModal()">Supplier</button>
       <button type="button" class="mobile-nav-btn" (click)="openAiAssistant()">AI Assistant</button>
-      @if (auth.currentBuyer()) {
+      @if (auth.isBuyerSignedIn()) {
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
-        <button type="button" class="mobile-nav-btn" (click)="auth.signOutBuyer(); closeMobileMenu()">
+        <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">
           Sign out
         </button>
       } @else {
         <button type="button" class="mobile-nav-btn" (click)="openBuyerProfileLogin()">
-          Buyer Login
+          Buyer Account
         </button>
       }
     </div>
@@ -211,6 +213,7 @@
         ✕
       </button>
       <app-supplier-register
+        (busyChange)="supplierBusy.set($event)"
         [modalMode]="true"
         (switchToLogin)="navigateToSupplier('login')"
         (viewPending)="navigateToSupplier('pending')"

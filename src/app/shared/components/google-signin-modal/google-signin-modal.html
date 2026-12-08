@@ -1,13 +1,14 @@
 @if (auth.googleModalOpen()) {
   <div class="modal-backdrop" (click)="close()">
     <div
+      #modalCard
       class="modal-card card"
       role="dialog"
       aria-modal="true"
       aria-labelledby="google-signin-title"
       (click)="$event.stopPropagation()"
     >
-      <button type="button" class="close-btn" aria-label="Close sign-in" (click)="close()">
+      <button type="button" class="close-btn" aria-label="Close account dialog" (click)="close()">
         ✕
       </button>
 
@@ -68,44 +69,41 @@
           </div>
 
           <div class="modal-header">
-            <h2 id="google-signin-title">Sign in to continue</h2>
-            <p>Sign in with Google to unlock your complete shopping experience.</p>
+            <h2 id="google-signin-title">{{ registering() ? 'Create Buyer Account' : 'Sign In' }}</h2>
+            @if (registering()) { <p>Create an account to shop with BIDLIFY.</p> }
           </div>
 
+          @if (registering()) { <app-buyer-registration (back)="showSignIn()" (registered)="showSignIn(true)" (busyChange)="registrationBusy.set($event)" /> } @else {
           <div class="modal-body">
-            <div class="form-field">
-              <label for="google-name">Full Name (Mock Account)</label>
-              <input
-                id="google-name"
-                type="text"
-                [ngModel]="customName()"
-                (ngModelChange)="customName.set($event)"
-              />
-            </div>
+            @if (registrationComplete()) { <p class="form-status" role="status">Account created. Sign in with your email and password.</p> }
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <form class="login-form" (ngSubmit)="signIn()">
+              <div class="form-field"><label for="buyer-email">Email</label><input id="buyer-email" name="email" type="email" autocomplete="username" [ngModel]="email()" (ngModelChange)="email.set($event)" required /></div>
+              <div class="form-field"><label for="buyer-password">Password</label><input id="buyer-password" name="password" type="password" autocomplete="current-password" [ngModel]="password()" (ngModelChange)="password.set($event)" required /></div>
+              <button type="button" class="text-button forgot-button" [disabled]="loading()" (click)="forgotPassword()">Forgot password?</button>
+              <button type="submit" class="primary-button" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Sign In' }}</button>
+            </form>
+          </div>
 
-            <div class="form-field">
-              <label for="google-email">Google Email</label>
-              <input
-                id="google-email"
-                type="email"
-                [ngModel]="customEmail()"
-                (ngModelChange)="customEmail.set($event)"
-              />
-            </div>
-
-            <button type="button" class="google-btn" (click)="signInWithDefault()">
-              <span class="g-icon" aria-hidden="true">G</span>
+          <div class="auth-divider" aria-hidden="true"><span>OR</span></div>
+          <div class="social-options">
+            <button type="button" class="social-button google-button" disabled aria-describedby="social-unavailable">
+              <svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.19 3.32v2.77h3.54c2.07-1.91 3.29-4.73 3.29-8.1Z" />
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.27-2.65l-3.54-2.77c-.98.66-2.23 1.06-3.73 1.06-2.87 0-5.31-1.94-6.18-4.54H2.18v2.84A11 11 0 0 0 12 23Z" />
+                <path fill="#FBBC05" d="M5.82 14.1A6.6 6.6 0 0 1 5.47 12c0-.73.13-1.44.35-2.1V7.06H2.18a11 11 0 0 0 0 9.88l3.64-2.84Z" />
+                <path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.59 10.59 0 0 0 12 1a11 11 0 0 0-9.82 6.06L5.82 9.9C6.69 7.3 9.13 5.36 12 5.36Z" />
+              </svg>
               <span>Continue with Google</span>
             </button>
-
-            <button type="button" class="guest-btn" (click)="close()">
-              Continue browsing as Guest
+            <button type="button" class="social-button facebook-button" disabled aria-describedby="social-unavailable">
+              <svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.875 11.855v-8.386H7.078V12h3.047V9.356c0-3.007 1.792-4.668 4.532-4.668 1.312 0 2.686.234 2.686.234v2.953H15.83c-1.49 0-1.955.925-1.955 1.874V12h3.328l-.532 3.469h-2.796v8.386A12 12 0 0 0 24 12Z" /></svg>
+              <span>Continue with Facebook</span>
             </button>
+            <p id="social-unavailable">Google and Facebook sign-in are currently unavailable.</p>
           </div>
-
-          <p class="modal-note">
-            No separate registration required. Mock Google Sign-In for frontend testing.
-          </p>
+          <p class="modal-note">New to BIDLIFY? <button type="button" class="text-button" [disabled]="loading()" (click)="showRegistration()">Create an account</button></p>
+          }
         </div>
       </div>
     </div>

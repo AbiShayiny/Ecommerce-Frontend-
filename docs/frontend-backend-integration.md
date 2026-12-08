@@ -1,4 +1,4 @@
-﻿# Frontend–backend integration foundation
+# Frontend–backend integration foundation
 
 Frontend baseline: `d771c403aa58be3419e0b661f0a46c0043a39f44`, branch `feature/frontend-backend-integration`. Backend inspected read-only at `9ef24ec2be6cb4de9fbec6c492b3574b9458b12a`, branch `feature/ai-shopping-chatbot`; local `origin/develop` contains this commit. No remote fetch was performed. The backend working tree already had modified build artifacts.
 
@@ -6,23 +6,136 @@ Frontend baseline: `d771c403aa58be3419e0b661f0a46c0043a39f44`, branch `feature/f
 
 Phase 01 establishes and verifies the integration transport foundation. The real browser category probe verifies connectivity through Angular HttpClient, HTTPS and the configured CORS policy; it does not constitute completed catalogue or other business integration. The existing inventory of 77 operations is sufficient for initial integration planning, but it is not an exhaustive source-level review of all 77 contracts. Complete the business rules, conditional validation, failure behavior and authorization review for each module before integrating that module.
 
+## Phase 02D2 session core and limitations
+
+Authentication has one reactive session state: initializing, unauthenticated, authenticated or invalidated. A validated backend login or refresh response sets role, user ID, expiration and an in-memory access token. Guards await initialization through refresh and check the backend role; mock identities cannot authorize routes. Admin, Buyer and Supplier password login forms call the session core. The Supplier form distinguishes confirmed Pending and Rejected responses from a generic 403. Role-specific profile details come from protected backend profile endpoints and are fenced to the session generation. Google sign-in remains unavailable.
+
+Login, refresh and logout use the CSRF-protected credentialed transport. A single-flight refresh and a local queue serialize cookie-changing operations; Web Locks serialize them across tabs and BroadcastChannel invalidates other tabs when account state changes. Browsers without either capability fail closed rather than risk concurrent use of a rotating refresh cookie. Network or server failures with uncertain cookie effects quarantine further cookie operations in that page; a reload does not establish whether an earlier request committed, so real browser recovery and multi-tab behavior still require acceptance testing. Logout clears local state immediately and reports whether the request completed; a successful empty response alone does not prove revocation of a previously authenticated session. Before a new login, the core clears the existing shared cookie under the lock; it does not submit credentials if that cleanup has an uncertain outcome. Wrong-role logins and stale successful cookie responses attempt cleanup before releasing the lock. Automatic retries are limited to GET and HEAD, once, and never cross a local account-change generation.
+
+Access tokens are held in memory only. Authentication requests are anonymous to the bearer interceptor, which never enables credentials globally or forwards backend tokens to external origins. Subsequent user-reported browser verification is recorded below; cookie attributes and rotation remain pending. Google OAuth and SMTP are not configured. Do not provision identities until separately authorized.
+
+## Phase 02D3 login UI limitations
+
+Password login is connected to the session core for Admin, Buyer and Supplier. Account profile reads use the matching protected endpoint; loading or failure never substitutes a mock identity, and stale account responses are discarded. Logout immediately clears local state; the UI distinguishes a completed server request from an uncertain outcome without claiming revocation. Google sign-in remains unconfigured. Admin and Buyer browser checks were subsequently reported as described below; Supplier acceptance remains pending.
+
+Account-specific cart and order views and portal business content are temporarily unavailable to prevent mock records crossing real accounts. The local cart is cleared on session changes; public catalogue content remains simulated. These restrictions can be removed when those modules are integrated with the backend.
+
+## Phase 02D4 registration
+
+Buyer registration posts the source-defined JSON fields to /api/auth/register/buyer, validates required fields and the 8 to 128 character password policy, and returns to sign-in without creating a session. Supplier registration and reapplication post multipart data with repeated CategoryIds fields; no multipart Content-Type is set manually. The forms use the public categories endpoint and offer only active second-level subcategories under the active Electronics root. The backend accepts an empty category collection, but this UI requires a selection; the backend remains authoritative for eligibility.
+
+Initial Supplier registration requires distinct JPEG or PNG front and back NIC images, each nonempty and at most 5 MiB. Reapplication accepts optional replacements; omitted images must pass backend checks for a reusable existing document. Passwords, NIC values and file references stay in memory and are cleared on successful submission or form disposal. A successful backend Pending response does not create an authenticated session. An uncertain network or server outcome is not automatically retried; contact support before attempting again. Supplier scanner and storage availability, actual Supplier account creation, category data and Supplier browser workflows have not been verified live. No accounts were created for frontend tests. The production build passed with 11 existing SCSS budget warnings; the frontend suite passed 125 tests across 32 files at that phase.
+
+## Phase 02D5 password reset
+
+Admin, Buyer and Supplier sign-in screens link to /forgot-password. The request form posts an email to /api/auth/password-reset and displays the same conditional message for every accepted request. HTTP 200 does not confirm that an account exists or an email was sent. The confirmation route is /reset-password; the backend constructs links with URI-escaped email and token query parameters. On a direct link, the frontend decodes once, removes the query from browser history before Angular starts, and retains the token temporarily in memory. The reset page uses a no-referrer policy, does not use browser storage and clears credentials on completion or disposal. The initial HTTP request still reaches the frontend host with the query, so hosting access logs must be configured not to retain reset-link parameters.
+
+Confirmation posts email, token, newPassword and confirmPassword to /api/auth/password-reset/confirm. The Identity policy requires 8 to 128 characters, with no mandatory character classes; reset tokens expire after 30 minutes. A successful reset revokes the reset account's backend sessions. Since the response does not identify that account, the frontend revalidates an existing session rather than logging out an unrelated account. Network and server failures with uncertain confirmation outcomes are not retried automatically.
+
+For a future local SMTP-enabled run, a proposed process setting is PasswordReset__FrontendResetUrl=https://localhost:4200/reset-password. The backend requires an absolute HTTPS URL without a query or fragment. This setting and SMTP were not activated here; no reset email was sent and no live reset was performed. Automated frontend tests use synthetic values; the production build passed with 11 existing SCSS budget warnings and 144 tests passed across 36 files.
+
+## Phase 02D6 security review and Phase 02E preparation
+
+Final verification: production build passed with 11 existing SCSS budget warnings and no new warnings; 152 frontend tests passed across 36 files. The initial production bundle was 457.94 kB raw (113.64 kB estimated transfer), compared with 457.34 kB raw in Phase 02D5. Backend test counts remain historical and were not rerun.
+
+Source review corrected four issues: an uncertain cookie operation previously blocked only its originating tab; a delayed read could be replayed using a later account's token; reused Admin/Supplier parent routes did not rerun role checks for child navigation; and cached role computations could report an expired session as signed in. Cookie-changing operations now write a non-sensitive pending marker in localStorage under the shared Web Lock before sending a request, remove it only after a definite outcome, and broadcast uncertainty. The marker contains no credentials, tokens, identity or role. Storage, Web Locks and BroadcastChannel must all be available; otherwise cookie operations fail closed. The interceptor checks the original session generation after refresh before replay, and child routes check the current role. These controls do not replace backend authorization.
+
+A pending marker can remain after a tab crash or an uncertain network/server response, including after a reload. Do not repeatedly retry, automatically clear the marker, or assume the server rolled back. Close application tabs, allow in-flight requests to finish, and have an authorized operator verify and, if needed, revoke the relevant server sessions. Only after that review, clear the frontend origin's site data or remove the bidlify-cookie-operation-pending-v1 localStorage marker in the browser. Clearing site data may remove other local preferences. Browser cross-tab and recovery behavior still require live acceptance.
+
+| Operation | Frontend / backend contract | Acceptance status |
+|---|---|---|
+| auth/login | Credentialed JSON login, CSRF header, role-checked response and refresh cookie | Automated; user reports Admin and Buyer login passed |
+| supplier/login | Credentialed JSON login; approved, pending and rejected responses distinguished | Automated; live pending |
+| auth/register/buyer | Anonymous JSON, returns Buyer registration without session | Automated; user reports 201 registration and 409 duplicate email |
+| supplier/register | Anonymous multipart, repeated category IDs and both NIC images, Pending response | Automated; scanner/storage live pending |
+| supplier/reapply | Anonymous multipart with account credentials and conditional replacement documents | Automated; scanner/storage live pending |
+| auth/refresh | Credentialed, CSRF-protected rotation; shared Web Lock and single flight | Automated; live cookie rotation pending |
+| auth/logout | Credentialed and CSRF-protected; local state clears immediately | Admin revocation correlated; Buyer cross-tab UI and refresh 401 reported, Buyer revocation pending |
+| auth/password-reset | Anonymous JSON; generic response, no claim of email delivery | Automated; SMTP unconfigured |
+| auth/password-reset/confirm | Anonymous JSON, 30-minute token and session revocation | Automated; live reset pending SMTP |
+| auth/google/challenge | HTTPS and Google origin; browser-bound challenge cookie | Frontend unavailable; Google unconfigured |
+| auth/google/sign-in | HTTPS, Google origin and credential plus challenge binding | Frontend unavailable; Google unconfigured |
+
+Phase 02E requires explicit authorization for disposable identities, the verified HTTPS origins and CORS/CSRF settings, the intended LocalDB database, and accessible scanner/storage for Supplier registration. No accounts were created during review. If an Admin role is absent, the authorized operator may run the backend's role-provisioning command; if an Admin account is absent, run the fresh isolated assembly interactively with --seed-admin --environment Development. The command prompts for email and a masked password (15–128 characters for the historical Phase 02E runtime; 8–128 for merged Backend commit c9f7057); do not pass credentials on a command line or through chat. Supplier Pending/Rejected/Approved fixtures must follow real registration, document scanning and authorized approval/rejection workflows, or use ownership-verified isolated integration fixtures. Do not insert Identity records directly or bypass approval/scanning. The following are proposed commands from the isolated backend build directory, only after explicit authorization and verification of the target database; neither was executed in this review:
+
+```powershell
+dotnet bin/Debug/net10.0/Ecommerce-Backend.dll --seed-roles --environment Development
+dotnet bin/Debug/net10.0/Ecommerce-Backend.dll --seed-admin --environment Development
+```
+
+| Browser acceptance scenario | Fixture / configuration | Required browser and API evidence | Current readiness |
+|---|---|---|---|
+| Admin login and protected access | Authorized Admin | Login response, role and protected profile/guard behavior | Account required |
+| Buyer registration and login | Disposable Buyer | Registration 201 without session, then Buyer login | Account creation authorization required |
+| Supplier Pending and Rejected | Eligible Supplier applications | Correct response and no dashboard access | Scanner and authorized decisions required |
+| Approved Supplier login | Approved Supplier | Dedicated login, Supplier role and profile | Fixture and scanner/approval required |
+| Refresh-cookie issuance | Any eligible account | Browser cookie attributes and credentialed response | Account required |
+| Reload restoration | Eligible account and issued cookie | Refresh request and restored role after reload | Account required |
+| Rotation | Eligible active session | One refresh, cookie replacement, no reuse | Account required |
+| Cross-tab coordination | Two same-origin tabs | Lock ordering and invalidation without token reuse | Account required |
+| Account switching | Two authorized accounts | Old state cleared and new account only | Accounts required |
+| Logout and cookie clearing | Active session | Local clear, logout response and cookie removal | Account required |
+| Revoked session denial | Authorized revocation fixture | Protected endpoint rejects revoked token and refresh | Fixture required |
+| Wrong-role access | Accounts of different roles | No protected access and safe cookie cleanup | Accounts required |
+| Uncertain logout recovery | Controlled network interruption | Local clear, retained marker, no retry before operator review | Account and controlled fault required |
+| Public browsing after logout | No account | Public navigation and anonymous categories request | Previously verified; rerun in acceptance |
+| Password reset and registration | Authorized fixtures; SMTP for real email | Generic request, token handling, session revocation, registration response | SMTP/scanner and authorization required |
+
 ## Configuration and operation
 
-Run the frontend using `npm install` only if dependencies are missing, then `npm start` (default Angular origin `http://localhost:4200`). `npm run build` uses production configuration. Development URL is in `src/environments/environment.development.ts`, production URL in `src/environments/environment.ts`; configure the production `/api` reverse proxy or replace that value with the deployment API URL at build time. No deployment origin is assumed. Angular development file replacement is in `angular.json`. Never put secrets in these files.
+Development authentication requires HTTPS on both origins. `npm start` serves HTTP and is incompatible with the authentication session policy. Production continues to use same-origin `/api`; development uses `https://localhost:7279/api`.
 
-Backend Development launch profile: from the backend directory use `dotnet run --launch-profile https`. The profile listens at `https://localhost:7279` and `http://localhost:5152`; trust the development certificate using `dotnet dev-certs https --trust` if necessary. Do not disable certificate validation. Startup also registers cleanup workers; check local configuration and database before starting. On 2026-12-07, Swagger UI, Swagger JSON and the public categories endpoint returned 200 over HTTPS with certificate verification enabled. After the user corrected CORS, a temporary headless Chrome run executed the actual Angular category service from http://localhost:4200: the HTTPS request returned 200, validated one Electronics category, and carried no Authorization header. The temporary diagnostic was removed.
+On Windows, check trust with `dotnet dev-certs https --check --trust`. If necessary, run `dotnet dev-certs https --trust` and complete the operating-system confirmation. Export the trusted development certificate to a private directory outside both repositories, restricted to your account. The private key below is unencrypted; protect it and never commit, share or publish it.
 
-CORS uses `Cors:AllowedOrigins` (no origins means none allowed); configure the exact Angular origin, for example the process environment key `Cors__AllowedOrigins__0` as `http://localhost:4200`. Default policy allows GET, POST, PUT, PATCH, DELETE and Authorization, Content-Type, X-CSRF-Protection, If-Match and Idempotency-Key; credentials are allowed only for listed origins. Supplier profile and Admin document policies are narrower. Authentication also validates `AuthSession:AllowedOrigin` and Google validates `GoogleAuth:AllowedOrigin`: inspect backend validation and configure compatible origins before Phase 02, including its HTTPS requirements. Live GET and GET/POST/PUT/PATCH/DELETE preflights allowed the Angular origin, requested Authorization and Content-Type headers, and credentials; the GET exposed ETag. An untrusted origin received no allow-origin header. HTTPS certificate validation passed. A read-only SQL Server session query showed that the backend listener process had sessions connected to Bidlify_LocalDevelopment, which has 26 migrations.
+```powershell
+$certDir = '<private directory outside both repositories>'
+dotnet dev-certs https --export-path (Join-Path $certDir 'localhost.pem') --format PEM --no-password
+$env:BIDLIFY_HTTPS_CERT = Join-Path $certDir 'localhost.pem'
+$env:BIDLIFY_HTTPS_KEY = Join-Path $certDir 'localhost.key'
+npm run start:https
+```
+
+The frontend is `https://localhost:4200`. The startup script passes Angular's supported SSL options and fails when a path is absent. Do not disable TLS validation.
+
+Build current backend source before startup: restored root artifacts may be stale. Copy the intended backend commit to an isolated directory outside both repositories, excluding `.git`, `bin`, `obj` and test outputs, and run `dotnet build Ecommerce-Backend.csproj -m:1 -p:BuildInParallel=false` in that copy. With the existing local User Secrets CORS index 0, the following process settings add HTTPS without replacing HTTP. Inspect effective CORS keys and choose an unused index on other machines.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ASPNETCORE_URLS = 'https://localhost:7279'
+$env:Cors__AllowedOrigins__1 = 'https://localhost:4200'
+$env:AuthSession__AllowedOrigin = 'https://localhost:4200'
+$env:GoogleAuth__AllowedOrigin = 'https://localhost:4200'
+dotnet bin/Debug/net10.0/Ecommerce-Backend.dll
+```
+
+These variables apply only to this process and its children. Preserve the existing database, signing key, storage and session settings in User Secrets. Startup includes background cleanup workers. Google origin alone does not configure Google credentials; password-reset email requires SMTP configuration.
+
+On 2026-12-07, a freshly built isolated copy of backend commit `d9bc0f7` ran in Development. Its loaded assembly was verified from the running process. A read-only LocalDB query identified `Bidlify_LocalDevelopment` with 26 migrations. Swagger JSON and categories returned 200 over trusted HTTPS. In headless Chrome with normal TLS validation, a temporary Angular probe invoked the existing `PublicCategoriesService`: DevTools recorded an anonymous GET from `https://localhost:4200` to `https://localhost:7279/api/categories`, status 200, without an Authorization header. The service validated the actual Electronics DTO. No browser CORS, mixed-content, TLS or network errors were observed. The temporary probe was removed.
+
+A caller-specific credentialed Angular refresh request produced an actual browser OPTIONS preflight, requesting Content-Type and X-CSRF-Protection. The backend returned 204 with the exact frontend allow-origin, credentials and permitted headers; the browser then sent the POST, which returned the expected unauthenticated 401. The default CORS policy also permits Authorization, If-Match and Idempotency-Key and exposes ETag; an unrelated origin received no CORS grant. Supplier profile and Admin document CORS policies are narrower.
+
+The session policy requires HTTPS, exact `Origin: https://localhost:4200`, and one `X-CSRF-Protection: 1` header. The following unauthenticated HTTPS checks used synthetic inputs. All six rejected cases returned 403 for each endpoint; the final column is not successful authentication or proof of session revocation.
+
+| Endpoint | Missing Origin | Untrusted HTTPS Origin | HTTP Origin | Missing CSRF | Incorrect CSRF | Duplicate CSRF | Trusted origin and valid CSRF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| POST /api/auth/login | 403 | 403 | 403 | 403 | 403 | 403 | 401 |
+| POST /api/supplier/login | 403 | 403 | 403 | 403 | 403 | 403 | 401 |
+| POST /api/auth/refresh | 403 | 403 | 403 | 403 | 403 | 403 | 401, no cookie |
+| POST /api/auth/logout | 403 | 403 | 403 | 403 | 403 | 403 | 204, no cookie |
+
+The refresh cookie is `__Host-refresh`, Secure, HttpOnly, SameSite=Strict, Path=/, without Domain. The HTTPS localhost origins are same-site, but cross-origin Angular session calls must individually use `withCredentials: true` to receive and send cookies. Do not enable credentials globally or store refresh tokens in JavaScript. Actual issuance, rotation and clearing with legitimate accounts remain for Phase 02D/02E. The temporary unencrypted exported key was restricted to the current user, SYSTEM and administrators; remove it when no longer needed.
+
+Backend PRs #38 and #39 corrected supplier session cookies and added Buyer password login. Admin, eligible Supplier and password-bearing Buyer login, Buyer and Supplier registration/reapplication, shared refresh/logout and password reset are available; Google Buyer sign-in additionally depends on configuration. The session core and guards are implemented; authenticated browser acceptance remains future work.
 
 ## Client boundaries
 
-`provideHttpClient` registers an interceptor; regular Angular HttpClient supports caller options, query parameters, multipart boundaries, blobs and empty responses without mutation retries. `ApiUrl` resolves only configured API paths, including backend relative `/api/...` resource URLs; reject external origins. Public images may be loaded anonymously; protected document and image previews require authenticated HTTP blob requests, never exposed storage paths. In-memory `ApiAccessToken` is independent of mock `AuthService`, is empty by default, and only attaches Bearer tokens to the configured API origin/path while preserving explicit Authorization. There is no persistent token storage or automatic cookie sending. Future login/refresh/logout must explicitly use credentials and the backend CSRF/origin contract. Client role guards do not authorize backend resources.
+`provideHttpClient` registers an interceptor; regular Angular HttpClient supports caller options, query parameters, multipart boundaries, blobs and empty responses without mutation retries. `ApiUrl` resolves only configured API paths, including backend relative `/api/...` resource URLs; reject external origins. Public images may be loaded anonymously; protected document and image previews require authenticated HTTP blob requests, never exposed storage paths. In-memory `ApiAccessToken` is controlled by the real session core and only attaches Bearer tokens to the configured API origin/path for a valid session while preserving explicit Authorization. There is no persistent token storage or global cookie sending. Login/refresh/logout use caller-specific credentials and the backend CSRF/origin contract. Client role guards do not authorize backend resources.
 
 `normalizeApiError` preserves HTTP status and validation dictionaries and uses fixed messages instead of raw server details; consumers must call it when handling an error. `PublicCategoriesService.list()` is a read-only integration probe; it is not wired into the existing catalogue UI and rejects malformed responses. No requests are made merely by bootstrapping the app.
 
 ## Frontend inventory and status
 
-AuthService uses simulated Buyer, Supplier and Admin users, with no real authentication. CatalogService uses mock categories, products and reviews. CartService uses local state and mock pickup branches. OrderService uses mock orders/payment configuration. PortalService uses mock portal data. AiAssistantService generates mock replies. SponsoredPromotionService and SponsoredPaymentGatewayService simulate promotions and payment validation. No frontend HttpClient, fetch, localStorage or sessionStorage usages were found before this foundation. Bidding/reverse bidding, sponsored promotions and payment gateways have no matching backend contract. Backend payments are manual confirmation, not gateway settlement. Assistant endpoints exist but Gemini remains unconfigured. Existing UI features are not integrated by this phase.
+Real password forms use backend login and refresh responses; simulated Google sign-in is unavailable. CatalogService uses mock categories, products and reviews. CartService uses local state and mock pickup branches. OrderService uses mock orders/payment configuration. PortalService uses mock portal data. AiAssistantService generates mock replies. SponsoredPromotionService and SponsoredPaymentGatewayService simulate promotions and payment validation. No frontend HttpClient, fetch, localStorage or sessionStorage usages were found before this foundation. Bidding/reverse bidding, sponsored promotions and payment gateways have no matching backend contract. Backend payments are manual confirmation, not gateway settlement. Assistant endpoints exist but Gemini remains unconfigured. Existing UI features are not integrated by this phase.
 
 ## Contract inventory
 
@@ -54,7 +167,7 @@ The [live OpenAPI inventory](api-openapi-inventory.md) covers all 77 operations 
 | `POST /api/auth/register/buyer` | Public | `RegisterBuyerRequest` → `201 RegistrationResponse`; server assigns Buyer identity and profile. |
 | `POST /api/auth/google/sign-in` | Public | `GoogleLoginRequest` and browser challenge binding → `200 LoginResponse` and secure refresh cookie; Google token validation is external-auth infrastructure, not an AI call. |
 | `POST /api/auth/google/challenge` | Public | No body; HTTPS and configured Google Origin → `200 GoogleChallengeResponse` and browser-bound challenge cookie. |
-| `POST /api/supplier/login` | Public | `LoginRequest` → `200 LoginResponse` and secure refresh cookie; only eligible approved Suppliers receive an authenticated session. |
+| `POST /api/supplier/login` | Public | `LoginRequest` plus HTTPS, configured Origin and CSRF header → `200 LoginResponse` and secure refresh cookie for eligible approved Suppliers. |
 | `POST /api/supplier/register` | Public | `multipart/form-data` `RegisterSupplierRequest`, including the two NIC images; 12 MiB request bound → `201 RegisterSupplierResponse`; duplicate/busy/scan failures do not silently approve. |
 | `POST /api/supplier/reapply` | Public | `multipart/form-data` `ReapplySupplierRequest`; 12 MiB request bound → `200 SupplierReapplicationResponse`; limited to eligible rejected Supplier accounts. |
 
@@ -140,4 +253,27 @@ Runtime verification asserts these are exactly **77 distinct HTTP-method/route-p
 
 ## Remaining phases
 
-Before implementing Phase 02 authentication, fully inspect the backend authentication controllers, DTOs, validators and services, including session rules, cookies, CSRF, refresh behavior and account-state restrictions. Phase 02 also requires verified HTTPS origins and CORS, real backend session handling and explicitly provisioned test accounts. Business API integration remains future work.
+Further live acceptance requires authorized fixtures and the dependencies listed below. Business API integration remains future work.
+## Phase 02E logout investigation and controlled retest
+
+The original Admin logout followed by successful refresh has no established root cause. Source inspection confirmed that existing portal shells did not react when a cross-tab session invalidation arrived. They now hide their protected content and navigate to login on loss of the required role. A tab receiving an invalidation also refuses refresh until an explicit login attempt. Existing generation fencing, the shared Web Lock and the pending-operation marker remain in place.
+
+Logout uses credentialed POST `auth/logout` with `X-CSRF-Protection: 1`. Backend source attempts revocation using the refresh cookie and responds 204 even if no matching session is revoked; its cookie deletion uses the same host-only, Secure, HttpOnly, SameSite=Strict, root-path policy as issuance. A successful response alone therefore does not establish revocation. Refresh rotates the credential. These are source observations, not proof of browser cookie inclusion, cookie deletion, database revocation, or the cause of the reported successful refresh.
+
+The user reports a controlled Incognito retest: all Admin tabs reached Admin Login after logout, direct dashboard navigation was denied with refresh 401 and preflight 204, and Chrome's cookie table was empty without manual clearing. This is reported browser evidence; it was not independently observed by the agent.
+
+For targeted server-side acceptance, read-only process inspection resolved the port 7279 listener's launched assembly to `C:\Users\grsha\AppData\Local\Temp\bidlify-phase02c-backend\bin\Debug\net10.0\Ecommerce-Backend.dll`. Its embedded metadata contains the full `d9bc0f7` commit hash, and the isolated checkout is at that commit with no tracked non-generated changes. SQL connection metadata showed the backend process connected to `Bidlify_LocalDevelopment`. These observations establish the runtime provenance for this test, while the embedded commit is build metadata rather than independent proof of a reproducible build.
+
+Before the user signed in, a read-only baseline of Admin sessions was held in memory. Exactly one new Admin session appeared after the controlled login, and it was unrevoked. After the user completed logout, read-only inspection of that same correlated session showed a persisted revocation timestamp and logout revocation reason. No session identifier was recorded. Together with the reported browser result, this satisfies the targeted logout acceptance check. A two-instance automated test covers a delayed refresh racing with cross-tab logout; existing tests cover uncertain-operation fail-closed behavior. The earlier successful post-logout refresh remains unexplained, and the retest does not establish its original cause.
+
+## Password policy alignment
+
+Backend PR #40, merged as `c9f7057`, sets new Buyer and Supplier registration passwords and reset passwords to 8–128 characters. Existing-credential login and Supplier reapplication do not impose this new-password minimum. Password handling and session protections remain unchanged. A shorter minimum permits more easily guessed passwords; longer, unique passwords are recommended.
+
+Frontend verification: 177 tests passed across 36 files, with no failures or skips; the production build passed with existing stylesheet budget warnings. The user subsequently reported live Buyer registration; password reset and Supplier registration against the merged Backend remain pending.
+
+## Authentication integration finalization
+
+The user reports successful HTTPS frontend and Backend connectivity and CORS, Admin login and targeted cross-tab logout, Buyer registration (201), duplicate-email rejection (409), Buyer login (200), authenticated profile retrieval (200), reload restoration through refresh (200), Buyer cross-tab session restoration and logout UI, and refresh rejection (401) after logout. The Buyer results are user-reported and were not independently observed during this review. The previous targeted Admin session revocation check is described above.
+
+Deferred acceptance includes refresh-cookie attributes and rotation, Buyer database persistence and server-session revocation, Supplier registration/approval/login/reapplication and document scanning, password-reset email delivery, and remaining authentication scenarios. A Buyer refresh 401 or local logout UI alone does not establish database revocation. Google OAuth is unconfigured and Facebook has no Backend integration; both controls are disabled. SMTP delivery is unconfigured, and Supplier document-scanning and storage availability require live verification. Historical tables above describe earlier phase readiness where not superseded by these results.

@@ -28,7 +28,8 @@
         <input id="adm-pass" type="password" name="pass" [ngModel]="password()" (ngModelChange)="password.set($event)" required />
       </div>
 
-      <button type="submit" class="btn-adm-primary">Sign In to Admin Portal</button>
+      <a routerLink="/forgot-password">Forgot password?</a>
+      <button type="submit" class="btn-adm-primary" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Sign In to Admin Portal' }}</button>
     </form>
 
     <div class="login-footer">

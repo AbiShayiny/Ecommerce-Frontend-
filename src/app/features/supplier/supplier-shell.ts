@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { AccountProfileService } from '../../core/services/account-profile.service';
 import { AuthService } from '../../core/services/auth.service';
-import { OrderService } from '../../core/services/order.service';
 import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/portal-layout/portal-layout';
 
 @Component({
@@ -9,34 +9,34 @@ import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/porta
   standalone: true,
   imports: [PortalLayoutComponent],
   template: `
-    <app-portal-layout
+    @if (auth.isApprovedSupplier()) { <app-portal-layout
       portalTitle="Supplier Portal"
-      [userName]="auth.currentSupplier()?.businessName || 'Supplier'"
-      [userSubtitle]="auth.currentSupplier()?.ownerName || ''"
+      [userName]="profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable')"
+      [userSubtitle]="profile.profile()?.subtitle || ''"
       [navItems]="navItems()"
       (signOut)="onSignOut()"
-    />
+    /> }
   `,
 })
 export class SupplierShellComponent {
   protected readonly auth = inject(AuthService);
-  private readonly orderService = inject(OrderService);
+  protected readonly profile = inject(AccountProfileService);
   private readonly router = inject(Router);
 
-  protected readonly navItems = computed<PortalNavItem[]>(() => {
-    const supId = this.auth.currentSupplier()?.id;
-    const pendingOrders = this.orderService
-      .orders()
-      .filter((o) => o.supplierId === supId && o.status !== 'Collected' && o.status !== 'Cancelled')
-      .length;
+  constructor() {
+    effect(() => {
+      if (!this.auth.isApprovedSupplier()) void this.router.navigate(['/supplier/login']);
+    });
+  }
 
+  protected readonly navItems = computed<PortalNavItem[]>(() => {
     return [
       { label: 'Dashboard', route: '/supplier/dashboard' },
       { label: 'My Products', route: '/supplier/products', exact: true },
       { label: 'Add Product', route: '/supplier/products/new', exact: true },
       { label: 'Promote My Product', route: '/supplier/promotions' },
       { label: 'Inventory / Stock', route: '/supplier/inventory' },
-      { label: 'Orders', route: '/supplier/orders', badge: pendingOrders },
+      { label: 'Orders', route: '/supplier/orders' },
       { label: 'Payment & Settlement', route: '/supplier/payments' },
       { label: 'Supplier Profile', route: '/supplier/profile' },
     ];

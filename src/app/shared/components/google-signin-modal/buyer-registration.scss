@@ -1,0 +1,13 @@
+:host { display: block; min-width: 0; }
+.registration-form { display: grid; gap: 0.75rem; }
+label { display: grid; gap: 0.3rem; min-width: 0; color: #24443b; font-size: 0.875rem; font-weight: 600; }
+input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0.625rem 0.75rem; border: 1px solid #bacac3; border-radius: 10px; font: inherit; }
+input:focus-visible, button:focus-visible { outline: 3px solid #f8a46c; outline-offset: 2px; }
+.password-hint { margin: 0; color: #475569; font-size: 0.8125rem; }
+.primary-button { width: 100%; min-height: 44px; padding: 0.75rem 1rem; border: 1px solid #246453; border-radius: 10px; background: #246453; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.primary-button:hover:not(:disabled) { border-color: #bb4b12; background: #bb4b12; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.switch-mode { margin: 1rem 0 0; text-align: center; color: #475569; font-size: 0.875rem; }
+.switch-mode button { border: 0; background: transparent; color: #1b604d; cursor: pointer; font: inherit; font-weight: 700; text-decoration: underline; }
+.switch-mode button:hover:not(:disabled) { color: #bb4b12; }
+[role='alert'] { color: #a52820; }

@@ -1,1 +1,3 @@
+@if (auth.logoutNotice() === 'uncertain') { <p role="alert">Signed out locally. Server sign-out could not be confirmed.</p> }
+@if (auth.logoutNotice() === 'sent') { <p role="status">Signed out locally. The server sign-out request completed.</p> }
 <router-outlet />

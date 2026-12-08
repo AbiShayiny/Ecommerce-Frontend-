@@ -1,5 +1,6 @@
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { MOCK_SUPPLIERS } from '../data/mock-data';
+import { MOCK_ADMIN_USER, MOCK_SUPPLIERS } from '../data/mock-data';
 import { AuthService } from './auth.service';
 import { CatalogService } from './catalog.service';
 import { SponsoredPromotionService } from './sponsored-promotion.service';
@@ -14,6 +15,9 @@ describe('SponsoredPromotionService', () => {
     service = TestBed.inject(SponsoredPromotionService);
     auth = TestBed.inject(AuthService);
     catalog = TestBed.inject(CatalogService);
+    // Mock business-data tests provide display identities explicitly; this is not authentication.
+    vi.spyOn(auth, 'isApprovedSupplier').mockImplementation(() => auth.currentSupplier()?.approvalStatus === 'Approved');
+    vi.spyOn(auth, 'isAdminSignedIn').mockImplementation(() => auth.currentAdmin() !== null);
   });
 
   it('allows only paid, verified, admin-approved, active, in-stock products in activeSponsoredItems', () => {
@@ -55,7 +59,7 @@ describe('SponsoredPromotionService', () => {
 
   it('enforces supplier ownership, payment verification, and admin approval workflow', () => {
     // Sign in as sup-01
-    auth.loginSupplier(MOCK_SUPPLIERS[0].email, 'pass');
+    auth.currentSupplier.set(MOCK_SUPPLIERS[0]);
     const eligible = service.getEligibleProductsForSupplier(MOCK_SUPPLIERS[0].id);
     const targetProduct = eligible.find(
       (p) => !service.isProductSponsored(p.id),
@@ -69,7 +73,7 @@ describe('SponsoredPromotionService', () => {
     expect(req.promotion?.paymentStatus).toBe('Unpaid');
 
     // Another supplier cannot submit payment for sup-01's promotion
-    auth.loginSupplier(MOCK_SUPPLIERS[1].email, 'pass');
+    auth.currentSupplier.set(MOCK_SUPPLIERS[1]);
     const hijackAttempt = service.submitPromotionPayment(req.promotion!.id, {
       paymentMethod: 'Merchant QR / Bank Transfer',
       paymentReference: 'TXN-99999',
@@ -77,7 +81,7 @@ describe('SponsoredPromotionService', () => {
     expect(hijackAttempt.ok).toBe(false);
 
     // Owner submits payment -> Payment Verification (not Active)
-    auth.loginSupplier(MOCK_SUPPLIERS[0].email, 'pass');
+    auth.currentSupplier.set(MOCK_SUPPLIERS[0]);
     const payRes = service.submitPromotionPayment(req.promotion!.id, {
       paymentMethod: 'Merchant QR / Bank Transfer',
       paymentReference: 'SPN-TXN-77881',
@@ -90,7 +94,7 @@ describe('SponsoredPromotionService', () => {
     expect(unauthApprove.ok).toBe(false);
 
     // Admin cannot approve before verifying payment
-    auth.loginAdmin('admin@bidlify.lk', 'pass');
+    auth.currentAdmin.set(MOCK_ADMIN_USER);
     const earlyApprove = service.approvePromotion(req.promotion!.id);
     expect(earlyApprove.ok).toBe(false);
 
@@ -107,7 +111,7 @@ describe('SponsoredPromotionService', () => {
   });
 
   it('rejects unapproved or out-of-stock products from promotion eligibility', () => {
-    auth.loginSupplier(MOCK_SUPPLIERS[0].email, 'pass');
+    auth.currentSupplier.set(MOCK_SUPPLIERS[0]);
     const unapproved = catalog.addProduct({
       sku: 'BLF-TEST-01',
       name: 'Pending Test Laptop',

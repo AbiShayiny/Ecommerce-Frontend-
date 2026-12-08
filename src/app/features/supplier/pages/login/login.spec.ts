@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
+import { AuthService } from '../../../../core/services/auth.service';
 import { SupplierLoginComponent } from './login';
 
 describe('SupplierLoginComponent (LO1)', () => {
@@ -50,35 +51,22 @@ describe('SupplierLoginComponent (LO1)', () => {
     fixture.detectChanges();
     expect(passInput.type).toBe('text');
 
-    (el.querySelector('.forgot-link') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(el.querySelector('.info-banner')?.textContent).toContain('support@bidlify.lk');
+    expect(el.querySelector('.forgot-link')?.getAttribute('href')).toBe('/forgot-password');
   });
 
-  it('validates empty fields, redirects pending suppliers, and logs in approved suppliers', () => {
+  it('validates input and sends the dedicated supplier login', async () => {
+    const auth = TestBed.inject(AuthService);
+    const login = vi.spyOn(auth, 'loginDetailed').mockResolvedValue({ ok: true });
+    vi.spyOn(auth, 'isApprovedSupplier').mockReturnValue(true);
     const router = TestBed.inject(Router);
-    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-
+    const nav = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(SupplierLoginComponent);
     const comp = fixture.componentInstance as any;
-    fixture.detectChanges();
-
-    comp.email.set('');
-    comp.login();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.error-banner')?.textContent).toContain(
-      'Please enter both email and password.',
-    );
-
-    comp.email.set('amaya@pulsecircuit.lk');
-    comp.password.set('Pending@2026');
-    comp.login();
-    expect(navSpy).toHaveBeenCalledWith(['/supplier/pending-approval']);
-
-    comp.email.set('supplier@bidlify.lk');
-    comp.password.set('Supplier@2026');
-    comp.login();
-    expect(navSpy).toHaveBeenCalledWith(['/supplier/dashboard']);
+    await comp.login(); expect(comp.error()).toContain('enter both');
+    comp.email.set('supplier@example.invalid'); comp.password.set('short'); await comp.login();
+    expect(login).toHaveBeenCalledWith('Supplier', { email: 'supplier@example.invalid', password: 'short' });
+    expect(nav).toHaveBeenCalledWith('/supplier/dashboard');
+    expect(comp.password()).toBe('');
   });
 });
 

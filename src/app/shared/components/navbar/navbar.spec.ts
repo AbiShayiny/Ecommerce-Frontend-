@@ -129,61 +129,22 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     expect(router.url).toBe('/supplier/login');
   });
 
-  it('blocks pending/rejected suppliers from dashboard and allows approved supplier login', async () => {
-    const fixture = TestBed.createComponent(NavHostComponent);
+  it('does not unlock supplier routes using disconnected mock login', async () => {
     await router.navigateByUrl('/supplier/dashboard');
-    fixture.detectChanges();
-    expect(router.url).toBe('/supplier/login');
-
-    const pendingRes = auth.loginSupplier('amaya@pulsecircuit.lk', 'Pending@2026');
-    expect(pendingRes.ok).toBe(false);
+    expect(router.url).toContain('/supplier/login');
+    expect(auth.loginSupplier('supplier@example.invalid', 'synthetic').ok).toBe(false);
     await router.navigateByUrl('/supplier/dashboard');
-    expect(router.url).toBe('/supplier/login');
-
-    const supRes = auth.loginSupplier('supplier@bidlify.lk', 'Supplier@2026');
-    expect(supRes.ok).toBe(true);
-    expect(auth.currentBuyer()).toBeNull();
-    await router.navigateByUrl('/supplier/dashboard');
-    expect(router.url).toBe('/supplier/dashboard');
+    expect(router.url).toContain('/supplier/login');
   });
 
-  it('opens Buyer Login on Profile Icon click, returns to the exact originating Buyer URL (Categories, Products, Product Details, Cart), and keeps Buyer/Supplier sessions separate', async () => {
+  it('opens the unavailable buyer sign-in without creating a mock session', async () => {
     const fixture = TestBed.createComponent(NavHostComponent);
-    const el = fixture.nativeElement as HTMLElement;
-
-    for (const originUrl of ['/categories', '/products', '/products/prod-1', '/cart']) {
-      auth.signOutBuyer();
-      await router.navigateByUrl(originUrl);
-      fixture.detectChanges();
-
-      const profileBtn = el.querySelector('.profile-icon-btn') as HTMLButtonElement;
-      expect(profileBtn).toBeTruthy();
-      profileBtn.click();
-      fixture.detectChanges();
-
-      expect(auth.googleModalOpen()).toBe(true);
-      auth.signInBuyerWithGoogle('buyer@bidlify.lk', 'Buyer One');
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(auth.isBuyerSignedIn()).toBe(true);
-      expect(auth.currentSupplier()).toBeNull();
-      expect(router.url).toBe(originUrl);
-    }
-
-    auth.signOutBuyer();
+    await router.navigateByUrl('/products'); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.profile-icon-btn') as HTMLButtonElement).click();
+    expect(auth.googleModalOpen()).toBe(true);
+    auth.signInBuyerWithGoogle('buyer@example.invalid', 'Synthetic');
     expect(auth.isBuyerSignedIn()).toBe(false);
-
-    // Unauthenticated user cannot access /supplier/dashboard
-    await router.navigateByUrl('/supplier/dashboard');
-    expect(router.url).toBe('/supplier/login');
-
-    // Supplier login does not sign in Buyer
-    const supRes = auth.loginSupplier('supplier@bidlify.lk', 'Supplier@2026');
-    expect(supRes.ok).toBe(true);
-    expect(auth.currentBuyer()).toBeNull();
-    await router.navigateByUrl('/supplier/dashboard');
-    expect(router.url).toBe('/supplier/dashboard');
+    expect(router.url).toBe('/products');
   });
 
   it('submits Navbar search to CatalogService.searchQuery and navigates to /products', async () => {

@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { BuyerLayoutComponent } from './shared/layouts/buyer-layout/buyer-layout';
 
 export const routes: Routes = [
+  { path: 'forgot-password', loadComponent: () => import('./features/password-reset/forgot-password').then(m => m.ForgotPasswordComponent), title: 'Request password reset' },
+  { path: 'reset-password', loadComponent: () => import('./features/password-reset/reset-password').then(m => m.ResetPasswordComponent), title: 'Reset password' },
   {
     path: 'admin',
     loadChildren: () =>

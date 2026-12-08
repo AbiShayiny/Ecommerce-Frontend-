@@ -72,6 +72,8 @@
         <div class="info-banner" role="status">{{ forgotInfo() }}</div>
       }
 
+      @if (canReapply()) { <a routerLink="/supplier/reapply">Reapply as a Supplier</a> }
+
       <form class="login-form" (ngSubmit)="login()">
         <div class="form-field">
           <label for="sup-email">Email or Phone Number *</label>
@@ -130,19 +132,13 @@
             <span>Remember Me</span>
           </label>
 
-          <button type="button" class="forgot-link" (click)="onForgotPassword()">
+          <a class="forgot-link" routerLink="/forgot-password">
             Forgot Password?
-          </button>
+          </a>
         </div>
 
-        <button type="submit" class="btn-sup-primary">Login</button>
+        <button type="submit" class="btn-sup-primary" [disabled]="loading()">{{ loading() ? 'Signing in...' : 'Login' }}</button>
       </form>
-
-      <div class="demo-hint">
-        <strong>Demo Accounts:</strong>
-        <span>Approved: <code>supplier&#64;bidlify.lk</code></span>
-        <span>Pending: <code>amaya&#64;pulsecircuit.lk</code></span>
-      </div>
 
       <div class="login-footer">
         <span class="divider-label">New to Bidlify?</span>
