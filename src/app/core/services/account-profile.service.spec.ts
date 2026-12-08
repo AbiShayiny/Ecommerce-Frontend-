@@ -1,4 +1,4 @@
-﻿import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -33,4 +33,12 @@ describe('account profile', () => {
     expect(service.profile()).toBeNull(); expect(service.status()).toBe('unavailable');
     backend.verify();
   });
+});
+
+it('accepts an authoritative supplier refresh and ignores an older in-flight profile response', () => {
+  const session = signal<SessionState>({status:'authenticated',role:'Supplier',userId:'one',expiresAt:Date.now()+10000}); const version = signal(1);
+  TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:version}}]});
+  const service=TestBed.inject(AccountProfileService), http=TestBed.inject(HttpTestingController), urls=TestBed.inject(ApiUrl); TestBed.tick(); const old=http.expectOne(urls.resolve('supplier/profile'));
+  service.acceptSupplierProfile(1,{businessName:'Business',ownerContactName:'Owner',businessOfficialMail:'new@example.invalid'}); expect(service.profile()?.email).toBe('new@example.invalid'); old.flush({businessName:'Old',ownerContactName:'Old owner',businessOfficialMail:'old@example.invalid'}); expect(service.profile()?.name).toBe('Business');
+  version.set(2); session.set({status:'unauthenticated'}); expect(service.profile()).toBeNull(); service.acceptSupplierProfile(1,{businessName:'Old account'}); expect(service.profile()).toBeNull(); TestBed.tick(); http.verify();
 });

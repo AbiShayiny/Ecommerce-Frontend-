@@ -1,47 +1,31 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, Injector, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { SupplierProfile, SupplierProfileApi, SupplierProfileUpdate } from '../../../../core/api/supplier-profile-api';
+import { PublicCategoriesService, PublicCategory } from '../../../../core/api/public-categories.service';
 import { AuthService } from '../../../../core/services/auth.service';
-import { PortalService } from '../../../../core/services/portal.service';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { AccountProfileService } from '../../../../core/services/account-profile.service';
 
-@Component({
-  selector: 'app-supplier-profile',
-  standalone: true,
-  imports: [FormsModule, StatusBadgeComponent],
-  templateUrl: './profile.html',
-  styleUrl: './profile.scss',
-})
+@Component({ selector: 'app-supplier-profile', standalone: true, imports: [FormsModule], templateUrl: './profile.html', styleUrl: './profile.scss' })
 export class SupplierProfileComponent {
-  private readonly auth = inject(AuthService);
-  private readonly portal = inject(PortalService);
-
-  protected readonly supplier = this.auth.currentSupplier;
-
-  protected readonly businessName = signal(this.supplier()?.businessName ?? '');
-  protected readonly phone = signal(this.supplier()?.phone ?? '');
-  protected readonly businessAddress = signal(this.supplier()?.businessAddress ?? '');
-  protected readonly city = signal(this.supplier()?.city ?? '');
-  protected readonly ownerName = signal(this.supplier()?.ownerName ?? '');
-  protected readonly residentialAddress = signal(this.supplier()?.residentialAddress ?? '');
-  protected readonly savedMessage = signal('');
-
-  protected saveProfile(): void {
-    const sup = this.supplier();
-    if (!sup) return;
-
-    const updated = this.portal.updateSupplierProfile(sup.id, {
-      businessName: this.businessName().trim(),
-      phone: this.phone().trim(),
-      businessAddress: this.businessAddress().trim(),
-      city: this.city().trim(),
-      ownerName: this.ownerName().trim(),
-      residentialAddress: this.residentialAddress().trim(),
-    });
-
-    if (updated) {
-      this.auth.currentSupplier.set(updated);
-      this.savedMessage.set('Supplier profile updated successfully.');
-    }
-  }
+  private readonly injector = inject(Injector); private readonly api = inject(SupplierProfileApi); private readonly categoriesApi = inject(PublicCategoriesService); private readonly auth = inject(AuthService); private readonly destroy = inject(DestroyRef);
+  private generation = 0; private profileRead = 0; private categoryRead = 0; private etag = '';
+  protected readonly profile = signal<SupplierProfile | null>(null); protected readonly loading = signal(false); protected readonly error = signal(''); protected readonly message = signal(''); protected readonly saving = signal(false); protected readonly confirmProfile = signal(false);
+  protected readonly categories = signal<PublicCategory[]>([]); protected readonly assigned = signal<number[]>([]); protected readonly selection = signal<number[]>([]); protected readonly categoryError = signal(''); protected readonly categoryLoading = signal(false); protected readonly categorySaving = signal(false); protected readonly confirmCategories = signal(false);
+  protected form: SupplierProfileUpdate = this.empty();
+  constructor() { effect(() => { this.auth.sessionVersion(); const allowed = this.auth.isApprovedSupplier(); this.generation++; this.etag = ''; this.profile.set(null); this.categories.set([]); this.assigned.set([]); this.selection.set([]); this.form = this.empty(); this.loading.set(false); this.categoryLoading.set(false); this.saving.set(false); this.categorySaving.set(false); this.confirmProfile.set(false); this.confirmCategories.set(false); this.error.set(''); this.categoryError.set(''); this.message.set(''); if (allowed) untracked(() => { this.load(); this.loadCategories(); }); }); this.destroy.onDestroy(() => this.generation++); }
+  private empty(): SupplierProfileUpdate { return { phone: '', district: '', companyDescription: '', businessOfficialMail: '', businessAddress: '', cityOrTown: '', ownerResidentialAddress: '' }; }
+  private valid(g: number, session: number): boolean { return !this.destroy.destroyed && g === this.generation && session === this.auth.sessionVersion() && this.auth.isApprovedSupplier(); }
+  protected load(updateAccount = false): void { if (!this.auth.isApprovedSupplier() || this.saving()) return; const g = this.generation, read = ++this.profileRead, session = this.auth.sessionVersion(); this.loading.set(true); this.error.set(''); this.profile.set(null); this.etag = ''; this.api.get().subscribe({ next: response => { if (!this.valid(g, session) || read !== this.profileRead) return; this.loading.set(false); const p = response.body, tag = response.headers.get('ETag'); if (!p || !tag || !/^"[A-Za-z0-9+/]{11}="$/.test(tag) || !['businessName','ownerContactName','phone','district','businessAddress'].every(k => typeof (p as unknown as Record<string, unknown>)[k] === 'string')) { this.error.set('Profile response or concurrency token is unavailable. Please retry.'); return; } this.etag = tag; this.profile.set(p); if (updateAccount) this.injector.get(AccountProfileService).acceptSupplierProfile(session, p); this.form = { phone: p.phone, district: p.district, companyDescription: p.companyDescription ?? '', businessOfficialMail: p.businessOfficialMail ?? '', businessAddress: p.businessAddress, cityOrTown: p.cityOrTown ?? '', ownerResidentialAddress: p.ownerResidentialAddress ?? '' }; }, error: e => { if (this.valid(g, session) && read === this.profileRead) { this.loading.set(false); this.error.set(this.errorText(e)); } } }); }
+  protected canSaveProfile(): boolean { return !!this.profile() && !!this.etag && !this.saving(); }
+  protected prepare(): void { if (!this.canSaveProfile()) return; const f = this.form; if (!f.phone.trim() || f.phone.trim().length > 32 || !f.district.trim() || f.district.trim().length > 100 || (f.companyDescription?.length ?? 0) > 2000 || !f.businessOfficialMail.trim() || f.businessOfficialMail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.businessOfficialMail.trim()) || !f.businessAddress.trim() || f.businessAddress.length > 500 || !f.cityOrTown.trim() || f.cityOrTown.length > 100 || !f.ownerResidentialAddress.trim() || f.ownerResidentialAddress.length > 500) { this.error.set('Complete the required fields and check their lengths and email format.'); return; } this.error.set(''); this.message.set(''); this.confirmProfile.set(true); }
+  protected save(): void { if (!this.confirmProfile() || this.saving() || !this.etag || !this.auth.isApprovedSupplier()) return; const g = this.generation, session = this.auth.sessionVersion(); const f = this.form; const body: SupplierProfileUpdate = { phone: f.phone.trim(), district: f.district.trim(), companyDescription: f.companyDescription?.trim() || null, businessOfficialMail: f.businessOfficialMail.trim(), businessAddress: f.businessAddress.trim(), cityOrTown: f.cityOrTown.trim(), ownerResidentialAddress: f.ownerResidentialAddress.trim() }; this.saving.set(true); this.api.update(body, this.etag).subscribe({ next: () => { if (!this.valid(g, session)) return; this.saving.set(false); this.confirmProfile.set(false); this.message.set('Profile saved. Refreshing the latest information.'); this.injector.get(AccountProfileService).invalidateSupplier(session); this.load(true); }, error: e => { if (!this.valid(g, session)) return; this.saving.set(false); this.confirmProfile.set(false); this.etag = ''; this.error.set(this.errorText(e)); } }); }
+  protected loadCategories(): void { if (!this.auth.isApprovedSupplier() || this.categorySaving()) return; const g = this.generation, read = ++this.categoryRead, session = this.auth.sessionVersion(); this.categoryLoading.set(true); this.confirmCategories.set(false); this.categoryError.set(''); forkJoin({ selected: this.api.categories(), all: this.categoriesApi.list() }).subscribe({ next: ({selected, all}) => { if (!this.valid(g, session) || read !== this.categoryRead) return; this.categoryLoading.set(false); if (!Array.isArray(selected?.categoryIds) || !selected.categoryIds.every(id => Number.isInteger(id) && id > 0)) { this.categoryError.set('Category assignments could not be verified.'); return; } this.categories.set(all); this.assigned.set(selected.categoryIds); this.selection.set([...selected.categoryIds]); }, error: e => { if (this.valid(g, session) && read === this.categoryRead) { this.categoryLoading.set(false); this.categoryError.set(this.errorText(e)); } } }); }
+  protected eligible(): PublicCategory[] { const all = this.categories(), byId = new Map(all.map(c => [c.id,c])); return all.filter(c => { const parent = c.parentId === null ? undefined : byId.get(c.parentId); const root = parent?.parentId == null ? undefined : byId.get(parent.parentId); return c.isActive && parent?.isActive && root?.isActive && root.parentId === null && root.code === 'electronics'; }); }
+  protected isEligible(id: number): boolean { return this.eligible().some(c => c.id === id); }
+  protected toggle(id: number, checked: boolean): void { this.selection.update(ids => checked ? [...new Set([...ids,id])] : ids.filter(x => x !== id)); }
+  protected saveCategories(): void { if (!this.confirmCategories() || this.categorySaving() || !this.auth.isApprovedSupplier()) return; const g = this.generation, session = this.auth.sessionVersion(); this.categorySaving.set(true); this.api.replaceCategories([...this.selection()]).subscribe({ next: () => { if (!this.valid(g, session)) return; this.categorySaving.set(false); this.confirmCategories.set(false); this.message.set('Categories saved.'); this.loadCategories(); }, error: e => { if (!this.valid(g, session)) return; this.categorySaving.set(false); this.confirmCategories.set(false); this.categoryError.set(this.errorText(e)); } }); }
+  protected categoryName(id: number): string { return this.categories().find(c => c.id === id)?.name ?? `Category #${id} (unavailable)`; }
+  private errorText(e: unknown): string { if (e instanceof HttpErrorResponse) { if (e.status === 401) return 'Your session has expired.'; if (e.status === 403) return 'Access requires an active, approved supplier account.'; if (e.status === 412) return 'The profile changed elsewhere. Reload before saving again.'; if (e.status === 428) return 'The profile version is required. Reload before saving again.'; if (e.status === 400) return 'The server rejected the submitted information. Review your entries and category eligibility.'; } return 'The request could not be completed. Reload before trying again.'; }
 }
-
