@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 import { Subscription } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PublicCategory, PublicCategoriesService } from '../../../../core/api/public-categories.service';
@@ -9,7 +10,7 @@ import { PublicProductPage, PublicProductQuery, PublicProductSort, PublicProduct
 import { CatalogSearchService } from '../../../../core/services/catalog-search.service';
 import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 
-@Component({ selector: 'app-products', standalone: true, imports: [FormsModule, RouterLink, DecimalPipe, BackButtonComponent], templateUrl: './products.html', styleUrl: './products.scss' })
+@Component({ selector: 'app-products', standalone: true, imports: [FormsModule, RouterLink, DecimalPipe, BackButtonComponent, CartActionComponent], templateUrl: './products.html', styleUrl: './products.scss' })
 export class ProductsComponent {
   private readonly api = inject(PublicProductsService);
   private readonly categoryApi = inject(PublicCategoriesService);

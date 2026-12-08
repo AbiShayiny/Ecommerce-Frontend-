@@ -1,98 +1,17 @@
-<div class="cart-page">
-  <section class="page-banner">
-    <div class="container">
-      <div style="margin-bottom: 0.75rem;">
-        <app-back-button variant="on-dark" />
-      </div>
-      <span class="kicker">Click &amp; Collect Electronics</span>
-      <h1>Shopping Cart</h1>
-      <p>Review your selected electronics before proceeding to Click &amp; Collect checkout.</p>
-    </div>
-  </section>
-
-  <div class="container">
-    @if (cart.items().length > 0) {
-      <div class="cart-layout">
-        <div class="cart-items-col">
-          @for (item of cart.items(); track item.productId) {
-            <article class="cart-item card">
-              <a [routerLink]="['/products', item.productId]" class="item-thumb">
-                <img [src]="item.imageUrl" [alt]="item.name" />
-              </a>
-
-              <div class="item-info">
-                <span class="item-brand">{{ item.brand }}</span>
-                <a [routerLink]="['/products', item.productId]" class="item-title">
-                  {{ item.name }}
-                </a>
-                <span class="item-price">Unit Price: LKR {{ item.price | number }}</span>
-                <span class="item-stock">Available stock: {{ item.maxStock }}</span>
-              </div>
-
-              <div class="item-actions">
-                <div class="qty-box" aria-label="Cart item quantity">
-                  <button
-                    type="button"
-                    aria-label="Decrease quantity"
-                    [disabled]="item.quantity <= 1"
-                    (click)="decrement(item.productId, item.quantity)"
-                  >
-                    −
-                  </button>
-                  <span>{{ item.quantity }}</span>
-                  <button
-                    type="button"
-                    aria-label="Increase quantity"
-                    [disabled]="item.quantity >= item.maxStock"
-                    (click)="increment(item.productId, item.quantity, item.maxStock)"
-                  >
-                    +
-                  </button>
-                </div>
-
-                <strong class="line-total">
-                  LKR {{ item.price * item.quantity | number }}
-                </strong>
-
-                <button
-                  type="button"
-                  class="remove-btn"
-                  (click)="removeItem(item.productId)"
-                >
-                  Remove
-                </button>
-              </div>
-            </article>
-          }
-        </div>
-
-        <aside class="summary-card card">
-          <h2>Order Summary</h2>
-          <div class="summary-row">
-            <span>Items ({{ cart.itemCount() }})</span>
-            <span>LKR {{ cart.subtotal() | number }}</span>
-          </div>
-          <div class="summary-row">
-            <span>Fulfillment</span>
-            <span>Click &amp; Collect (Free)</span>
-          </div>
-          <div class="summary-total">
-            <span>Total</span>
-            <strong>LKR {{ cart.subtotal() | number }}</strong>
-          </div>
-
-          <a routerLink="/checkout" class="btn-buyer-primary">Proceed to Checkout</a>
-          <a routerLink="/products" class="btn-buyer-outline">Continue Shopping</a>
-        </aside>
-      </div>
-    } @else {
-      <app-empty-state
-        title="Your shopping cart is empty"
-        description="Browse our electronics catalog and add items to begin Click & Collect checkout."
-        actionLabel="Continue Shopping"
-        (actionClick)="continueShopping()"
-      />
-    }
-  </div>
-</div>
-
+<div class="cart-page"><section class="page-banner"><div class="container"><app-back-button variant="on-dark" /><h1>Shopping Cart</h1><p>Review your current cart.</p></div></section>
+<div class="container">
+@if (cart.status()==='loading') { <p role="status">Loading cart...</p> }
+@if (cart.busy()) { <p role="status">Updating cart...</p> }
+@if (cart.message()) { <p role="status">{{ cart.message() }}</p> }
+@if (cart.error()) { <p role="alert">{{ cart.error() }}</p> }
+@if (cart.status()==='error' || cart.status()==='unavailable') { <p>Current cart unavailable. <button type="button" [disabled]="cart.busy()" (click)="cart.load()">Retry</button></p> }
+@if (cart.status()==='ready') { @if (cart.cart(); as value) { <button type="button" [disabled]="cart.busy()" (click)="cart.load()">Refresh cart</button>
+  @if (!value.items.length) { <p>Your cart is empty.</p><a routerLink="/products">Continue shopping</a> } @else {
+  <div class="cart-layout"><div class="cart-items-col">@for (item of value.items; track item.productId) { <article class="cart-item card">
+    <a [routerLink]="['/products',item.productId]" class="item-thumb">@if (item.isAvailable && item.image && !failedImages().includes(item.productId)) { <img [src]="imageUrl(item.productId,item.image.id)" [alt]="item.productName" (error)="imageFailed(item.productId)"> } @else { <span>Image unavailable</span> }</a>
+    <div class="item-info"><a [routerLink]="['/products',item.productId]" class="item-title">{{ item.productName }}</a><span>Unit price: {{ value.currency }} {{ item.unitPrice | number:'1.2-2' }}</span><span>Available stock: {{ item.availableStock }}</span>@if (item.quantity > item.availableStock && item.availableStock > 0) { <button type="button" [disabled]="cart.busy()" (click)="change(item.productId,item.availableStock)">Set quantity to available stock</button> } @if (!item.isAvailable) { <strong>Unavailable or insufficient stock</strong> }</div>
+    <div class="item-actions"><div class="qty-box"><button type="button" aria-label="Decrease quantity" [disabled]="cart.busy() || item.quantity <= 1 || !item.isAvailable" (click)="change(item.productId,item.quantity-1)">âˆ’</button><span>{{ item.quantity }}</span><button type="button" aria-label="Increase quantity" [disabled]="cart.busy() || !item.isAvailable || item.quantity >= item.availableStock" (click)="change(item.productId,item.quantity+1)">+</button></div><strong>{{ value.currency }} {{ item.lineTotal | number:'1.2-2' }}</strong><button type="button" [disabled]="cart.busy()" (click)="remove(item.productId)">Remove</button></div>
+  </article> }</div><aside class="summary-card card"><h2>Cart summary</h2><p>Items: {{ value.totalQuantity }}</p><p>Cart total: {{ value.currency }} {{ value.cartTotal | number:'1.2-2' }}</p><p>Checkout is not yet connected.</p><a routerLink="/products">Continue shopping</a></aside></div>
+  }
+} }
+</div></div>

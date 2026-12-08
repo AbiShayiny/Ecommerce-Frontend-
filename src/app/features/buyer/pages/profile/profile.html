@@ -1,0 +1,14 @@
+<main class="page"><h1>Buyer profile</h1>
+@if (loading()) { <p role="status">Loading profile...</p> }
+@if (message()) { <p role="status">{{ message() }}</p> }
+@if (error()) { <p role="alert">{{ error() }} <button type="button" [disabled]="loading() || saving()" (click)="load()">Retry profile</button></p> }
+@if (profile(); as p) { <p>Account email: {{ p.email || 'Not available' }}</p><p>Account email cannot be changed here.</p>
+<form (ngSubmit)="prepare()"><fieldset [disabled]="saving() || needsReload()">
+<label>Full name <input name="fullName" [(ngModel)]="form.fullName" maxlength="200" required></label>
+<label>Phone number <input name="phone" type="tel" [(ngModel)]="form.phone" maxlength="32" required></label>
+<label>Address <textarea name="address" [(ngModel)]="form.address" maxlength="500" required></textarea></label>
+<label>District <input name="district" [(ngModel)]="form.district" maxlength="100" required></label>
+<button type="submit">Review changes</button></fieldset>
+@if (confirm()) { <div role="group" aria-label="Confirm profile update"><p>Save these profile changes?</p><button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="confirm.set(false)">Cancel</button></div> }
+</form> }
+</main>

@@ -2,11 +2,12 @@ import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 import { Subscription } from 'rxjs';
 import { PublicCategoriesService, PublicCategory } from '../../../../core/api/public-categories.service';
 import { PublicProductsService, PublicProductSummary } from '../../../../core/api/public-products.service';
 
-@Component({ selector: 'app-home', standalone: true, imports: [RouterLink, DecimalPipe], templateUrl: './home.html', styleUrl: './home.scss' })
+@Component({ selector: 'app-home', standalone: true, imports: [RouterLink, DecimalPipe, CartActionComponent], templateUrl: './home.html', styleUrl: './home.scss' })
 export class HomeComponent {
   private readonly categoriesApi = inject(PublicCategoriesService);
   private readonly productsApi = inject(PublicProductsService);

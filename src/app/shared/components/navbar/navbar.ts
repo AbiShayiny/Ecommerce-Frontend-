@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AiAssistantService } from '../../../core/services/ai-assistant.service';
 import { AccountProfileService } from '../../../core/services/account-profile.service';
+import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
 import { SupplierRegisterComponent } from '../../../features/supplier/pages/register/register';
@@ -33,6 +34,8 @@ export class NavbarComponent {
   protected readonly categoriesOpen = signal(false);
   protected readonly categories = signal<PublicCategory[]>([]);
   protected readonly categoriesStatus = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+
+  protected buyerCart(): BuyerCartStore { return this.injector.get(BuyerCartStore); }
 
   protected toggleCategories(): void {
     this.categoriesOpen.update(value => !value);

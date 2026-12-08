@@ -42,3 +42,9 @@ it('accepts an authoritative supplier refresh and ignores an older in-flight pro
   service.acceptSupplierProfile(1,{businessName:'Business',ownerContactName:'Owner',businessOfficialMail:'new@example.invalid'}); expect(service.profile()?.email).toBe('new@example.invalid'); old.flush({businessName:'Old',ownerContactName:'Old owner',businessOfficialMail:'old@example.invalid'}); expect(service.profile()?.name).toBe('Business');
   version.set(2); session.set({status:'unauthenticated'}); expect(service.profile()).toBeNull(); service.acceptSupplierProfile(1,{businessName:'Old account'}); expect(service.profile()).toBeNull(); TestBed.tick(); http.verify();
 });
+
+it('updates the Buyer account summary from a current authoritative profile and ignores older responses', () => {
+  const session=signal<SessionState>({status:'authenticated',role:'Buyer',userId:'one',expiresAt:Date.now()+10000}); const version=signal(1);
+  TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:version}}]}); const service=TestBed.inject(AccountProfileService),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl); TestBed.tick(); const old=http.expectOne(urls.resolve('buyer/profile'));
+  service.invalidateBuyer(1); expect(service.profile()).toBeNull(); service.acceptBuyerProfile(1,{fullName:'Updated Buyer',email:'account@example.invalid'}); old.flush({fullName:'Old Buyer',email:'old@example.invalid'}); expect(service.profile()?.name).toBe('Updated Buyer'); expect(service.profile()?.email).toBe('account@example.invalid'); version.set(2); session.set({status:'unauthenticated'}); service.acceptBuyerProfile(1,{fullName:'Stale'}); expect(service.profile()).toBeNull(); TestBed.tick(); http.verify();
+});

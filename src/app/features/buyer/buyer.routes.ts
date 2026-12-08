@@ -10,67 +10,68 @@ import { OrderConfirmationComponent } from './pages/order-confirmation/order-con
 import { OrderDetailComponent } from './pages/order-detail/order-detail';
 import { PublicProductDetailComponent } from './pages/product-detail/public-product-detail';
 import { ProductsComponent } from './pages/products/products';
+import { BuyerProfileComponent } from './pages/profile/profile';
 
 export const BUYER_ROUTES: Routes = [
   {
     path: '',
     component: HomeComponent,
-    title: 'BIDLIFY — Electronics E-Commerce (Click & Collect)',
+    title: 'BIDLIFY â€” Electronics E-Commerce (Click & Collect)',
   },
   {
     path: 'products',
     component: ProductsComponent,
-    title: 'Shop All Electronics — BIDLIFY',
+    title: 'Shop All Electronics â€” BIDLIFY',
   },
   {
     path: 'products/:id',
     component: PublicProductDetailComponent,
-    title: 'Product Details — BIDLIFY',
+    title: 'Product Details â€” BIDLIFY',
   },
   {
     path: 'categories',
     component: CategoriesComponent,
-    title: 'Electronics Categories — BIDLIFY',
+    title: 'Electronics Categories â€” BIDLIFY',
   },
   {
     path: 'categories/:slug',
     component: ProductsComponent,
-    title: 'Electronics Category — BIDLIFY',
+    title: 'Electronics Category â€” BIDLIFY',
   },
+  { path: 'profile', component: BuyerProfileComponent, canActivate: [buyerAuthGuard], title: 'Buyer Profile' },
   {
     path: 'cart',
     component: CartComponent,
     canActivate: [buyerAuthGuard],
-    title: 'Shopping Cart — BIDLIFY',
+    title: 'Shopping Cart â€” BIDLIFY',
   },
   {
     path: 'checkout',
     component: CheckoutComponent,
     canActivate: [buyerAuthGuard],
-    title: 'Checkout (Click & Collect) — BIDLIFY',
+    title: 'Checkout (Click & Collect) â€” BIDLIFY',
   },
   {
     path: 'order-confirmation/:id',
     component: OrderConfirmationComponent,
     canActivate: [buyerAuthGuard],
-    title: 'Order Confirmation — BIDLIFY',
+    title: 'Order Confirmation â€” BIDLIFY',
   },
   {
     path: 'orders',
     component: MyOrdersComponent,
     canActivate: [buyerAuthGuard],
-    title: 'My Orders — BIDLIFY',
+    title: 'My Orders â€” BIDLIFY',
   },
   {
     path: 'orders/:id',
     component: OrderDetailComponent,
     canActivate: [buyerAuthGuard],
-    title: 'Order Details — BIDLIFY',
+    title: 'Order Details â€” BIDLIFY',
   },
   {
     path: 'ai-assistant',
     component: AiAssistantPageComponent,
-    title: 'AI Assistant — BIDLIFY',
+    title: 'AI Assistant â€” BIDLIFY',
   },
 ];
-

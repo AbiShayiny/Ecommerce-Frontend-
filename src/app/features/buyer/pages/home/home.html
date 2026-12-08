@@ -2,7 +2,7 @@
   <section class="hero-section" aria-labelledby="hero-heading">
     <div class="container hero-shell"><div class="hero-stage">
       <div class="hero-showcase hero-showcase--left"><img src="images/hero-showcase-left.jpg" alt="Laptop and headphones" class="hero-showcase-img" /></div>
-      <div class="hero-inner"><span class="card-badge hero-eyebrow">Electronics · Click &amp; Collect</span>
+      <div class="hero-inner"><span class="card-badge hero-eyebrow">Electronics Â· Click &amp; Collect</span>
         <h1 id="hero-heading">Upgrade Your Tech with Confidence on <span class="brand-accent">BIDLIFY</span></h1>
         <p class="hero-desc">Browse electronics from approved suppliers.</p>
         <div class="hero-actions"><a routerLink="/products" class="btn btn-buyer-primary">Shop Now</a><a routerLink="/categories" class="btn btn-buyer-white">Explore Categories</a></div>
@@ -27,7 +27,7 @@
     @else if (!products().length) { <p role="status">No products are available.</p> }
     @else { <div class="showcase-grid">@for (product of products(); track product.id) {
       <article class="showcase-card card"><a [routerLink]="['/products', product.id]" class="showcase-media" style="display:grid;place-items:center"><span>Image unavailable</span></a>
-        <div class="showcase-body"><a [routerLink]="['/products', product.id]" class="showcase-title">{{ product.name }}</a><p class="showcase-price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p></div>
+        <div class="showcase-body"><a [routerLink]="['/products', product.id]" class="showcase-title">{{ product.name }}</a><p class="showcase-price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p><app-cart-action [productId]="product.id" [inStock]="product.isInStock" /></div>
       </article>
     }</div> }
   </div></section>

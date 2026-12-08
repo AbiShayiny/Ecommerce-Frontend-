@@ -1,11 +1,10 @@
 <div class="buyer-shell">
   <app-navbar />
   <main class="buyer-main">
-    <p role="note">Cart and orders are not yet connected to your account.</p>
-    @if (accountDataUnavailable()) { <p role="status">Account cart and order features are unavailable until backend integration is complete.</p> } @else { <router-outlet /> }
+    <p role="note">Checkout and orders are not yet connected to your account.</p>
+    @if (accountDataUnavailable()) { <p role="status">Checkout and order features are unavailable until backend integration is complete.</p> } @else { <router-outlet /> }
   </main>
   <app-footer />
   <app-google-signin-modal />
   <app-ai-chatbot />
 </div>
-

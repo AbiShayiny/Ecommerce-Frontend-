@@ -1,6 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -32,6 +34,7 @@ describe('public product catalogue', () => {
     const fixture = setup(); expect(fixture.nativeElement.textContent).toContain('Loading products');
     const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); req.flush(page()); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Actual product');
+    expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
     expect(fixture.nativeElement.textContent).toContain('Image unavailable');
     expect(fixture.nativeElement.querySelector('.public-product-card a').getAttribute('href')).toBe('/products/42');
     expect(fixture.nativeElement.querySelector('.public-product-card img')).toBeNull();
