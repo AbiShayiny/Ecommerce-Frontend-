@@ -1,66 +1,8 @@
-<div class="sup-page">
-  <div class="page-head">
-    <div>
-      <h1>Supplier Orders</h1>
-      <p>Manage Click &amp; Collect orders containing your electronics products.</p>
-    </div>
-  </div>
-
-  <div class="filters-bar card">
-    <input
-      type="search"
-      placeholder="Search by order ref, buyer, branch, or product..."
-      [ngModel]="search()"
-      (ngModelChange)="search.set($event)"
-    />
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Pending Payment">Pending Payment</option>
-      <option value="Payment Submitted">Payment Submitted</option>
-      <option value="Confirmed">Confirmed</option>
-      <option value="Ready for Pickup">Ready for Pickup</option>
-      <option value="Collected">Collected</option>
-    </select>
-  </div>
-
-  @if (filteredOrders().length > 0) {
-    <div class="table-card card">
-      <table>
-        <thead>
-          <tr>
-            <th>Order Ref</th>
-            <th>Date</th>
-            <th>Products</th>
-            <th>Amount (LKR)</th>
-            <th>Click &amp; Collect Branch</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (o of filteredOrders(); track o.id) {
-            <tr>
-              <td><strong>{{ o.orderNumber }}</strong></td>
-              <td>{{ o.createdAt }}</td>
-              <td>
-                @for (item of o.items; track item.productId) {
-                  <div class="item-line">{{ item.productName }} (×{{ item.quantity }})</div>
-                }
-              </td>
-              <td><strong>{{ o.totalAmount | number }}</strong></td>
-              <td>{{ o.pickupBranchName }}</td>
-              <td><app-status-badge [status]="o.status" /></td>
-              <td><a [routerLink]="['/supplier/orders', o.id]" class="view-link">Details →</a></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else {
-    <app-empty-state
-      title="No matching orders"
-      description="No Click & Collect orders matched your filters."
-    />
-  }
+<div class="sup-page"><h1>Supplier orders</h1><p>This list contains order summaries. Buyer identity and item details are not available from this endpoint.</p>
+<form class="filters-bar card" (ngSubmit)="load(1)"><label>Order ID <input name="orderId" [(ngModel)]="orderId"></label><label>Order payment state <select name="state" [(ngModel)]="orderState"><option value="">All</option><option value="AwaitingPayment">Awaiting payment</option><option value="PaymentConfirmed">Payment confirmed</option></select></label><label>Payment method <select name="method" [(ngModel)]="method"><option value="">All</option><option value="OnlinePaymentAndCollect">Online payment and collect</option><option value="PayOnCollection">Pay on collection</option></select></label><label>Payment status <select name="payment" [(ngModel)]="payment"><option value="">All</option><option value="Unpaid">Unpaid</option><option value="PendingSupplierVerification">Pending supplier verification</option><option value="Paid">Paid</option></select></label><button type="submit" [disabled]="saving()">Apply filters</button></form>
+@if (loading()) { <p role="status">Loading orders...</p> } @if (message()) { <p role="status">{{ message() }}</p> } @if (error()) { <p role="alert">{{ error() }} <button type="button" [disabled]="saving()" (click)="load(1)">Reload orders</button></p> }
+@if (page(); as result) { @if (!result.items.length) { <p>No orders match these filters.</p> } @else { <div class="table-card card"><table><thead><tr><th>Order ID</th><th>Created</th><th>Total</th><th>Payment</th><th>Fulfillment</th><th>Action</th></tr></thead><tbody>@for (o of result.items; track o.orderId) { <tr><td>{{ o.orderId }}</td><td>{{ o.createdAtUtc ? (o.createdAtUtc | date:'medium') : 'Unavailable' }}</td><td>{{ o.currency }} {{ o.total | number:'1.2-2' }}</td><td>{{ orderPaymentState(o.orderPaymentState) }} · {{ paymentMethod(o.paymentMethod) }} · {{ paymentStatus(o.paymentStatus) }}</td><td>{{ o.fulfillmentProgress || 'Unknown' }}</td><td>@if (o.fulfillmentProgress==='Received') { <button type="button" [disabled]="saving() || mustReload() || o.paymentStatus===null" (click)="prepare(o.orderId)">Start preparing</button> } @else { <span>No preparation action</span> } @if (canReady(o)) { <button type="button" [disabled]="saving() || mustReload()" (click)="preparePickup(o.orderId,'ready')">Mark ready</button> } @if (!collectionConfirmationEnabled && o.fulfillmentProgress==='ReadyForCollection') { <span>Collection confirmation is unavailable until secure handover verification is supported.</span> } @if (canConfirm(o)) { <button type="button" [disabled]="saving() || mustReload()" (click)="preparePickup(o.orderId,'confirm')">Confirm collection</button> } @if ((o.paymentMethod===1 || o.paymentMethod==='OnlinePaymentAndCollect') && (o.paymentStatus!==3 && o.paymentStatus!=='Paid')) { <span>Online payment must be verified before readiness.</span> } @if (o.fulfillmentProgress==='ReadyForCollection' && o.paymentStatus!==3 && o.paymentStatus!=='Paid') { <span>Payment must be verified before collection confirmation.</span> }</td></tr> }</tbody></table></div> }
+<p>{{ result.totalCount }} orders · Page {{ result.page }} of {{ result.totalPages || 1 }}</p><button type="button" [disabled]="saving() || result.page<=1" (click)="load(result.page-1)">Previous</button> <button type="button" [disabled]="saving() || result.page>=result.totalPages" (click)="load(result.page+1)">Next</button> }
+@if (decision(); as id) { <div role="group" aria-label="Confirm preparation"><p>Start preparing order {{ id }}? Payment and fulfillment eligibility are checked by the server.</p><button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Updating...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="decision.set(null)">Cancel</button></div> }
+@if (pickupDecision(); as selected) { <div role="group" aria-label="Confirm collection transition"><p>{{ selected.action === 'ready' ? 'Mark this order ready for collection?' : 'Confirm this order was collected? The backend does not verify a pickup code.' }} Payment and location requirements are checked by the server.</p><button type="button" [disabled]="saving()" (click)="savePickup()">{{ saving() ? 'Updating...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="pickupDecision.set(null)">Cancel</button></div> }
 </div>
-

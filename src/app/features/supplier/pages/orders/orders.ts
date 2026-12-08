@@ -1,40 +1,26 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { Component, DestroyRef, InjectionToken, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { orderPaymentState, paymentMethod, paymentStatus, validOrderId } from '../../../../core/api/buyer-orders-api';
+import { PickupApi } from '../../../../core/api/pickup-api';
+import { SupplierOrderSummary, SupplierOrderPage, SupplierOrdersApi } from '../../../../core/api/supplier-orders-api';
 import { AuthService } from '../../../../core/services/auth.service';
-import { OrderService } from '../../../../core/services/order.service';
-import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-
-@Component({
-  selector: 'app-supplier-orders',
-  standalone: true,
-  imports: [RouterLink, DecimalPipe, FormsModule, StatusBadgeComponent, EmptyStateComponent],
-  templateUrl: './orders.html',
-  styleUrl: './orders.scss',
-})
+/** Remains disabled until the backend provides secure handover verification. */
+export const COLLECTION_CONFIRMATION_ENABLED = new InjectionToken<boolean>('collection confirmation enabled', {providedIn:'root', factory:()=>false});
+@Component({selector:'app-supplier-orders',standalone:true,imports:[FormsModule,DatePipe,DecimalPipe],templateUrl:'./orders.html',styleUrl:'./orders.scss'})
 export class SupplierOrdersComponent {
-  private readonly auth = inject(AuthService);
-  private readonly orderService = inject(OrderService);
-
-  protected readonly search = signal('');
-  protected readonly statusFilter = signal('all');
-
-  protected readonly filteredOrders = computed(() => {
-    const supId = this.auth.currentSupplier()?.id;
-    const q = this.search().trim().toLowerCase();
-    const st = this.statusFilter();
-
-    return this.orderService.orders().filter((o) => {
-      if (o.supplierId !== supId) return false;
-      if (st !== 'all' && o.status !== st) return false;
-      if (q) {
-        const text = `${o.orderNumber} ${o.buyerName} ${o.pickupBranchName} ${o.items.map((i) => i.productName).join(' ')}`.toLowerCase();
-        if (!text.includes(q)) return false;
-      }
-      return true;
-    });
-  });
+  protected readonly collectionConfirmationEnabled=inject(COLLECTION_CONFIRMATION_ENABLED);
+  private readonly pickup=inject(PickupApi); private readonly api=inject(SupplierOrdersApi); private readonly auth=inject(AuthService); private readonly destroy=inject(DestroyRef); private generation=0; private request=0;
+  private readonly snapshot=signal<{version:number;value:SupplierOrderPage}|null>(null); protected readonly page=computed(()=>{const s=this.auth.session(),value=this.snapshot();return s.status==='authenticated'&&s.role==='Supplier'&&value?.version===this.auth.sessionVersion()?value.value:null;});
+  protected readonly loading=signal(false); protected readonly saving=signal(false); protected readonly error=signal(''); protected readonly message=signal(''); protected readonly decision=signal<string|null>(null); protected readonly pickupDecision=signal<{id:string;action:'ready'|'confirm'}|null>(null); protected readonly mustReload=signal(false);
+  protected orderId=''; protected orderState=''; protected method=''; protected payment=''; protected readonly orderPaymentState=orderPaymentState; protected readonly paymentMethod=paymentMethod; protected readonly paymentStatus=paymentStatus;
+  constructor(){effect(()=>{this.auth.session();this.auth.sessionVersion();const allowed=this.auth.isApprovedSupplier();this.generation++;this.request++;this.snapshot.set(null);this.loading.set(false);this.saving.set(false);this.error.set('');this.message.set('');this.decision.set(null);this.pickupDecision.set(null);this.mustReload.set(false);this.orderId='';this.orderState='';this.method='';this.payment='';if(allowed)untracked(()=>this.load(1));});this.destroy.onDestroy(()=>this.generation++);}
+  private valid(g:number,v:number,r:number):boolean{return !this.destroy.destroyed&&g===this.generation&&v===this.auth.sessionVersion()&&r===this.request&&this.auth.isApprovedSupplier();}
+  protected load(page:number):void {if(!this.auth.isApprovedSupplier()||this.saving()||page<1)return;const id=this.orderId.trim();if(id&&!validOrderId(id)){this.error.set('Enter a valid order ID.');return;}const g=this.generation,v=this.auth.sessionVersion(),r=++this.request;this.snapshot.set(null);this.loading.set(true);this.error.set('');this.decision.set(null);this.pickupDecision.set(null);this.api.list({page,pageSize:25,orderId:id,orderPaymentState:this.orderState,paymentMethod:this.method,paymentStatus:this.payment}).subscribe({next:value=>{if(!this.valid(g,v,r))return;this.loading.set(false);if(!value||!Array.isArray(value.items)||!Number.isInteger(value.page)||!Number.isInteger(value.totalPages)||!Number.isInteger(value.totalCount)||!value.items.every(i=>i&&validOrderId(i.orderId)&&Number.isFinite(i.total)&&typeof i.currency==='string')){this.error.set('Order list could not be verified.');return;}this.snapshot.set({version:v,value});this.mustReload.set(false);},error:()=>{if(!this.valid(g,v,r))return;this.loading.set(false);this.error.set('Orders are unavailable. Please retry.');}});}
+  protected canReady(o:SupplierOrderSummary):boolean {const online=o.paymentMethod===1||o.paymentMethod==='OnlinePaymentAndCollect';const paid=o.paymentStatus===3||o.paymentStatus==='Paid';return ['Received','Preparing'].includes(o.fulfillmentProgress)&&o.paymentStatus!==null&&(!online||paid);}
+  protected canConfirm(o:SupplierOrderSummary):boolean {return this.collectionConfirmationEnabled&&o.fulfillmentProgress==='ReadyForCollection'&&(o.paymentStatus===3||o.paymentStatus==='Paid');}
+  protected preparePickup(id:string,action:'ready'|'confirm'):void {if(this.saving()||this.mustReload()||!this.auth.isApprovedSupplier())return;const o=this.page()?.items.find(i=>i.orderId===id);if(!o||!(action==='ready'?this.canReady(o):this.canConfirm(o)))return;this.decision.set(null);this.error.set('');this.message.set('');this.pickupDecision.set({id,action});}
+  protected savePickup():void {const selected=this.pickupDecision(),o=this.page()?.items.find(i=>i.orderId===selected?.id);if(!selected||!o||this.saving()||this.mustReload()||!this.auth.isApprovedSupplier()||!(selected.action==='ready'?this.canReady(o):this.canConfirm(o)))return;const g=this.generation,v=this.auth.sessionVersion(),r=++this.request,page=this.page()!.page;this.saving.set(true);const request=selected.action==='ready'?this.pickup.ready(selected.id):this.pickup.confirm(selected.id);request.subscribe({next:value=>{if(!this.valid(g,v,r))return;this.saving.set(false);this.pickupDecision.set(null);const expected=selected.action==='ready'?'ReadyForPickup':'Collected';if(!value||typeof value.orderId!=='string'||value.orderId.toLowerCase()!==selected.id.toLowerCase()||value.pickupStatus!==expected){this.mustReload.set(true);this.error.set('The collection result could not be verified. Reload orders.');return;}this.message.set(selected.action==='ready'?'Order marked ready. Refreshing status.':'Collection confirmed. Refreshing status.');this.load(page);},error:e=>{if(!this.valid(g,v,r))return;this.saving.set(false);this.pickupDecision.set(null);this.mustReload.set(true);const code=e?.error?.code;this.error.set(code==='PaymentRequired'?'Payment must be verified before this transition. Reload orders.':code==='LocationUnavailable'?'The collection location is unavailable. Reload orders.':e.status===404?'Order not found. Reload orders.':e.status===409?'Collection requirements are not met. Reload orders.':'The result could not be confirmed. Reload orders before trying again.');}});}
+  protected prepare(id:string):void {if(this.saving()||this.mustReload()||!this.auth.isApprovedSupplier())return;const order=this.page()?.items.find(i=>i.orderId===id);if(!order||order.fulfillmentProgress!=='Received'||order.paymentStatus===null)return;this.error.set('');this.message.set('');this.pickupDecision.set(null);this.decision.set(id);}
+  protected save():void {const id=this.decision(),order=this.page()?.items.find(i=>i.orderId===id);if(!id||!order||order.fulfillmentProgress!=='Received'||order.paymentStatus===null||this.saving()||this.mustReload()||!this.auth.isApprovedSupplier())return;const g=this.generation,v=this.auth.sessionVersion(),r=++this.request,page=this.page()!.page;this.saving.set(true);this.api.prepare(id).subscribe({next:value=>{if(!this.valid(g,v,r))return;this.saving.set(false);this.decision.set(null);if(!value||value.orderId?.toLowerCase()!==id.toLowerCase()||value.fulfillmentProgress!=='Preparing'){this.mustReload.set(true);this.error.set('The result could not be verified. Reload orders.');return;}this.message.set('Preparation started. Loading current order status.');this.load(page);},error:e=>{if(!this.valid(g,v,r))return;this.saving.set(false);this.decision.set(null);this.mustReload.set(true);this.error.set(e.status===409?'The order state or payment record does not allow preparation. Reload orders.':e.status===404?'Order not found. Reload orders.':'The result could not be confirmed. Reload orders before trying again.');}});}
 }
-

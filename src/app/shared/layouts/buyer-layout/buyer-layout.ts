@@ -14,5 +14,5 @@ import { NavbarComponent } from '../../components/navbar/navbar';
 })
 export class BuyerLayoutComponent {
   private readonly router = inject(Router);
-  protected accountDataUnavailable(): boolean { return /^\/(?:checkout|orders|order-confirmation)(?:[/?#]|$)/.test(this.router.url); }
+  protected accountDataUnavailable(): boolean { return /^\/(?:order-confirmation)(?:[/?#]|$)/.test(this.router.url); }
 }

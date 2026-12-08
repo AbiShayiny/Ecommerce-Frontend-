@@ -9,7 +9,7 @@ An operation is integrated only when an actual frontend flow invokes it; a typed
 | Module | Merged operations | Integrated | Partial | Remaining including partial |
 |---|---:|---:|---:|---:|
 | Categories | 9 | 9 | 0 | 0 |
-| Orders, checkout and pickup | 9 | 0 | 0 | 9 |
+| Orders, checkout and pickup | 9 | 7 | 1 | 2 |
 | Products and images | 16 | 13 | 3 | 3 |
 | Account profiles | 6 | 6 | 0 | 0 |
 | Admin users and suppliers | 10 | 9 | 0 | 1 |
@@ -68,15 +68,15 @@ The UI column names candidate integration locations; portal shells intentionally
 | `PUT /api/cart/items/{productId}` | Cart | Buyer | Integrated | buyer/pages/cart; public product detail; buyer-cart.store |
 | `DELETE /api/cart/items/{productId}` | Cart | Buyer | Integrated | buyer/pages/cart; public product detail; buyer-cart.store |
 | `GET /api/categories` | Categories | Public | Integrated | Public home, navbar, categories and catalogue filter; supplier registration |
-| `POST /api/checkout` | Orders, checkout and pickup | Buyer | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
+| `POST /api/checkout` | Orders, checkout and pickup | Buyer | Integrated | buyer/pages/checkout |
 | `GET /api/notifications` | Notifications | Buyer, Supplier, Admin | Not integrated | src/app/shared/components/navbar; admin/pages/notifications |
 | `PUT /api/notifications/{notificationId}/read` | Notifications | Buyer, Supplier, Admin | Not integrated | src/app/shared/components/navbar; admin/pages/notifications |
-| `PUT /api/orders/{orderId}/payment/submission` | Payments | Buyer | Not integrated | buyer/pages/checkout and order-detail; supplier/pages/payments and order-detail |
-| `POST /api/supplier/orders/{orderId}/payment/confirm` | Payments | Supplier | Not integrated | buyer/pages/checkout and order-detail; supplier/pages/payments and order-detail |
+| `PUT /api/orders/{orderId}/payment/submission` | Payments | Buyer | Not integrated: production gated | buyer/pages/order-detail (development tests only) |
+| `POST /api/supplier/orders/{orderId}/payment/confirm` | Payments | Supplier | Not integrated: gated | No active UI consumer |
 | `POST /api/orders/{orderId}/review` | Reviews | Buyer | Not integrated | buyer/pages/product-detail; admin/pages/reviews |
-| `GET /api/orders` | Orders, checkout and pickup | Buyer | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `GET /api/orders/{orderId}` | Orders, checkout and pickup | Buyer | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `GET /api/orders/{orderId}/pickup` | Orders, checkout and pickup | Buyer | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
+| `GET /api/orders` | Orders, checkout and pickup | Buyer | Integrated | buyer/pages/my-orders |
+| `GET /api/orders/{orderId}` | Orders, checkout and pickup | Buyer | Integrated | buyer/pages/order-detail |
+| `GET /api/orders/{orderId}/pickup` | Orders, checkout and pickup | Buyer | Integrated | buyer/pages/order-detail and pickup |
 | `GET /api/products/{productId}/reviews` | Reviews | Public | Not integrated | buyer/pages/product-detail; admin/pages/reviews |
 | `GET /api/products/{productId}` | Products and images | Public | Integrated | Buyer product-detail route; invalid and legacy IDs show not found |
 | `GET /api/products/{productId}/images/{imageId}` | Products and images | Public | Integrated | Buyer product-detail route uses image IDs from detail response |
@@ -87,10 +87,10 @@ The UI column names candidate integration locations; portal shells intentionally
 | `GET /api/supplier/categories` | Categories | Supplier | Integrated | supplier/pages/profile |
 | `PUT /api/supplier/categories` | Categories | Supplier | Integrated | supplier/pages/profile |
 | `PUT /api/supplier/collection-information` | Supplier collection | Supplier | Not integrated | supplier/pages/profile |
-| `PUT /api/supplier/orders/{orderId}/progress` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `GET /api/supplier/orders` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `PUT /api/supplier/orders/{orderId}/pickup/ready` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
-| `PUT /api/supplier/orders/{orderId}/pickup/confirm` | Orders, checkout and pickup | Supplier | Not integrated | buyer/pages/checkout and my-orders; supplier/pages/orders; admin/pages/orders |
+| `PUT /api/supplier/orders/{orderId}/progress` | Orders, checkout and pickup | Supplier | Integrated | supplier/pages/orders |
+| `GET /api/supplier/orders` | Orders, checkout and pickup | Supplier | Integrated | supplier/pages/orders and dashboard |
+| `PUT /api/supplier/orders/{orderId}/pickup/ready` | Orders, checkout and pickup | Supplier | Integrated | supplier/pages/orders |
+| `PUT /api/supplier/orders/{orderId}/pickup/confirm` | Orders, checkout and pickup | Supplier | Partial: production gated; no secure handover verification | supplier/pages/orders (development tests only) |
 | `POST /api/supplier/products/{productId}/images` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
 | `DELETE /api/supplier/products/{productId}/images/{imageId}` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
 | `PUT /api/supplier/products/{productId}/images/order` | Products and images | Supplier | Integrated | supplier/pages/product-detail and product-images |
@@ -148,7 +148,7 @@ The historical endpoint inventory contains Swagger response metadata and partial
 The following merged controllers and their DTOs, validator, service, repository, public image mapper and relevant backend image/visibility integration tests were inspected read-only at `c9f7057`. The four public operations are implemented in the scoped storefront; unrelated endpoints still require their own audits:
 
 - `GET /api/categories` is anonymous and returns category id, code, name, optional description, parent aliases and active flag. The service admits only active paths rooted at Electronics.
-- `GET /api/products` is anonymous. Query keys are `page`, `pageSize`, `search`, `categoryId`, `minPrice`, `maxPrice`, `sort`; defaults are page 1, size 20 and `newest`. Size is 1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ100, search at most 100 characters, and sort is `newest`, `priceAsc`, `priceDesc` or `nameAsc`. Price bounds are nonnegative decimal(18,2). Results include items, page, pageSize, totalCount and totalPages. Each item includes id, name, categoryId, price, isInStock, warrantyDurationMonths and createdAt, but no image, rating, brand or discount. Invalid query is 400; temporary persistence failure 503; unexpected failure 500.
+- `GET /api/products` is anonymous. Query keys are `page`, `pageSize`, `search`, `categoryId`, `minPrice`, `maxPrice`, `sort`; defaults are page 1, size 20 and `newest`. Size is 1ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ100, search at most 100 characters, and sort is `newest`, `priceAsc`, `priceDesc` or `nameAsc`. Price bounds are nonnegative decimal(18,2). Results include items, page, pageSize, totalCount and totalPages. Each item includes id, name, categoryId, price, isInStock, warrantyDurationMonths and createdAt, but no image, rating, brand or discount. Invalid query is 400; temporary persistence failure 503; unexpected failure 500.
 - `GET /api/products/{productId}` is anonymous and requires a positive integer. Detail adds description, category summary, Supplier business name, specifications and approved image metadata. Missing or non-visible products return 404; invalid ID 400; temporary database failure 503; unexpected failure 500.
 - `GET /api/products/{productId}/images/{imageId}` is anonymous and requires positive IDs. Only approved images of visible products are returned as JPEG or PNG; missing, unapproved or non-visible images return 404, invalid IDs 400, storage/database unavailability 503 and invalid stored content or other failure 500. It sends `no-store` and `nosniff`. Backend integration tests cover authorization/visibility, malformed files and storage errors.
 
@@ -187,45 +187,98 @@ The 77-operation matrix contains **33 fully integrated, three partial and 41 oth
 Future backend requirements: Admin product list/detail and approved/rejected image discovery; supplier document metadata and review decisions if those workflows are desired; category branch descendant-depth enforcement; and dedicated dashboard summaries for metrics not currently available. Category deletion is not supported. Mounted public category consumers retain their last snapshot until recreated or reloaded. Dashboard counts are independent snapshots, not a transactionally consistent summary. Live storage, scanning, CORS, moderation and cross-tab/browser acceptance remain deferred.
 
 
-### Phase 06A ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Supplier profile and categories
+### Phase 06A ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Supplier profile and categories
 
 The supplier profile page consumes profile GET and PUT, assignment GET and PUT, and the previously integrated public categories GET. Three operations are newly integrated: profile PUT and supplier categories GET and PUT. The 77-operation matrix now has **36 fully integrated, three partial, and 38 other remaining**. The three partial Admin moderation operations remain unchanged. Collection-information PUT has no corresponding merged GET and is deferred; product, order and dashboard operations remain outside this phase. See the integration log for verification and limitations.
 
 
-### Phase 06B ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Supplier product listing and creation
+### Phase 06B ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Supplier product listing and creation
 
 The supplier product list, detail and draft-creation pages consume three new operations: `GET /api/supplier/products`, `GET /api/supplier/products/{productId}` and `POST /api/supplier/products`. The 77-operation matrix now has **39 fully integrated, three partial and 35 other remaining**. The three partial Admin moderation operations are unchanged. Supplier category GET and public categories GET are reused, not counted again. Collection information PUT and account-menu refresh remain limited as documented in Phase 06A. Product editing, image management, publication, deletion, orders and dashboards are not integrated by this phase.
 
-### Phase 06C ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Supplier product editing and publication
+### Phase 06C ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â Supplier product editing and publication
 
 The supplier edit and detail pages now consume `PUT /api/supplier/products/{productId}`, `PUT /api/supplier/products/{productId}/publish` and `PUT /api/supplier/products/{productId}/deactivate`. Previously integrated detail GET and category GETs are reused. The 77-operation matrix now has **42 fully integrated, three partial and 32 other remaining**. The partial Admin moderation operations are unchanged. Supplier product deletion is unsupported by the merged backend; deactivation is unpublication, not deletion. Image management, supplier orders and dashboard integrations remain outside this phase. The collection-information retrieval and account-menu refresh limitations remain open.
 
-### Phase 06D Ã¢â‚¬â€ Supplier product images
+### Phase 06D ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Supplier product images
 
 The product detail image panel consumes supplier upload, delete and reorder operations. The previously integrated supplier detail GET supplies metadata and is not recounted; no supplier private-preview operation exists. Three operations are newly integrated, producing **45 fully integrated, three partial and 29 other remaining** of 77. The three partial Admin moderation operations are unchanged. Category-assignment enforcement, general product concurrency, product deletion, collection-information retrieval and account-menu refresh remain backend or integration limitations documented in earlier phases.
 
-### Phase 06E Ã¢â‚¬â€ Supplier dashboard
+### Phase 06E ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Supplier dashboard
 
 The dashboard reuses the supplier product list's page-size-one `totalCount` metadata, supplier profile, supplier category assignment and public categories. Six count requests show total, draft, published, suspended, in-stock and out-of-stock products as independent reads. Order summaries exist in the merged backend but remain outside this phase; no dedicated supplier dashboard endpoint was found. Other financial and activity metrics remain unavailable. The account summary is invalidated on a confirmed profile update and refreshed from the authoritative profile GET, with business email kept separate from authentication identity. No new operation was integrated: **45 fully integrated, three partial and 29 other remaining** out of 77. The limitations documented in Phase 06D remain, except that the stale account-summary limitation is resolved when the authoritative reload succeeds.
 
-### Phase 06F Ã¢â‚¬â€ Final Supplier acceptance
+### Phase 06F ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Final Supplier acceptance
 
 The 77-operation matrix was reconciled: **45 integrated, three partial and 29 other remaining**, with 12 newly integrated during Phase 06. The final frontend suite passed **246 tests across 52 files** and production build passed with 11 existing stylesheet budget warnings. Supplier orders, collection information UI, live storage/scanner verification and manual browser acceptance remain deferred. Counts on the Supplier dashboard are independent snapshots. Successful profile updates refresh the account summary from an authoritative GET; failed reloads leave it unavailable until retry.
 
 **High-priority release requirements:** backend enforcement of supplier category assignments for create, update and publish under concurrent changes; and general product-update concurrency protection beyond expected stock. Supplier product deletion/archive, private-image preview, primary-image selection, collection-information retrieval and, if needed, dedicated dashboard summaries remain absent. Existing Admin discovery gaps and three partial moderation integrations are unchanged. This is frontend integration acceptance for commit and PR review, not production release approval.
 
-### Phase 07A â€” Buyer profile
+### Phase 07A ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Buyer profile
 
 The Buyer profile page now consumes `GET /api/buyer/profile` and `PUT /api/buyer/profile`. GET was already counted for the shared account profile; PUT is newly integrated. The 77-operation matrix now has **46 fully integrated, three partial and 28 other remaining**. Previously documented backend gaps and the three partial Admin moderation integrations remain unchanged. Buyer cart, checkout, orders, payments, reviews and notifications are outside this phase.
 
-### Phase 07B — Buyer cart
+### Phase 07B Ã¢â‚¬â€ Buyer cart
 
 The authenticated Buyer cart page uses the merged cart GET, quantity PUT and DELETE, and the public product detail page invokes cart POST. All four cart operations are newly integrated; counts are **50 fully integrated, three partial and 24 other remaining** of 77. The existing legacy mock cart is isolated to unintegrated legacy components and gated checkout; it is never treated as the Buyer cart or synchronized into it. Guest cart synchronization is deferred to Phase 07C; no local cart is silently replayed. Checkout, orders, payments and the earlier documented backend limitations remain outside this phase.
 
-### Phase 07C — Storefront cart synchronization
+### Phase 07C Ã¢â‚¬â€ Storefront cart synchronization
 
 Home, catalogue/search/category listings, public product detail, cart page and desktop/mobile cart navigation share the authenticated Buyer cart store. Guests must sign in and explicitly click again; no anonymous backend cart or merge operation exists. Cart counts are current-tab snapshots, and manual cart refresh is available for changes made in another tab. The legacy mock cart remains isolated to deferred components and gated checkout. No operation was newly integrated: **50 fully integrated, three partial and 24 other remaining** of 77. Full frontend tests passed **264 across 57 files**, and production build passed with 11 existing stylesheet budget warnings. Existing backend gaps and the three partial Admin moderation operations remain.
 
-### Phase 07D — Buyer acceptance
+### Phase 07D Ã¢â‚¬â€ Buyer acceptance
 
 The Buyer profile and cart integration is ready for commit and PR review with documented limitations. A session-switch mutation race was corrected and the frontend suite passed **266 tests across 57 files**; production build passed with 11 existing stylesheet budget warnings. API accounting remains **50 integrated, three partial and 24 other remaining** out of 77, including five new operations in Phase 07. Guest cart merge and automatic cross-tab cart synchronization are unsupported, and checkout/orders/payments remain deferred. Buyer profile versioning and cart ETag/idempotency are absent; Supplier category-assignment enforcement and general product-update concurrency protection remain high-priority backend release requirements. Live backend and manual browser acceptance are deferred; this is not production release approval.
+
+### Phase 08A â€” Buyer checkout
+
+The Buyer checkout page consumes `POST /api/checkout`; existing cart and Buyer-profile GETs are reused. No other operation is newly counted. The 77-operation matrix now has **51 fully integrated, three partial and 23 other remaining**. Full Buyer order history, Supplier order management, pickup and payment-reference flows remain deferred. Checkout uncertainty cannot be resolved by a checkout-key lookup because the merged backend exposes none; the UI fails closed and directs the user to support. Prior Supplier and Admin backend release requirements and three partial Admin moderation integrations remain.
+
+### Phase 08B — Buyer order history and details
+
+The Buyer order history and detail pages consume `GET /api/orders` and `GET /api/orders/{orderId}`; checkout results link to each returned Supplier order and to history. Two operations are newly integrated, giving **53 fully integrated, three partial and 21 other remaining** of 77. The order list cannot correlate an order to a checkout idempotency key, so it does not resolve an uncertain checkout or clear its pending marker. A backend lookup by checkout key is a high-priority release requirement. Supplier order management, pickup, cancellation and payment mutations remain deferred; previous Buyer profile, cart, Supplier and Admin gaps remain.
+
+### Phase 08C — Supplier orders
+
+The Supplier order page uses `GET /api/supplier/orders` and `PUT /api/supplier/orders/{orderId}/progress`. The dashboard reuses the list operation with page-size-one metadata for total orders. No Supplier general order-detail operation exists; Buyer identity and historical item snapshots are not present in the Supplier summary response. Pickup, collection confirmation and payment operations remain deferred. Two operations are newly integrated, giving **55 fully integrated, three partial and 19 other remaining** of 77. Prior checkout-outcome lookup, Supplier category-assignment, product and Buyer profile concurrency, cart ETag/idempotency and Admin moderation gaps remain.
+
+### Phase 08D — Collection and pickup
+
+Buyer order detail consumes `GET /api/orders/{orderId}/pickup`; Supplier orders consume `PUT /api/supplier/orders/{orderId}/pickup/ready` and `/pickup/confirm`. The first two operations are newly fully integrated. Supplier confirmation is **partial**: the endpoint is connected, but the merged backend provides neither pickup-code verification nor a Supplier order-detail/Buyer-identity contract for an independently verifiable handover. The three existing partial Admin operations remain unchanged. The matrix now contains **57 fully integrated, four partial and 16 other remaining** of 77. Collection-information PUT remains unintegrated because no GET exists to review existing values before replacement. Prior release requirements remain.
+
+
+### Phase 08E interrupted work and payment audit (not accepted)
+
+Backend baseline c9f7057 exposes Buyer-only PUT /api/orders/{orderId}/payment/submission with {transactionReference:string}; nonempty, non-whitespace input is required and trimmed by the domain. The owned order must await payment, its payment amount and method must match the order, and the method must be OnlinePaymentAndCollect with Unpaid or PendingSupplierVerification status. A submission replaces the previous reference and sets PendingSupplierVerification. The 200 PaymentResponse contains orderId, method, status, amountDue, currency and confirmedAtUtc; it does not contain the reference. Invalid requests return 400, missing or foreign orders 404, ineligible state 409, and authentication/role failures 401/403.
+
+Supplier-only POST /api/supplier/orders/{orderId}/payment/confirm takes {fundsReceived:true,receivedAmount:number}; the supplier must be approved and own the order, the amount must equal the total, and the payment must be consistent and awaiting payment. Online payment must have a pending reference; pay-on-collection must be Unpaid. Success marks the payment Paid and the order PaymentConfirmed. Invalid request/amount returns 400, ineligible supplier 403, missing/foreign order 404 and ineligible state 409. This is manual acknowledgement, not independent bank verification. Supplier order and pickup responses do not expose the submitted reference or other sufficient evidence. Supplier confirmation remains gated; collection confirmation remains partial.
+
+The in-progress Buyer order-detail component submits a reference with explicit confirmation, refreshes order and pickup after success, prevents duplicate in-flight requests and fences stale session responses. Its uncertainty fence is in memory only: a reload, another tab, another device or an application restart can bypass it. A durable, cross-tab coordinated, non-identifying fail-closed mechanism and authoritative outcome resolution are required before the payment workflow can be accepted or released. The reference itself is not stored in browser storage, URLs, analytics or logs by this implementation. No mutation is automatically retried. Additional payment-specific regression coverage is still required for validation, account switching, stale responses and gating. The operation is not counted as fully integrated; accounting remains 57 fully integrated, four partial and 16 other remaining out of 77. Prior checkout, pickup, concurrency and other release requirements remain in effect.
+
+The full suite passed 291 tests across 62 files and the production build passed with 11 existing stylesheet budget warnings. No live payments, orders, collections, external services or browser acceptance tests were performed.
+
+
+### Phase 08E.1 payment safety follow-up
+
+The preceding Phase 08E interruption note is historical; its in-memory-only fence has been replaced. The Buyer order page now shows a production-disabled payment reference control. Its injection-token default is false and no production provider enables it. The API transport and workflow are exercised only by tests that explicitly override the gate; they do not count as an available production UI integration. Supplier payment confirmation remains gated, and Supplier collection confirmation remains partial. Accounting remains **57 fully integrated, four partial, and 16 other remaining**, totaling 77.
+
+The dormant workflow coordinates attempts using an exclusive browser Web Lock and a browser-wide localStorage marker established before dispatch. The marker contains only the constant value pending: no account or order identity, reference, amount, token, or private order data. Coordination/storage failure fails closed, and concurrent supported tabs cannot dispatch simultaneously. A pending marker blocks all payment-reference submissions in that browser, including other accounts and orders. The marker survives component destruction, logout, reload and browser restart while browser storage is retained; clearing site data, storage partitioning, other browsers/devices, or direct API calls are outside its protection. The workflow never automatically retries.
+
+Only a valid response to that actual submission, or a definitive rejected response, permits marker removal while the original session and component remain current. Unknown, malformed or stale outcomes retain it. A GET, PendingSupplierVerification status, amount match, timeout, reload or new login cannot establish which replacement reference was committed and cannot clear the marker. The current backend exposes no authoritative submission-outcome lookup, and the UI has no self-service uncertainty reset; contact support for investigation. Support cannot infer the submitted reference from these APIs.
+
+High-priority backend release requirements: payment-submission idempotency, authoritative outcome retrieval for a specific submission, and server-side version or equivalent concurrency protection for reference replacement across devices and API clients. The repository's database transaction and order lock serialize operations but do not provide those client-visible guarantees. Supplier receipt confirmation is a manual acknowledgement and neither backend nor frontend independently verifies a bank transaction; supplier responses lack the submitted reference or sufficient verification context. All earlier checkout-outcome lookup, collection handover, concurrency, and other release requirements remain.
+
+Focused payment/order/checkout/pickup regression: **35 tests passed across 5 files**. Complete frontend suite: **305 tests passed across 63 files**. Production build passed with **11 existing stylesheet budget warnings**. Tests use synthetic data and mocked HTTP; no live payments, orders, collections, external service activation or manual browser testing was performed. Phase 08E is not accepted for production pending the backend capabilities and end-to-end verification.
+
+
+### Phase 08F ? development integration acceptance
+
+The staged checkout and order implementation was reviewed against merged backend c9f7057. The seven newly fully integrated operations in Phase 08 are checkout, Buyer order list and detail, Supplier order list and Preparing, Buyer pickup details, and Supplier ready-for-pickup. Phase 07 added five operations. The 77 operation rows reconcile to **57 fully integrated, four partial and 16 other remaining**. The four partial operations are the three Admin moderation/discovery flows and the Supplier collection confirmation development integration; it is production-gated because the backend does not verify collector identity or a secure handover. The Buyer reference mutation is dormant and Supplier receipt confirmation has no active UI consumer; neither is counted as integrated.
+
+The Supplier order page now defaults collection confirmation to disabled at both the visible control and the mutation handler, including for paid, ready orders. Development tests explicitly override the gate to exercise the existing integration; no production provider enables it. Preparing checks a consistent payment record but does not require Paid. Online payment requires Paid for ready; pay-on-collection may be ready unpaid; both require Paid for collection confirmation. Payment and fulfillment remain separate. No pickup code or identity verification is simulated.
+
+Checkout uses the current Buyer cart, explicit confirmation, a UUID Idempotency-Key, a browser lock and a non-identifying pending marker, and does not automatically retry. Successful responses render each returned Supplier order and trigger a cart reload; order details use stored line snapshots. An uncertain checkout stays blocked and order history cannot correlate it to a key. Buyer and Supplier route guards, in-memory bearer tokens, session-version/request-generation checks, and backend ownership/active-account/approved-Supplier checks remain applicable. No private order or reference is intentionally persisted in coordination metadata. Payment submission is disabled by default; its dormant coordination uses a Web Lock and durable browser-wide marker. A pending payment status cannot identify a replacement request. Storage clearing, partitioned browser storage, another device and direct API clients remain outside browser coordination. Supplier receipt acknowledgement is manual, not independent bank verification.
+
+Production release requires authoritative checkout lookup by idempotency key; payment submission idempotency and authoritative submission-outcome retrieval; server-side concurrency protection for reference replacement; sufficient authorized Supplier payment-verification context; a clear manual-acknowledgement versus independent-verification distinction; secure collector identity or handover verification; server-side Supplier category-assignment enforcement; and general product-update concurrency protection. Buyer profile concurrency and cart ETag/idempotency limitations remain. Supplier order detail and collection-information GET remain absent, as do Admin product and approved/rejected image discovery; the three Admin moderation integrations remain partial. Live storage and malware-scanning acceptance, live backend acceptance and manual browser testing are deferred.
+
+Focused checkout, payment, orders and pickup regression: **40 tests across 6 files passed**. Complete frontend suite: **307 tests across 63 files passed**, followed by a production build with **11 existing stylesheet budget warnings**. Pattern checks of the staged diff found no matching credential-like additions and no staged generated or credential artifact paths; pattern checks cannot prove secrets or sensitive data are absent. All fixtures were synthetic and no live payments, orders or collections were performed. This is development-branch acceptance for commit and PR review, not production payment or collection approval.
