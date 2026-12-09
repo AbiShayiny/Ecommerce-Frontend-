@@ -192,14 +192,10 @@
                     >
                       Quick View
                     </button>
-                    <button
-                      type="button"
-                      class="btn btn-sm showcase-btn-cart"
-                      [disabled]="product.stock === 0"
-                      (click)="handleAddToCart(product)"
-                    >
-                      {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
-                    </button>
+                    <app-product-card-actions
+                      [product]="product"
+                      (addToCart)="handleAddToCart($event)"
+                    />
                   </div>
                 </div>
               </div>

@@ -1,0 +1,166 @@
+<div class="sup-page">
+  <div class="page-head">
+    <a routerLink="/supplier/bidding-requests" class="back-link">
+      ← Back to Buyer Bidding Requests
+    </a>
+  </div>
+
+  @if (request(); as req) {
+    <div class="live-header card">
+      <div>
+        <span class="req-kicker">{{ req.id }} · {{ req.category }}</span>
+        <h1>{{ req.productName }}</h1>
+        <p class="req-sub">
+          Quantity: <strong>{{ req.quantity }} units</strong> · Collection District:
+          <strong>{{ req.collectionDistrict }}</strong>
+        </p>
+      </div>
+      <div class="header-badges">
+        <app-status-badge [status]="windowStatus()" />
+        <span class="countdown-box" aria-label="Bidding countdown timer">
+          {{ remainingTime() }}
+        </span>
+      </div>
+    </div>
+
+    <div class="metrics-strip">
+      <div class="metric-card card">
+        <span class="metric-label">Current Lowest Bid</span>
+        <strong class="metric-val is-orange">
+          @if (req.currentLowestBid !== null) {
+            LKR {{ req.currentLowestBid | number }}
+          } @else {
+            No bids yet
+          }
+        </strong>
+      </div>
+
+      <div class="metric-card card">
+        <span class="metric-label">Your Current Bid</span>
+        <strong class="metric-val">
+          @if (myBid(); as bid) {
+            LKR {{ bid.myCurrentBid | number }}
+          } @else {
+            Not submitted
+          }
+        </strong>
+      </div>
+
+      <div class="metric-card card">
+        <span class="metric-label">Your Bid Status</span>
+        <strong class="metric-val">{{ myBidStatus() }}</strong>
+      </div>
+
+      <div class="metric-card card">
+        <span class="metric-label">Total Bidders</span>
+        <strong class="metric-val">{{ req.totalBidderCount }}</strong>
+      </div>
+    </div>
+
+    <div class="live-grid">
+      <section class="detail-card card">
+        <h2>Product &amp; Schedule Details</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Maximum Buyer Budget</dt>
+            <dd>LKR {{ req.maxBudget | number }}</dd>
+          </div>
+          <div>
+            <dt>Quantity</dt>
+            <dd>{{ req.quantity }} units</dd>
+          </div>
+          <div>
+            <dt>Collection District</dt>
+            <dd>{{ req.collectionDistrict }}</dd>
+          </div>
+          <div>
+            <dt>Bidding Start</dt>
+            <dd>{{ req.startDateTime | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>Bidding End</dt>
+            <dd>{{ req.endDateTime | date: 'medium' }}</dd>
+          </div>
+          @if (myBid(); as bid) {
+            <div>
+              <dt>Selection Status</dt>
+              <dd>{{ bid.selectionStatus }}</dd>
+            </div>
+          }
+        </dl>
+
+        <h3>Product Specifications</h3>
+        <div class="specs-table">
+          @for (spec of req.specifications | keyvalue; track spec.key) {
+            <div class="spec-row">
+              <span class="spec-key">{{ spec.key }}</span>
+              <span class="spec-val">{{ spec.value }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="detail-card card">
+        <h2>{{ myBid() ? 'Revise Your Bid' : 'Submit Your Bid' }}</h2>
+        <p class="privacy-note">
+          Competitive Reverse Bidding: Only the current lowest bid price and total bidder count are
+          shared. Other suppliers' identities and individual bids are kept private.
+        </p>
+
+        @if (feedback(); as fb) {
+          <div class="feedback-banner" [class.is-ok]="fb.ok" [class.is-err]="!fb.ok" role="alert">
+            {{ fb.text }}
+          </div>
+        }
+
+        @if (windowStatus() === 'Live') {
+          <form class="bid-form" (ngSubmit)="submitBid()">
+            <div class="form-field">
+              <label for="bid-amount-input">
+                {{ myBid() ? 'New Revised Bid Amount (LKR) *' : 'Your Bid Amount (LKR) *' }}
+              </label>
+              <input
+                id="bid-amount-input"
+                name="bidAmount"
+                type="number"
+                min="1"
+                [max]="suggestedMaxBid() ?? req.maxBudget"
+                step="100"
+                placeholder="Enter amount lower than current lowest bid"
+                [ngModel]="bidAmount()"
+                (ngModelChange)="bidAmount.set($event)"
+                required
+              />
+              <span class="field-hint">
+                @if (req.currentLowestBid !== null) {
+                  Must be strictly lower than LKR {{ req.currentLowestBid | number }} and within LKR
+                  {{ req.maxBudget | number }}.
+                } @else {
+                  Must not exceed buyer's maximum budget of LKR {{ req.maxBudget | number }}.
+                }
+              </span>
+            </div>
+
+            <button type="submit" class="btn-sup-primary">
+              {{ myBid() ? 'Submit New Bid' : 'Submit Bid' }}
+            </button>
+          </form>
+        } @else {
+          <div class="closed-note">
+            @if (windowStatus() === 'Upcoming') {
+              This bidding window has not started yet. You can submit bids once it goes Live.
+            } @else {
+              This competitive bidding session has ended. No further bid revisions are accepted.
+            }
+          </div>
+        }
+      </section>
+    </div>
+  } @else {
+    <app-empty-state
+      title="Bidding request unavailable"
+      description="This request does not exist or has not been approved by Admin."
+    />
+  }
+</div>
+

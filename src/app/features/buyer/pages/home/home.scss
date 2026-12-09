@@ -65,7 +65,7 @@ p { color: #525252; margin: 0; }
 .showcase-footer { margin-top: auto; padding-top: 0.75rem; border-top: 1px solid #e5ddd3; gap: 0.625rem; }
 .showcase-price { font-weight: 800; font-size: 1.0625rem; color: #f56523; }
 .showcase-old-price { text-decoration: line-through; }
-.showcase-actions { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.showcase-actions { display: flex; flex-direction: column; gap: 0.4375rem; }
 
 .why-card { padding: 1.375rem; gap: 0.5rem; h3 { font-size: 1.0625rem; } p { font-size: 0.875rem; line-height: 1.55; } }
 .why-icon { width: 36px; height: 36px; border-radius: 8px; background: #eaf6f4; color: #2a9d8f; font-weight: 800; font-size: 1.125rem; }

@@ -1,0 +1,73 @@
+<div class="card-actions-row">
+  <!-- A. Add to Cart (Square Icon-Only) -->
+  <button
+    type="button"
+    class="action-btn add-to-cart-btn"
+    title="Add to Cart"
+    aria-label="Add to Cart"
+    [disabled]="product().stock === 0"
+    (click)="onAddToCart($event)"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="9" cy="20" r="1.5" />
+      <circle cx="17" cy="20" r="1.5" />
+      <path d="M3 4h2l2.4 10.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H7" />
+    </svg>
+  </button>
+
+  <!-- B. Bid -->
+  <button
+    type="button"
+    class="action-btn bid-btn"
+    title="Participate in Bidding"
+    aria-label="Participate in Bidding"
+    (click)="onBid($event)"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10" />
+      <path d="m16 16 6-6" />
+      <path d="m8 8 6-6" />
+      <path d="m9 7 8 8" />
+      <path d="m21 11-8-8" />
+    </svg>
+    <span>Bid</span>
+  </button>
+
+  <!-- C. Buy Now -->
+  <button
+    type="button"
+    class="action-btn buy-now-btn"
+    [disabled]="product().stock === 0"
+    (click)="onBuyNow($event)"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+    </svg>
+    <span>Buy Now</span>
+  </button>
+</div>
+

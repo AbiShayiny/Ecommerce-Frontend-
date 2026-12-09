@@ -18,6 +18,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { Product } from '../../../core/models';
 import { SponsoredPromotionService } from '../../../core/services/sponsored-promotion.service';
+import { ProductCardActionsComponent } from '../product-card-actions/product-card-actions';
 import {
   ProductQuickViewModalComponent,
   QuickViewCartAction,
@@ -29,7 +30,7 @@ const AUTO_SCROLL_SPEED = 0.28; // slides per second
 @Component({
   selector: 'app-sponsored-carousel',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, ProductQuickViewModalComponent],
+  imports: [DecimalPipe, RouterLink, ProductQuickViewModalComponent, ProductCardActionsComponent],
   templateUrl: './sponsored-carousel.html',
   styleUrl: './sponsored-carousel.scss',
 })

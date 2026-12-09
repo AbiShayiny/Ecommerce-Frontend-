@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 import { buyerAuthGuard } from '../../core/guards/auth.guards';
 import { AiAssistantPageComponent } from './pages/ai-assistant/ai-assistant';
+import { BuyerBiddingRequestComponent } from './pages/bidding-request/bidding-request';
 import { CartComponent } from './pages/cart/cart';
+import { BuyerWishlistComponent } from './pages/wishlist/wishlist';
 import { CategoriesComponent } from './pages/categories/categories';
 import { CheckoutComponent } from './pages/checkout/checkout';
 import { HomeComponent } from './pages/home/home';
@@ -71,6 +73,17 @@ export const BUYER_ROUTES: Routes = [
     path: 'ai-assistant',
     component: AiAssistantPageComponent,
     title: 'AI Assistant — BIDLIFY',
+  },
+  {
+    path: 'bidding/new/:productId',
+    component: BuyerBiddingRequestComponent,
+    title: 'Create Bidding Request — BIDLIFY',
+  },
+  {
+    path: 'buyer/wishlist',
+    component: BuyerWishlistComponent,
+    canActivate: [buyerAuthGuard],
+    title: 'My Wishlist — BIDLIFY',
   },
 ];
 

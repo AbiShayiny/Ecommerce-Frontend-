@@ -1,0 +1,90 @@
+<div class="sup-page">
+  <div class="page-head">
+    <div>
+      <h1>My Bids</h1>
+      <p>
+        Track your submitted Competitive Reverse Bids, lowest-bid standing, and revision
+        availability.
+      </p>
+    </div>
+    <a routerLink="/supplier/bidding-requests" class="btn-sup-primary">
+      Browse Bidding Requests
+    </a>
+  </div>
+
+  <div class="filter-tabs" role="tablist" aria-label="Filter my bids">
+    @for (tab of filters; track tab) {
+      <button
+        type="button"
+        role="tab"
+        class="filter-tab"
+        [class.is-active]="activeFilter() === tab"
+        [attr.aria-selected]="activeFilter() === tab"
+        (click)="activeFilter.set(tab)"
+      >
+        {{ tab }}
+      </button>
+    }
+  </div>
+
+  @if (filteredBids().length > 0) {
+    <div class="table-card card">
+      <table>
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Product Name</th>
+            <th>My Current Bid</th>
+            <th>Current Lowest Bid</th>
+            <th>Bid Status</th>
+            <th>Remaining Time</th>
+            <th>Bidding Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of filteredBids(); track item.bid.id) {
+            <tr>
+              <td><strong>{{ item.request.id }}</strong></td>
+              <td>{{ item.request.productName }}</td>
+              <td>LKR {{ item.bid.myCurrentBid | number }}</td>
+              <td>
+                @if (item.request.currentLowestBid !== null) {
+                  LKR {{ item.request.currentLowestBid | number }}
+                } @else {
+                  —
+                }
+              </td>
+              <td>
+                <app-status-badge [status]="item.bidStatus" />
+              </td>
+              <td class="timer-cell">{{ item.remainingTimeLabel }}</td>
+              <td>
+                <app-status-badge [status]="item.biddingStatus" />
+              </td>
+              <td class="actions-cell">
+                <a [routerLink]="['/supplier/bidding-requests', item.request.id]" class="view-link">
+                  View Details
+                </a>
+                @if (item.canRevise) {
+                  <a
+                    [routerLink]="['/supplier/bidding-requests', item.request.id]"
+                    class="revise-link"
+                  >
+                    Revise Bid
+                  </a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty-state
+      title="No matching bids"
+      description="No bids matched the selected filter."
+    />
+  }
+</div>
+

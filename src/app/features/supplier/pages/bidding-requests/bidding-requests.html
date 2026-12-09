@@ -1,0 +1,83 @@
+<div class="sup-page">
+  <div class="page-head">
+    <div>
+      <h1>Buyer Bidding Requests</h1>
+      <p>
+        Admin-approved Competitive Reverse Bidding requests. Submit competitive lower bids while
+        protecting buyer and supplier privacy.
+      </p>
+    </div>
+    <a routerLink="/supplier/my-bids" class="btn-sup-outline">View My Bids →</a>
+  </div>
+
+  @if (requests().length > 0) {
+    <div class="requests-grid">
+      @for (req of requests(); track req.id) {
+        <article class="request-card card">
+          <div class="request-card-head">
+            <div>
+              <span class="req-id">{{ req.id }} · {{ req.category }}</span>
+              <h2>{{ req.productName }}</h2>
+            </div>
+            <app-status-badge [status]="biddingService.getWindowStatus(req)" />
+          </div>
+
+          <div class="specs-list">
+            @for (spec of req.specifications | keyvalue; track spec.key) {
+              <span class="spec-chip"><strong>{{ spec.key }}:</strong> {{ spec.value }}</span>
+            }
+          </div>
+
+          <dl class="req-meta-grid">
+            <div>
+              <dt>Quantity</dt>
+              <dd>{{ req.quantity }} units</dd>
+            </div>
+            <div>
+              <dt>Max Buyer Budget</dt>
+              <dd>LKR {{ req.maxBudget | number }}</dd>
+            </div>
+            <div>
+              <dt>Collection District</dt>
+              <dd>{{ req.collectionDistrict }}</dd>
+            </div>
+            <div>
+              <dt>Current Lowest Bid</dt>
+              <dd class="lowest-highlight">
+                @if (req.currentLowestBid !== null) {
+                  LKR {{ req.currentLowestBid | number }}
+                } @else {
+                  No bids yet
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Bidding Start</dt>
+              <dd>{{ req.startDateTime | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Bidding End</dt>
+              <dd>{{ req.endDateTime | date: 'medium' }}</dd>
+            </div>
+          </dl>
+
+          <div class="request-card-foot">
+            <span class="timer-pill">
+              {{ biddingService.formatRemainingTime(req) }} · {{ req.totalBidderCount }}
+              {{ req.totalBidderCount === 1 ? 'bidder' : 'bidders' }}
+            </span>
+            <a [routerLink]="['/supplier/bidding-requests', req.id]" class="btn-sup-primary">
+              View Request
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <app-empty-state
+      title="No active bidding requests"
+      description="There are currently no Admin-approved Competitive Bidding requests available."
+    />
+  }
+</div>
+

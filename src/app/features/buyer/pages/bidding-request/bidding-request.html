@@ -1,0 +1,325 @@
+<div class="bidding-request-page">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/products">Shop</a>
+      @if (product(); as prod) {
+        <span aria-hidden="true">/</span>
+        <a [routerLink]="['/products', prod.id]">{{ prod.name }}</a>
+      }
+      <span aria-hidden="true">/</span>
+      <span class="current">Create Bidding Request</span>
+    </nav>
+
+    <header class="page-header">
+      <h1>Create Bidding Request</h1>
+      <p>Set your requirements and let suppliers compete with their best prices.</p>
+    </header>
+
+    @if (product(); as prod) {
+      <div class="bidding-layout">
+        <!-- Left: Selected Product Summary -->
+        <aside class="product-summary card" aria-label="Selected product summary">
+          <span class="summary-kicker">Selected Product</span>
+          <img [src]="prod.imageUrl" [alt]="prod.name" class="summary-img" />
+
+          <div class="summary-head">
+            <span class="category-tag">{{ prod.categoryName }}</span>
+            <h2>{{ prod.name }}</h2>
+            <p class="model-line">Model: <strong>{{ prod.modelNumber || prod.sku }}</strong></p>
+          </div>
+
+          <div class="market-price-box">
+            <span>Reference Market Price</span>
+            <strong>LKR {{ prod.price | number }}</strong>
+          </div>
+
+          <div class="specs-section">
+            <h3>Key Specifications</h3>
+            <dl class="specs-list">
+              @for (spec of prod.specs | keyvalue; track spec.key) {
+                <div>
+                  <dt>{{ spec.key }}</dt>
+                  <dd>{{ spec.value }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </aside>
+
+        <!-- Right: Request Form or Confirmation -->
+        <div class="form-column">
+          @if (submittedRequest(); as req) {
+            <section class="confirmation-card card" role="status" aria-live="polite">
+              <div class="confirm-top">
+                <div>
+                  <span class="confirm-kicker">Request Submitted</span>
+                  <h2>Bidding Request {{ req.id }}</h2>
+                </div>
+                <app-status-badge status="Pending Approval" />
+              </div>
+
+              <p class="confirm-desc">
+                Your competitive bidding request has been recorded and sent for Admin approval.
+                Once approved by Admin, eligible suppliers can compete with lower bids—your personal
+                contact details remain private.
+              </p>
+
+              <dl class="confirm-details">
+                <div>
+                  <dt>Product</dt>
+                  <dd>{{ req.productName }}</dd>
+                </div>
+                <div>
+                  <dt>Quantity &amp; Condition</dt>
+                  <dd>{{ req.quantity }} unit(s) · {{ req.condition }}</dd>
+                </div>
+                <div>
+                  <dt>Maximum Budget</dt>
+                  <dd>LKR {{ req.maxBudget | number }}</dd>
+                </div>
+                <div>
+                  <dt>Click &amp; Collect</dt>
+                  <dd>{{ req.collectionDistrict }} — {{ req.collectionBranchName }}</dd>
+                </div>
+                <div>
+                  <dt>Start Time</dt>
+                  <dd>{{ req.startDateTime | date: 'medium' }}</dd>
+                </div>
+                <div>
+                  <dt>End Time ({{ req.durationMinutes }} min)</dt>
+                  <dd>{{ req.endDateTime | date: 'medium' }}</dd>
+                </div>
+                @if (req.preferredBrand) {
+                  <div>
+                    <dt>Preferred Brand</dt>
+                    <dd>{{ req.preferredBrand }}</dd>
+                  </div>
+                }
+                @if (req.additionalRequirements) {
+                  <div class="full-span">
+                    <dt>Additional Requirements</dt>
+                    <dd>{{ req.additionalRequirements }}</dd>
+                  </div>
+                }
+              </dl>
+
+              <div class="confirm-actions">
+                <a [routerLink]="['/products', prod.id]" class="btn btn-outline">
+                  Back to Product
+                </a>
+                <a routerLink="/products" class="btn btn-primary">Continue Shopping</a>
+              </div>
+            </section>
+          } @else {
+            @if (error()) {
+              <div class="error-banner" role="alert">{{ error() }}</div>
+            }
+
+            <form class="request-form" (ngSubmit)="submit()">
+              <!-- Request Details -->
+              <section class="form-card card">
+                <h2>1. Request Details</h2>
+
+                <div class="grid-2">
+                  <div class="form-field">
+                    <label for="req-quantity">Quantity *</label>
+                    <input
+                      id="req-quantity"
+                      name="quantity"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [ngModel]="quantity()"
+                      (ngModelChange)="quantity.set($event)"
+                      required
+                    />
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-budget">Maximum Budget (LKR) *</label>
+                    <input
+                      id="req-budget"
+                      name="maxBudget"
+                      type="number"
+                      min="1"
+                      step="100"
+                      placeholder="e.g., 350000"
+                      [ngModel]="maxBudget()"
+                      (ngModelChange)="maxBudget.set($event)"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-field">
+                    <label for="req-condition">Required Condition *</label>
+                    <select
+                      id="req-condition"
+                      name="condition"
+                      [ngModel]="condition()"
+                      (ngModelChange)="condition.set($event)"
+                      required
+                    >
+                      <option value="New">New</option>
+                      <option value="Used">Used</option>
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-brand">Preferred Brand (Optional)</label>
+                    <input
+                      id="req-brand"
+                      name="preferredBrand"
+                      type="text"
+                      placeholder="e.g., Apple, Dell, Sony"
+                      [ngModel]="preferredBrand()"
+                      (ngModelChange)="preferredBrand.set($event)"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="req-notes">Additional Requirements (Optional)</label>
+                  <textarea
+                    id="req-notes"
+                    name="additionalRequirements"
+                    rows="3"
+                    maxlength="200"
+                    placeholder="Specify warranty, color, or accessory preferences (max 200 characters)..."
+                    [ngModel]="additionalRequirements()"
+                    (ngModelChange)="additionalRequirements.set($event)"
+                  ></textarea>
+                  <span class="char-counter">
+                    {{ additionalRequirements().length }} / 200 characters
+                  </span>
+                </div>
+              </section>
+
+              <!-- Click & Collect Details -->
+              <section class="form-card card">
+                <h2>2. Click &amp; Collect Details</h2>
+                <p class="section-note">
+                  All BIDLIFY orders are fulfilled via Click &amp; Collect at our verified branches.
+                </p>
+
+                <div class="grid-2">
+                  <div class="form-field">
+                    <label for="req-district">Preferred District *</label>
+                    <select
+                      id="req-district"
+                      name="district"
+                      [ngModel]="selectedDistrict()"
+                      (ngModelChange)="onDistrictChange($event)"
+                      required
+                    >
+                      @for (dist of districts(); track dist) {
+                        <option [value]="dist">{{ dist }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-branch">Preferred Collection Branch *</label>
+                    <select
+                      id="req-branch"
+                      name="branchId"
+                      [ngModel]="selectedBranchId()"
+                      (ngModelChange)="selectedBranchId.set($event)"
+                      required
+                    >
+                      @for (branch of branchesForDistrict(); track branch.id) {
+                        <option [value]="branch.id">
+                          {{ branch.name }} ({{ branch.address }})
+                        </option>
+                      }
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Bidding Schedule -->
+              <section class="form-card card">
+                <h2>3. Bidding Schedule</h2>
+
+                <div class="grid-2">
+                  <div class="form-field">
+                    <label for="req-start">Start Date &amp; Time *</label>
+                    <input
+                      id="req-start"
+                      name="startDateTime"
+                      type="datetime-local"
+                      [ngModel]="startDateTimeLocal()"
+                      (ngModelChange)="startDateTimeLocal.set($event)"
+                      required
+                    />
+                    @if (startTimeError()) {
+                      <span class="field-error">{{ startTimeError() }}</span>
+                    }
+                  </div>
+
+                  <div class="form-field">
+                    <label for="req-duration">Bidding Duration (Minutes) *</label>
+                    <input
+                      id="req-duration"
+                      name="durationMinutes"
+                      type="number"
+                      [min]="minDuration"
+                      [max]="maxDuration"
+                      [disabled]="hasStarted()"
+                      [ngModel]="durationMinutes()"
+                      (ngModelChange)="durationMinutes.set($event)"
+                      required
+                    />
+                    <span class="field-hint">Allowed range: 15 minutes to 6 hours (360 minutes).</span>
+                    @if (durationError()) {
+                      <span class="field-error">{{ durationError() }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="duration-presets" aria-label="Quick duration presets">
+                  @for (preset of durationPresets; track preset.minutes) {
+                    <button
+                      type="button"
+                      class="preset-chip"
+                      [class.is-active]="durationMinutes() === preset.minutes"
+                      [disabled]="hasStarted()"
+                      (click)="durationMinutes.set(preset.minutes)"
+                    >
+                      {{ preset.label }}
+                    </button>
+                  }
+                </div>
+
+                @if (calculatedEndTime(); as endIso) {
+                  <div class="end-time-box">
+                    <span>Calculated Bidding End Time:</span>
+                    <strong>{{ endIso | date: 'medium' }}</strong>
+                  </div>
+                }
+              </section>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-outline" (click)="cancel()">Cancel</button>
+                <button type="submit" class="btn btn-primary submit-bidding-btn">
+                  Submit Bidding Request
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </div>
+    } @else {
+      <app-empty-state
+        title="Product not found"
+        description="The selected electronics product could not be loaded for a bidding request."
+        actionLabel="Browse Products"
+        (actionClick)="cancel()"
+      />
+    }
+  </div>
+</div>
+

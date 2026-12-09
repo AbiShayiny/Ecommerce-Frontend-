@@ -1,0 +1,181 @@
+<div class="sup-page">
+  <div class="page-head">
+    <div>
+      <a routerLink="/supplier/advertisements" class="back-link">← Back to My Advertisements</a>
+      <h1>Create Advertisement Campaign</h1>
+      <p>
+        Promote one of your approved, in-stock electronics products. Admin approval is required
+        before the campaign becomes Active.
+      </p>
+    </div>
+  </div>
+
+  @if (eligibleProducts().length === 0) {
+    <app-empty-state
+      title="No eligible electronics products"
+      description="Only your approved, active, and in-stock electronics products can be advertised."
+    />
+  } @else {
+    @if (error()) {
+      <div class="feedback-banner is-error" role="alert">{{ error() }}</div>
+    }
+
+    <form class="ad-form-layout" (ngSubmit)="submit()">
+      <div class="form-main">
+        <section class="form-card card">
+          <h2>Campaign Details</h2>
+
+          <div class="form-field">
+            <label for="ad-campaign-name">Campaign Name *</label>
+            <input
+              id="ad-campaign-name"
+              name="campaignName"
+              type="text"
+              placeholder="e.g., MacBook Pro Holiday Spotlight"
+              [ngModel]="campaignName()"
+              (ngModelChange)="campaignName.set($event)"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="ad-product">Select Product *</label>
+            <select
+              id="ad-product"
+              name="productId"
+              [ngModel]="activeProductId()"
+              (ngModelChange)="selectedProductId.set($event)"
+            >
+              @for (product of eligibleProducts(); track product.id) {
+                <option [value]="product.id">
+                  {{ product.name }} — LKR {{ product.price | number }} ({{ product.stock }} in stock)
+                </option>
+              }
+            </select>
+            <span class="field-hint">
+              Showing only your approved, active, and in-stock electronics products.
+            </span>
+          </div>
+        </section>
+
+        <section class="form-card card">
+          <h2>Ad Placement</h2>
+          <p class="section-sub">Select one or both placement areas for your advertisement.</p>
+
+          <div class="placement-options">
+            <label class="placement-option" [class.is-selected]="placeHomepage()">
+              <input
+                type="checkbox"
+                name="placeHomepage"
+                [ngModel]="placeHomepage()"
+                (ngModelChange)="placeHomepage.set($event)"
+              />
+              <div>
+                <strong>Homepage</strong>
+                <span>Feature product in the BIDLIFY Buyer Homepage showcase.</span>
+              </div>
+            </label>
+
+            <label class="placement-option" [class.is-selected]="placeProductsPage()">
+              <input
+                type="checkbox"
+                name="placeProductsPage"
+                [ngModel]="placeProductsPage()"
+                (ngModelChange)="placeProductsPage.set($event)"
+              />
+              <div>
+                <strong>Products Page</strong>
+                <span>Highlight product in the Buyer Products catalog listing.</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="placement-summary">
+            Selected Placement:
+            <strong>{{ adService.formatPlacementFull(selectedPlacements()) }}</strong>
+          </div>
+        </section>
+
+        <section class="form-card card">
+          <h2>Campaign Schedule</h2>
+
+          <div class="grid-2">
+            <div class="form-field">
+              <label for="ad-start-date">Start Date *</label>
+              <input
+                id="ad-start-date"
+                name="startDate"
+                type="date"
+                [ngModel]="startDate()"
+                (ngModelChange)="startDate.set($event)"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="ad-end-date">End Date *</label>
+              <input
+                id="ad-end-date"
+                name="endDate"
+                type="date"
+                [ngModel]="endDate()"
+                (ngModelChange)="endDate.set($event)"
+                required
+              />
+            </div>
+          </div>
+
+          @if (dateError()) {
+            <p class="inline-error" role="alert">{{ dateError() }}</p>
+          } @else if (durationDays() > 0) {
+            <div class="duration-pill">
+              Campaign Duration: <strong>{{ durationDays() }} {{ durationDays() === 1 ? 'day' : 'days' }}</strong>
+            </div>
+          }
+        </section>
+
+        <section class="form-card card">
+          <h2>Advertising Budget</h2>
+
+          <div class="form-field">
+            <label for="ad-budget">Campaign Budget (LKR) *</label>
+            <input
+              id="ad-budget"
+              name="budget"
+              type="number"
+              min="1"
+              step="100"
+              placeholder="e.g., 25000"
+              [ngModel]="budget()"
+              (ngModelChange)="budget.set($event)"
+              required
+            />
+          </div>
+
+          <div class="payment-pending-note">
+            <strong>Payment Integration Pending:</strong> Advertisement payment gateway integration
+            is not yet enabled. Your budget is saved as campaign information and payment conditions
+            must be satisfied after Admin approval before the campaign becomes Active.
+          </div>
+        </section>
+
+        <div class="form-actions">
+          <a routerLink="/supplier/advertisements" class="btn-sup-outline">Cancel</a>
+          <button type="submit" class="btn-sup-primary">Submit for Approval</button>
+        </div>
+      </div>
+
+      @if (selectedProduct(); as prod) {
+        <aside class="preview-card card" aria-label="Selected product preview">
+          <span class="preview-kicker">Selected Product Preview</span>
+          <img [src]="prod.imageUrl" [alt]="prod.name" class="preview-img" />
+          <h3>{{ prod.name }}</h3>
+          <p class="preview-meta">{{ prod.brand }} · {{ prod.categoryName }}</p>
+          <div class="preview-price">LKR {{ prod.price | number }}</div>
+          <span class="preview-stock">{{ prod.stock }} units in stock</span>
+        </aside>
+      }
+    </form>
+  }
+</div>
+

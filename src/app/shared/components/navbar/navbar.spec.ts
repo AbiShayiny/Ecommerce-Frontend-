@@ -65,6 +65,9 @@ describe('NavbarComponent & Buyer/Supplier Navigation Flow', () => {
     const profileIdx = html.indexOf('profile-icon-btn');
 
     expect(el.querySelector('.cart-btn')).toBeNull();
+    expect(el.querySelector('.brand-mark')).toBeNull();
+    expect(el.querySelector('.brand-text')).toBeNull();
+    expect(el.querySelector('.brand-logo-img')?.getAttribute('src')).toBe('images/bidlify-logo.png');
     expect(el.querySelectorAll('app-catalog-search-bar').length).toBe(1);
     expect(logoIdx).toBeGreaterThan(-1);
     expect(searchIdx).toBeGreaterThan(logoIdx);

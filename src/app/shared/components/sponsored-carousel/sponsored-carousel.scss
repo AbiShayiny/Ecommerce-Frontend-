@@ -61,14 +61,12 @@
 }
 .arc-card-price { font-weight: 800; font-size: 0.9375rem; color: #f56523; }
 
-.arc-card-actions { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+.arc-card-actions { margin-top: auto; display: flex; flex-direction: column; gap: 0.4375rem; }
 .arc-btn {
-  padding: 0.375rem 0.25rem; border-radius: 6px; font-size: 0.6875rem; font-weight: 700;
+  padding: 0.375rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
   border: 1px solid #e5ddd3; cursor: pointer; text-align: center; line-height: 1.2;
 }
-.arc-btn-qv { background: #f4ede4; color: #246453; }
-.arc-btn-cart { background: #f56523; border-color: #f56523; color: #fff; }
-.arc-btn-buy { background: #2a9d8f; border-color: #2a9d8f; color: #fff; }
+.arc-btn-qv { background: #f4ede4; color: #246453; width: 100%; }
 
 .nav-circle-btn {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 40;

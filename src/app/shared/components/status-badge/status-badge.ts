@@ -16,7 +16,9 @@ export class StatusBadgeComponent {
       val.includes('verified') ||
       val.includes('collected') ||
       val.includes('confirmed') ||
-      val === 'active'
+      val === 'active' ||
+      val === 'lowest' ||
+      val === 'live'
     ) {
       return 'success';
     }
@@ -24,7 +26,8 @@ export class StatusBadgeComponent {
       val.includes('pending') ||
       val.includes('submitted') ||
       val.includes('ready') ||
-      val.includes('verification')
+      val.includes('verification') ||
+      val === 'not lowest'
     ) {
       return 'warning';
     }

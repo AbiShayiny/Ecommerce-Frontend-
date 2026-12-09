@@ -1,22 +1,20 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Product } from '../../../core/models';
-import { AuthService } from '../../../core/services/auth.service';
-import { CartService } from '../../../core/services/cart.service';
+import { WishlistService } from '../../../core/services/wishlist.service';
+import { ProductCardActionsComponent } from '../product-card-actions/product-card-actions';
 import { RatingStarsComponent } from '../rating-stars/rating-stars';
 
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, RatingStarsComponent],
+  imports: [RouterLink, DecimalPipe, RatingStarsComponent, ProductCardActionsComponent],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
 })
 export class ProductCardComponent {
-  private readonly cart = inject(CartService);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly wishlist = inject(WishlistService);
 
   readonly product = input.required<Product>();
   readonly recommendationReason = input<string>('');
@@ -28,7 +26,7 @@ export class ProductCardComponent {
   readonly cardSelect = output<Product>();
   readonly wishlistToggle = output<Product>();
 
-  protected readonly wishlisted = signal(false);
+  protected readonly wishlisted = computed(() => this.wishlist.isWishlisted(this.product().id));
 
   protected readonly hasRating = computed(() => {
     const rating = this.product().rating;
@@ -50,40 +48,10 @@ export class ProductCardComponent {
     }
   }
 
-  protected onAddToCart(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.addToCart.emit(this.product());
-  }
-
   protected onToggleWishlist(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.wishlisted.update((v) => !v);
+    this.wishlist.toggleWishlist(this.product());
     this.wishlistToggle.emit(this.product());
-  }
-
-  protected onBuyNow(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    const prod = this.product();
-    if (prod.stock === 0) return;
-
-    this.buyNow.emit(prod);
-
-    const proceed = () => {
-      const existing = this.cart.items().find((i) => i.productId === prod.id);
-      if (!existing) {
-        this.cart.addItem(prod, 1);
-      }
-      void this.router.navigate(['/checkout']);
-    };
-
-    if (!this.auth.isBuyerSignedIn()) {
-      this.auth.openGoogleSignIn(proceed);
-      return;
-    }
-
-    proceed();
   }
 }

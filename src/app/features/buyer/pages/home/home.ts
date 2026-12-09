@@ -6,6 +6,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { CartService } from '../../../../core/services/cart.service';
 import { CatalogService } from '../../../../core/services/catalog.service';
 import { AiRecommendationsComponent } from '../../../../shared/components/ai-recommendations/ai-recommendations';
+import { ProductCardActionsComponent } from '../../../../shared/components/product-card-actions/product-card-actions';
 import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 import {
   ProductQuickViewModalComponent,
@@ -21,6 +22,7 @@ import { SponsoredCarouselComponent } from '../../../../shared/components/sponso
     RouterLink,
     DecimalPipe,
     ProductCardComponent,
+    ProductCardActionsComponent,
     ProductQuickViewModalComponent,
     RatingStarsComponent,
     AiRecommendationsComponent,

@@ -1,0 +1,139 @@
+<div class="sup-page">
+  <div class="page-head">
+    <a routerLink="/supplier/advertisements" class="back-link">← Back to My Advertisements</a>
+  </div>
+
+  @if (campaign(); as ad) {
+    <div class="detail-header card">
+      <div>
+        <span class="detail-kicker">Advertisement Campaign</span>
+        <h1>{{ ad.campaignName }}</h1>
+        <p class="detail-meta">Created on {{ ad.createdAt }} · Campaign ID: {{ ad.id }}</p>
+      </div>
+      <app-status-badge [status]="ad.status" />
+    </div>
+
+    <div class="detail-grid">
+      <section class="detail-card card">
+        <h2>Campaign Configuration</h2>
+        <dl class="info-list">
+          <div>
+            <dt>Selected Placement</dt>
+            <dd>{{ adService.formatPlacementFull(ad.placements) }}</dd>
+          </div>
+          <div>
+            <dt>Start Date</dt>
+            <dd>{{ ad.startDate }}</dd>
+          </div>
+          <div>
+            <dt>End Date</dt>
+            <dd>{{ ad.endDate }}</dd>
+          </div>
+          <div>
+            <dt>Campaign Duration</dt>
+            <dd>{{ durationDays() }} {{ durationDays() === 1 ? 'day' : 'days' }}</dd>
+          </div>
+          <div>
+            <dt>Budget (LKR)</dt>
+            <dd>
+              LKR {{ ad.budget | number }}
+              @if (ad.paymentIntegrationPending && !ad.paymentSatisfied) {
+                <span class="pending-tag">Payment Integration Pending</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Approval Status</dt>
+            <dd><app-status-badge [status]="ad.status" /></dd>
+          </div>
+        </dl>
+
+        @if (ad.adminRemarks) {
+          <div class="remarks-box">
+            <strong>Admin Remarks</strong>
+            <p>{{ ad.adminRemarks }}</p>
+          </div>
+        }
+      </section>
+
+      <section class="detail-card card">
+        <h2>Advertised Product</h2>
+        @if (product(); as prod) {
+          <div class="product-summary">
+            <img [src]="prod.imageUrl" [alt]="prod.name" class="product-img" />
+            <div class="product-copy">
+              <h3>{{ prod.name }}</h3>
+              <p>{{ prod.brand }} · {{ prod.categoryName }} · SKU: {{ prod.sku }}</p>
+              <div class="product-price">LKR {{ prod.price | number }}</div>
+              <div class="product-flags">
+                <span>Stock: {{ prod.stock }}</span>
+                <span>Product Status: {{ prod.active ? 'Active' : 'Inactive' }}</span>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <p class="muted-note">Product details are currently unavailable.</p>
+        }
+      </section>
+    </div>
+
+    <section class="detail-card card">
+      <h2>Campaign Performance</h2>
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <span class="metric-label">Total Impressions</span>
+          <strong class="metric-value">
+            @if (ad.analytics && ad.analytics.impressions !== null) {
+              {{ ad.analytics.impressions | number }}
+            } @else {
+              Not available
+            }
+          </strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Total Clicks</span>
+          <strong class="metric-value">
+            @if (ad.analytics && ad.analytics.clicks !== null) {
+              {{ ad.analytics.clicks | number }}
+            } @else {
+              Not available
+            }
+          </strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Click Through Rate (CTR)</span>
+          <strong class="metric-value">
+            @if (ctr() !== null) {
+              {{ ctr() | number: '1.2-2' }}%
+            } @else {
+              Not available
+            }
+          </strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Campaign Duration</span>
+          <strong class="metric-value">
+            {{ durationDays() }} {{ durationDays() === 1 ? 'day' : 'days' }}
+          </strong>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">Campaign Status</span>
+          <strong class="metric-value">{{ ad.status }}</strong>
+        </div>
+      </div>
+
+      @if (!ad.analytics) {
+        <p class="analytics-note">
+          Performance analytics are not yet available for this campaign. Metrics will appear once
+          the campaign is approved and begins serving impressions.
+        </p>
+      }
+    </section>
+  } @else {
+    <app-empty-state
+      title="Campaign not accessible"
+      description="This advertisement campaign does not exist or belongs to another supplier."
+    />
+  }
+</div>
+

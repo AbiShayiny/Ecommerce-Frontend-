@@ -1,0 +1,140 @@
+.sup-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: #142b4a;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h1 {
+    color: #142b4a;
+    font-size: 1.625rem;
+    margin: 0 0 0.25rem;
+  }
+
+  p {
+    color: #475569;
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+}
+
+.btn-sup-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.625rem 1.25rem;
+  border-radius: 8px;
+  background: #e87516;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+
+  &:hover {
+    background: #d0640d;
+  }
+}
+
+.kpi-grid {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1100px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.kpi-card {
+  padding: 1rem 1.125rem;
+  background: #ffffff;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #142b4a;
+
+  &.is-pending {
+    color: #d97706;
+  }
+
+  &.is-active {
+    color: #15803d;
+  }
+
+  &.is-rejected {
+    color: #dc2626;
+  }
+
+  &.is-expired {
+    color: #64748b;
+  }
+}
+
+.table-card {
+  background: #ffffff;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.875rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid #f1ece4;
+}
+
+th {
+  background: #fff8f0;
+  color: #142b4a;
+  font-weight: 700;
+  font-size: 0.8125rem;
+}
+
+.campaign-title {
+  color: #142b4a;
+}
+
+.view-link {
+  color: #e87516;
+  font-weight: 700;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+

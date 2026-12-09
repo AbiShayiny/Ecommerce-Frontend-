@@ -15,7 +15,7 @@ describe('ProductCardComponent', () => {
     }).compileComponents();
   });
 
-  it('renders product media, title, rating, price, old-price slot, and Add to Cart button', () => {
+  it('renders product media, title, rating, price, old-price slot, and [Cart Icon, Bid, Buy Now] actions in exact order', () => {
     const fixture = TestBed.createComponent(ProductCardComponent);
     const discountedProduct = MOCK_PRODUCTS[0];
     fixture.componentRef.setInput('product', discountedProduct);
@@ -30,8 +30,23 @@ describe('ProductCardComponent', () => {
     expect(el.querySelector('.price')?.textContent).toContain('389,000');
     expect(el.querySelector('.old-price')?.classList.contains('is-empty')).toBe(false);
     expect(el.querySelector('.old-price')?.textContent).toContain('415,000');
-    expect(el.querySelector('.add-to-cart-btn')?.textContent?.trim()).toBe('Add to Cart');
-    expect(el.querySelector('.buy-now-btn')?.textContent?.trim()).toBe('Buy Now');
+
+    const buttons = Array.from(el.querySelectorAll('.card-actions-row .action-btn')) as HTMLButtonElement[];
+    expect(buttons.length).toBe(3);
+    expect(buttons[0].classList.contains('add-to-cart-btn')).toBe(true);
+    expect(buttons[0].getAttribute('title')).toBe('Add to Cart');
+    expect(buttons[0].textContent?.trim()).toBe('');
+    expect(buttons[0].querySelector('svg')).toBeTruthy();
+
+    expect(buttons[1].classList.contains('bid-btn')).toBe(true);
+    expect(buttons[1].getAttribute('title')).toBe('Participate in Bidding');
+    expect(buttons[1].textContent?.trim()).toBe('Bid');
+    expect(buttons[1].querySelector('svg')).toBeTruthy();
+    expect(buttons[1].disabled).toBe(false);
+
+    expect(buttons[2].classList.contains('buy-now-btn')).toBe(true);
+    expect(buttons[2].textContent?.trim()).toBe('Buy Now');
+    expect(buttons[2].querySelector('svg')).toBeTruthy();
   });
 
   it('reserves rating and old-price space when rating and originalPrice are unavailable', () => {
@@ -81,15 +96,12 @@ describe('ProductCardComponent', () => {
     fixture.componentRef.setInput('product', { ...MOCK_PRODUCTS[0], stock: 0 });
     fixture.detectChanges();
 
-    const addButton = (fixture.nativeElement as HTMLElement).querySelector(
-      '.add-to-cart-btn',
-    ) as HTMLButtonElement;
-    const buyButton = (fixture.nativeElement as HTMLElement).querySelector(
-      '.buy-now-btn',
-    ) as HTMLButtonElement;
+    const el = fixture.nativeElement as HTMLElement;
+    const addButton = el.querySelector('.add-to-cart-btn') as HTMLButtonElement;
+    const buyButton = el.querySelector('.buy-now-btn') as HTMLButtonElement;
     expect(addButton.disabled).toBe(true);
-    expect(addButton.textContent?.trim()).toBe('Out of Stock');
     expect(buyButton.disabled).toBe(true);
+    expect(el.querySelector('.stock-label')?.textContent?.trim()).toBe('Out of Stock');
   });
 
   it('adds product to cart (if not already present), navigates to /checkout, and does not emit addToCart on Buy Now', () => {
@@ -130,7 +142,10 @@ describe('ProductCardComponent', () => {
     expect(cart.items()[0].quantity).toBe(3);
   });
 
-  it('toggles wishlist heart button independently without triggering cardSelect or addToCart', () => {
+  it('toggles wishlist heart button independently for signed-in buyer without triggering cardSelect or addToCart', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.signInBuyerWithGoogle('buyer@bidlify.lk', 'Buyer One');
+
     const fixture = TestBed.createComponent(ProductCardComponent);
     const product = MOCK_PRODUCTS[0];
     fixture.componentRef.setInput('product', product);

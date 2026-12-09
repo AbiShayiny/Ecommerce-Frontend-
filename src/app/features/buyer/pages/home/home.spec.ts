@@ -79,7 +79,9 @@ describe('HomeComponent (Landing Page)', () => {
     expect(firstCard.querySelector('.showcase-brand')?.textContent?.trim()).toBeTruthy();
     expect(firstCard.querySelector('.showcase-title')?.textContent?.trim()).toBeTruthy();
     expect(firstCard.querySelector('.showcase-price')?.textContent).toContain('LKR');
-    expect(firstCard.querySelector('.showcase-btn-cart')?.textContent).toContain('Add to Cart');
+    expect(firstCard.querySelector('.add-to-cart-btn')?.getAttribute('title')).toBe('Add to Cart');
+    expect(firstCard.querySelector('.bid-btn')?.textContent?.trim()).toBe('Bid');
+    expect(firstCard.querySelector('.buy-now-btn')?.textContent?.trim()).toBe('Buy Now');
 
     const qvBtn = firstCard.querySelector('.showcase-btn-qv') as HTMLButtonElement;
     expect(qvBtn).toBeTruthy();

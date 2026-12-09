@@ -28,23 +28,25 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1.25rem;
-  color: #ffffff;
   flex-shrink: 0;
 
-  .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-md);
-    background: linear-gradient(135deg, #2a9d8f, #f56523);
-    color: var(--color-white);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.0625rem;
+  .brand-logo-img {
+    display: block;
+    height: 44px;
+    width: auto;
+    max-width: 140px;
+    object-fit: contain;
+    background: transparent;
+
+    @media (min-width: 768px) {
+      height: 50px;
+      max-width: 170px;
+    }
+
+    @media (min-width: 1024px) {
+      height: 54px;
+      max-width: 190px;
+    }
   }
 }
 
@@ -166,6 +168,43 @@
     font-weight: 600;
     color: #eaf6f4;
     &:hover { color: #ffffff; text-decoration: underline; }
+  }
+
+  .buyer-wishlist-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #eaf6f4;
+    white-space: nowrap;
+
+    svg {
+      width: 14px;
+      height: 14px;
+      color: #f56523;
+      fill: #f56523;
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+  }
+
+  .wishlist-count-pill {
+    min-width: 18px;
+    height: 18px;
+    padding-inline: 0.3rem;
+    border-radius: 999px;
+    background: #f56523;
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .buyer-name {

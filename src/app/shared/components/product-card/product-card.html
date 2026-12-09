@@ -86,25 +86,11 @@
         {{ product().stock > 0 ? 'In Stock (' + product().stock + ')' : 'Out of Stock' }}
       </span>
 
-      <div class="card-actions">
-        <button
-          type="button"
-          class="btn btn-primary btn-sm add-to-cart-btn"
-          [disabled]="product().stock === 0"
-          (click)="onAddToCart($event)"
-        >
-          {{ product().stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
-        </button>
-
-        <button
-          type="button"
-          class="btn btn-sm buy-now-btn"
-          [disabled]="product().stock === 0"
-          (click)="onBuyNow($event)"
-        >
-          Buy Now
-        </button>
-      </div>
+      <app-product-card-actions
+        [product]="product()"
+        (addToCart)="addToCart.emit($event)"
+        (buyNow)="buyNow.emit($event)"
+      />
     </div>
   </div>
 </article>

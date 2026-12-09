@@ -1,0 +1,82 @@
+<div class="sup-page">
+  <div class="page-head">
+    <div>
+      <h1>My Advertisements</h1>
+      <p>
+        Create and monitor electronics advertisement campaigns. Campaigns require Admin approval
+        before going live.
+      </p>
+    </div>
+    <a routerLink="/supplier/advertisements/new" class="btn-sup-primary">
+      + Create Advertisement
+    </a>
+  </div>
+
+  <div class="kpi-grid" aria-label="Advertisement summary">
+    <div class="kpi-card card">
+      <span class="kpi-label">Total Campaigns</span>
+      <strong class="kpi-value">{{ totalCount() }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span class="kpi-label">Pending Approval</span>
+      <strong class="kpi-value is-pending">{{ pendingCount() }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span class="kpi-label">Active Campaigns</span>
+      <strong class="kpi-value is-active">{{ activeCount() }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span class="kpi-label">Rejected Campaigns</span>
+      <strong class="kpi-value is-rejected">{{ rejectedCount() }}</strong>
+    </div>
+    <div class="kpi-card card">
+      <span class="kpi-label">Expired Campaigns</span>
+      <strong class="kpi-value is-expired">{{ expiredCount() }}</strong>
+    </div>
+  </div>
+
+  @if (myCampaigns().length > 0) {
+    <div class="table-card card">
+      <table>
+        <thead>
+          <tr>
+            <th>Campaign Name</th>
+            <th>Product</th>
+            <th>Placement</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Budget</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (campaign of myCampaigns(); track campaign.id) {
+            <tr>
+              <td>
+                <strong class="campaign-title">{{ campaign.campaignName }}</strong>
+              </td>
+              <td>{{ getProductName(campaign.productId) }}</td>
+              <td>{{ adService.formatPlacementShort(campaign.placements) }}</td>
+              <td>{{ campaign.startDate }}</td>
+              <td>{{ campaign.endDate }}</td>
+              <td>LKR {{ campaign.budget | number }}</td>
+              <td><app-status-badge [status]="campaign.status" /></td>
+              <td>
+                <a [routerLink]="['/supplier/advertisements', campaign.id]" class="view-link">
+                  View Details
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty-state
+      title="No advertisement campaigns yet"
+      description="Create your first advertisement campaign to promote an approved electronics product."
+    />
+  }
+</div>
+

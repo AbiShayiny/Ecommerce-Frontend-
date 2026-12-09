@@ -1,8 +1,7 @@
 <header class="navbar">
   <div class="container navbar-inner">
-    <a routerLink="/" class="brand" (click)="closeMobileMenu()">
-      <span class="brand-mark">B</span>
-      <span class="brand-text">BIDLIFY</span>
+    <a routerLink="/" class="brand" aria-label="BIDLIFY Home" (click)="closeMobileMenu()">
+      <img src="images/bidlify-logo.png" alt="BIDLIFY" class="brand-logo-img" />
     </a>
 
     <app-catalog-search-bar
@@ -136,6 +135,15 @@
       @if (auth.currentBuyer(); as buyer) {
         <div class="buyer-pill">
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
+          <a routerLink="/buyer/wishlist" class="buyer-wishlist-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            <span>My Wishlist</span>
+            @if (wishlist.count() > 0) {
+              <span class="wishlist-count-pill">{{ wishlist.count() }}</span>
+            }
+          </a>
           <span class="buyer-name">{{ buyer.name }}</span>
           <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="auth.signOutBuyer()">
             Sign out
@@ -181,6 +189,12 @@
       <button type="button" class="mobile-nav-btn" (click)="openAiAssistant()">AI Assistant</button>
       @if (auth.currentBuyer()) {
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
+        <a routerLink="/buyer/wishlist" class="mobile-wishlist-link" (click)="closeMobileMenu()">
+          My Wishlist
+          @if (wishlist.count() > 0) {
+            <span>({{ wishlist.count() }})</span>
+          }
+        </a>
         <button type="button" class="mobile-nav-btn" (click)="auth.signOutBuyer(); closeMobileMenu()">
           Sign out
         </button>

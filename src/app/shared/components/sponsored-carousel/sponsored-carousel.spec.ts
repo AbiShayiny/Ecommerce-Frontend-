@@ -45,8 +45,9 @@ describe('SponsoredCarouselComponent (Unified Arc Gallery Cards)', () => {
       );
       expect(card.querySelector('.arc-card-price')?.textContent).toContain('LKR');
       expect(card.querySelector('.arc-btn-qv')?.textContent?.trim()).toBe('Quick View');
-      expect(card.querySelector('.arc-btn-cart')?.textContent?.trim()).toBe('Add to Cart');
-      expect(card.querySelector('.arc-btn-buy')?.textContent?.trim()).toBe('Buy Now');
+      expect(card.querySelector('.add-to-cart-btn')?.getAttribute('title')).toBe('Add to Cart');
+      expect(card.querySelector('.bid-btn')?.textContent?.trim()).toBe('Bid');
+      expect(card.querySelector('.buy-now-btn')?.textContent?.trim()).toBe('Buy Now');
     });
 
     const activeCard = el.querySelector('.arc-card-unit.is-active') as HTMLElement;
@@ -95,8 +96,8 @@ describe('SponsoredCarouselComponent (Unified Arc Gallery Cards)', () => {
     fixture.componentInstance.addToCart.subscribe(addSpy);
     fixture.componentInstance.buyNow.subscribe(buySpy);
 
-    (activeCard.querySelector('.arc-btn-cart') as HTMLButtonElement).click();
-    (activeCard.querySelector('.arc-btn-buy') as HTMLButtonElement).click();
+    (activeCard.querySelector('.add-to-cart-btn') as HTMLButtonElement).click();
+    (activeCard.querySelector('.buy-now-btn') as HTMLButtonElement).click();
     expect(addSpy).toHaveBeenCalledWith({ product: activeItem.product, quantity: 1 });
     expect(buySpy).toHaveBeenCalledWith({ product: activeItem.product, quantity: 1 });
     expect(el.querySelector('app-product-quick-view-modal .qv-modal')).toBeNull();

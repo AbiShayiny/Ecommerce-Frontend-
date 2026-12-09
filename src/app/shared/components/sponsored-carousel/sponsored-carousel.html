@@ -104,22 +104,12 @@
                     >
                       Quick View
                     </button>
-                    <button
-                      type="button"
-                      class="arc-btn arc-btn-cart"
-                      [disabled]="item.product.stock === 0"
-                      (click)="onAddToCartClick($event, item.product)"
-                    >
-                      Add to Cart
-                    </button>
-                    <button
-                      type="button"
-                      class="arc-btn arc-btn-buy"
-                      [disabled]="item.product.stock === 0"
-                      (click)="onBuyNowClick($event, item.product)"
-                    >
-                      Buy Now
-                    </button>
+                    <app-product-card-actions
+                      [product]="item.product"
+                      [handleBuyNowInternally]="false"
+                      (addToCart)="addToCart.emit({ product: $event, quantity: 1 })"
+                      (buyNow)="buyNow.emit({ product: $event, quantity: 1 })"
+                    />
                   </div>
                 </div>
               </article>

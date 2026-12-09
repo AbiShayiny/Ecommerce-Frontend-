@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AiAssistantService } from '../../../core/services/ai-assistant.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PortalService } from '../../../core/services/portal.service';
+import { WishlistService } from '../../../core/services/wishlist.service';
 import { SupplierRegisterComponent } from '../../../features/supplier/pages/register/register';
 import { CatalogSearchBarComponent } from '../catalog-search-bar/catalog-search-bar';
 
@@ -17,6 +18,7 @@ export class NavbarComponent {
   protected readonly auth = inject(AuthService);
   protected readonly ai = inject(AiAssistantService);
   protected readonly portal = inject(PortalService);
+  protected readonly wishlist = inject(WishlistService);
   private readonly router = inject(Router);
   private readonly notificationMenu = viewChild<ElementRef<HTMLElement>>('notificationMenu');
 
