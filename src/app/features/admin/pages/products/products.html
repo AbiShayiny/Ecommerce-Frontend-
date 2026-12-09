@@ -9,14 +9,14 @@
       @if (result(); as data) {
         @if (!data.items.length) { <p>No pending images on this page.</p> }
         @else { <table><thead><tr><th>Product</th><th>Supplier</th><th>Image</th><th>Action</th></tr></thead><tbody>
-          @for (item of data.items; track item.imageId) { <tr><td><strong>{{ item.productName }}</strong><div class="sub">Product #{{ item.productId }}</div></td><td>{{ item.supplierBusinessName }}</td><td>#{{ item.imageId }} · {{ item.moderationStatus }}</td><td><button type="button" class="link-btn" [disabled]="saving()" (click)="inspect(item)">Review</button></td></tr> }
+          @for (item of data.items; track item.imageId) { <tr><td><strong>{{ item.productName }}</strong><div class="sub">Product #{{ item.productId }}</div></td><td>{{ item.supplierBusinessName }}</td><td>#{{ item.imageId }} ï¿½ {{ item.moderationStatus }}</td><td><button type="button" class="link-btn" [disabled]="saving()" (click)="inspect(item)">Review</button></td></tr> }
         </tbody></table> }
-        <div><button type="button" [disabled]="saving() || !data.hasPreviousPage" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} · {{ data.totalCount }} pending images <button type="button" [disabled]="saving() || !data.hasNextPage" (click)="go(data.page + 1)">Next</button></div>
+        <div><button type="button" [disabled]="saving() || !data.hasPreviousPage" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} ï¿½ {{ data.totalCount }} pending images <button type="button" [disabled]="saving() || !data.hasNextPage" (click)="go(data.page + 1)">Next</button></div>
       }
     </div>
     @if (selected(); as item) { <aside class="detail-card card">
       <div class="detail-head"><h2>{{ item.productName }}</h2><span>{{ item.moderationStatus }}</span></div>
-      <app-admin-image-preview [productId]="item.productId" [imageId]="item.imageId" />
+      <app-admin-image-preview [authorityVersion]="dataVersion" [productId]="item.productId" [imageId]="item.imageId" />
       <div class="kv-list"><div><span>Supplier</span><strong>{{ item.supplierBusinessName }} (#{{ item.supplierId }})</strong></div><div><span>Product status</span><strong>{{ item.productStatus }}</strong></div><div><span>Product moderation</span><strong>{{ item.productModerationStatus }}</strong></div><div><span>Supplier approval</span><strong>{{ item.supplierApprovalStatus }}</strong></div><div><span>Supplier account</span><strong>{{ item.supplierAccountActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Category</span><strong>{{ item.categoryActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Image order</span><strong>{{ item.displayOrder }}</strong></div></div>
       <p>Image approval does not itself publish the product. Existing approved images remain governed by the backend.</p>
       <div class="action-row"><button type="button" class="btn-adm-primary" [disabled]="saving()" (click)="confirm('approve-image')">Approve image</button><button type="button" class="btn-adm-danger" [disabled]="saving()" (click)="confirm('reject-image')">Reject image</button></div>

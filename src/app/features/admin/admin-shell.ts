@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { AccountProfileService } from '../../core/services/account-profile.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/portal-layout/portal-layout';
@@ -7,7 +7,7 @@ import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/porta
 @Component({
   selector: 'app-admin-shell',
   standalone: true,
-  imports: [PortalLayoutComponent],
+  imports: [PortalLayoutComponent, RouterOutlet],
   styles: [':host { --bidlify-navy: #242424; --bidlify-navy-dark: #1a1a1a; }'],
   template: `
     @if (auth.isAdminSignedIn()) { <app-portal-layout
@@ -16,7 +16,7 @@ import { PortalLayoutComponent, PortalNavItem } from '../../shared/layouts/porta
       [userSubtitle]="profile.profile()?.email || ''"
       [navItems]="navItems()"
       (signOut)="onSignOut()"
-    /> }
+    ><router-outlet /></app-portal-layout> }
   `,
 })
 export class AdminShellComponent {

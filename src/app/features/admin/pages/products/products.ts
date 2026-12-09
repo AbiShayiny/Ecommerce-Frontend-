@@ -9,31 +9,31 @@ type Decision = 'approve-image' | 'reject-image' | 'suspend-product' | 'reinstat
 @Component({ selector: 'app-admin-products', standalone: true, imports: [FormsModule, AdminImagePreviewComponent], templateUrl: './products.html', styleUrl: './products.scss' })
 export class AdminProductsComponent {
   private readonly api = inject(AdminProductsApi); private readonly auth = inject(AuthService); private readonly destroy = inject(DestroyRef);
-  private listVersion = 0; private mutationVersion = 0;
+  private listVersion = 0; private mutationVersion = 0; private effectVersion = -1; protected dataVersion = -1; private selectionVersion = -1; private confirmationVersion = -1;
   protected readonly page = signal(1); protected readonly result = signal<PendingProductImages | null>(null);
   protected readonly loading = signal(false); protected readonly listError = signal(''); protected readonly selected = signal<PendingProductImage | null>(null);
   protected readonly decision = signal<Decision | null>(null); protected readonly reason = signal(''); protected readonly saving = signal(false); protected readonly error = signal(''); protected readonly feedback = signal('');
   constructor() {
-    effect(() => { const session = this.auth.session(); this.listVersion++; this.mutationVersion++; this.result.set(null); this.selected.set(null); this.decision.set(null); this.reason.set(''); this.loading.set(false); this.saving.set(false); this.listError.set(''); this.error.set(''); this.feedback.set(''); if (session.status === 'authenticated' && session.role === 'Admin') untracked(() => this.load()); });
+    effect(() => { const session = this.auth.session(); const version = this.auth.sessionVersion(); if (session.status === 'authenticated' && session.role === 'Admin' && version === this.effectVersion) return; this.effectVersion = session.status === 'authenticated' && session.role === 'Admin' ? version : -1; this.dataVersion = this.selectionVersion = this.confirmationVersion = -1; this.listVersion++; this.mutationVersion++; this.result.set(null); this.selected.set(null); this.decision.set(null); this.reason.set(''); this.loading.set(false); this.saving.set(false); this.listError.set(''); this.error.set(''); this.feedback.set(''); if (session.status === 'authenticated' && session.role === 'Admin') untracked(() => this.load()); });
     this.destroy.onDestroy(() => { this.listVersion++; this.mutationVersion++; });
   }
   private valid(version: number): boolean { return !this.destroy.destroyed && this.auth.sessionVersion() === version && this.auth.isAdminSignedIn(); }
   protected load(): void {
     if (!this.auth.isAdminSignedIn()) return;
-    const request = ++this.listVersion, session = this.auth.sessionVersion(); this.loading.set(true); this.listError.set(''); this.result.set(null);
-    this.api.pending(this.page()).subscribe({ next: data => { if (request === this.listVersion && this.valid(session)) { this.result.set(data); this.loading.set(false); } }, error: error => { if (request === this.listVersion && this.valid(session)) { this.loading.set(false); this.listError.set(this.errorMessage(error)); } } });
+    const request = ++this.listVersion, session = this.auth.sessionVersion(); this.loading.set(true); this.dataVersion = this.selectionVersion = this.confirmationVersion = -1; this.selected.set(null); this.decision.set(null); this.listError.set(''); this.result.set(null);
+    this.api.pending(this.page()).subscribe({ next: data => { if (request === this.listVersion && this.valid(session)) { this.dataVersion = session; this.result.set(data); this.loading.set(false); } }, error: error => { if (request === this.listVersion && this.valid(session)) { this.loading.set(false); this.listError.set(this.errorMessage(error)); } } });
   }
   protected go(page: number): void { if (this.saving()) return; this.selected.set(null); this.decision.set(null); this.page.set(page); this.load(); }
-  protected inspect(item: PendingProductImage): void { if (this.saving() || !this.auth.isAdminSignedIn()) return; this.selected.set(item); this.decision.set(null); this.error.set(''); this.feedback.set(''); }
+  protected inspect(item: PendingProductImage): void { if (this.saving() || !this.auth.isAdminSignedIn() || this.dataVersion !== this.auth.sessionVersion() || !this.result()?.items.includes(item)) return; this.selectionVersion = this.dataVersion; this.selected.set(item); this.decision.set(null); this.error.set(''); this.feedback.set(''); }
   protected confirm(action: Decision): void {
-    const item = this.selected(); if (!item || this.saving() || !this.auth.isAdminSignedIn()) return;
+    const item = this.selected(); if (!item || this.selectionVersion !== this.auth.sessionVersion() || this.saving() || !this.auth.isAdminSignedIn()) return;
     if ((action === 'approve-image' || action === 'reject-image') && item.moderationStatus !== 'Pending') return;
     if (action === 'suspend-product' && item.productModerationStatus !== 'Active' || action === 'reinstate-product' && item.productModerationStatus !== 'Suspended') return;
-    this.decision.set(action); this.reason.set(''); this.error.set(''); this.feedback.set('');
+    this.confirmationVersion = this.selectionVersion; this.decision.set(action); this.reason.set(''); this.error.set(''); this.feedback.set('');
   }
   protected submit(): void {
     const item = this.selected(), action = this.decision(), reason = this.reason().trim();
-    if (!item || !action || this.saving() || !this.auth.isAdminSignedIn()) return;
+    if (!item || !action || this.selectionVersion !== this.auth.sessionVersion() || this.confirmationVersion !== this.auth.sessionVersion() || this.saving() || !this.auth.isAdminSignedIn()) return;
     if ((action === 'approve-image' || action === 'reject-image') && item.moderationStatus !== 'Pending' || action === 'suspend-product' && item.productModerationStatus !== 'Active' || action === 'reinstate-product' && item.productModerationStatus !== 'Suspended') return;
     if ((action === 'reject-image' || action === 'suspend-product') && (!reason || (action === 'reject-image' && reason.length > 1000))) { this.error.set('A reason is required; image rejection reasons must be at most 1000 characters.'); return; }
     const request = ++this.mutationVersion, session = this.auth.sessionVersion(); this.saving.set(true); this.error.set('');

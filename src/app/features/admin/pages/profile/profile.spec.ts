@@ -12,9 +12,21 @@ function setup() {
   const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin-id', expiresAt: Date.now() + 60000 }); let version = 1;
   TestBed.configureTestingModule({ imports: [AdminProfileComponent], providers: [provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: AuthService, useValue: { session, sessionVersion: () => version, isAdminSignedIn: () => session().status === 'authenticated' && (session() as any).role === 'Admin', invalidate: vi.fn() } }] });
   TestBed.inject(ApiAccessToken).set('token'); const http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl), fixture = TestBed.createComponent(AdminProfileComponent); fixture.detectChanges();
-  return { http, urls, fixture, c: fixture.componentInstance as any, invalidate: () => { version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); } };
+  return { http, urls, fixture, c: fixture.componentInstance as any, session, renew: () => { version++; session.set({ status: 'authenticated', role: 'Admin', userId: 'admin-id', expiresAt: Date.now() + 60000 }); }, switchBeforeEffect: () => { version++; session.set({ status: 'authenticated', role: 'Admin', userId: 'other', expiresAt: Date.now() + 60000 }); }, invalidate: () => { version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); } };
 }
 describe('Admin profile', () => {
+  it('does not send an old confirmation after a same-role account switch before effects', () => {
+    const { http, urls, fixture, c, switchBeforeEffect } = setup(), url = urls.resolve('admin/profile');
+    http.expectOne(url).flush(profile); c.prepare('remove'); switchBeforeEffect(); c.save();
+    http.expectNone(url); fixture.destroy(); http.verify();
+  });
+  it('retains a confirmation across a same-session refresh but rejects a new session for the same account', () => {
+    const { http, urls, fixture, c, session, renew } = setup(), url = urls.resolve('admin/profile');
+    http.expectOne(url).flush(profile); c.prepare('remove');
+    session.set({ status: 'authenticated', role: 'Admin', userId: 'admin-id', expiresAt: Date.now() + 120000 }); fixture.detectChanges();
+    expect(c.decision()).toBe('remove'); http.expectNone(url);
+    renew(); c.save(); http.expectNone(url); fixture.destroy(); http.verify();
+  });
   it('reads profile and sends trimmed phone with confirmation, duplicate protection and refresh', () => {
     const { http, urls, fixture, c } = setup(), url = urls.resolve('admin/profile'); expect(fixture.nativeElement.textContent).toContain('Loading profile');
     const get = http.expectOne(url); expect(get.request.method).toBe('GET'); expect(get.request.headers.get('Authorization')).toBe('Bearer token'); get.flush(profile); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('admin@example.test');

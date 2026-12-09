@@ -18,12 +18,26 @@ function setup() {
   TestBed.configureTestingModule({ imports: [AdminCategoriesComponent], providers: [provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: AuthService, useValue: { session, sessionVersion: () => version, isAdminSignedIn: () => session().status === 'authenticated' && (session() as any).role === 'Admin', invalidate: vi.fn() } }] });
   TestBed.inject(ApiAccessToken).set('test-token');
   const fixture = TestBed.createComponent(AdminCategoriesComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
-  return { fixture, component: fixture.componentInstance as any, http, urls, session, switchSession: () => { version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); } };
+  return { fixture, component: fixture.componentInstance as any, http, urls, session, switchBeforeEffect: () => { version++; session.set({ status: 'authenticated', role: 'Admin', userId: 'other', expiresAt: Date.now() + 60000 }); }, switchSession: () => { version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); } };
 }
 function list(http: HttpTestingController, urls: ApiUrl) { return http.expectOne(urls.resolve('admin/categories')); }
 function detail(http: HttpTestingController, urls: ApiUrl, id: number) { return http.expectOne(urls.resolve(`admin/categories/${id}`)); }
 
 describe('Admin category management', () => {
+  it.each(['create', 'update', 'deactivate', 'reactivate'])('does not dispatch stale %s after a same-role switch before effects', action => {
+    const { fixture, component: c, http, urls, switchBeforeEffect } = setup(); list(http, urls).flush(data);
+    if (action === 'create') { c.name.set('New'); c.parentId.set(1); c.prepareSave(); }
+    else { const item = action === 'reactivate' ? inactive : child; c.view(item.id); detail(http, urls, item.id).flush(item); if (action === 'update') { c.edit(); c.prepareSave(); } else c.prepareStatus(action); }
+    expect(c.confirmation()).not.toBeNull(); switchBeforeEffect(); c.submit();
+    expect(http.match(r => r.method !== 'GET')).toHaveLength(0); fixture.destroy(); http.verify();
+  });
+  it('keeps the draft and confirmation when the same session refreshes', () => {
+    const { fixture, component: c, http, urls, session } = setup(); list(http, urls).flush(data);
+    c.name.set('New'); c.parentId.set(1); c.prepareSave();
+    session.set({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 120000 }); fixture.detectChanges();
+    expect(c.name()).toBe('New'); expect(c.confirmation()).toBe('save'); c.submit();
+    const request = list(http, urls); expect(request.request.method).toBe('POST'); request.flush({}, { status: 409, statusText: 'Conflict' }); fixture.destroy(); http.verify();
+  });
   it('renders authenticated hierarchy and loads parent and child details', () => {
     const { fixture, component: c, http, urls } = setup();
     expect(fixture.nativeElement.textContent).toContain('Loading categories'); const request = list(http, urls); expect(request.request.headers.get('Authorization')).toBe('Bearer test-token'); request.flush(data); fixture.detectChanges();

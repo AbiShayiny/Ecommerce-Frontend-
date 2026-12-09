@@ -8,6 +8,14 @@ import { ApiUrl } from '../../../../core/api/api-url';
 import { AuthService, SessionState } from '../../../../core/services/auth.service';
 import { AdminImagePreviewComponent } from './admin-image-preview';
 describe('Admin private product image preview', () => {
+  it('hides old content and refuses stale retrieval before reset effects', () => {
+    URL.createObjectURL=vi.fn().mockReturnValue('blob:old'); URL.revokeObjectURL=vi.fn();
+    const session=signal<SessionState>({status:'authenticated',role:'Admin',userId:'a',expiresAt:Date.now()+60000}); let version=1;
+    TestBed.configureTestingModule({imports:[AdminImagePreviewComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>version,isAdminSignedIn:()=>session().status==='authenticated'}}]});
+    const fixture=TestBed.createComponent(AdminImagePreviewComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl),c=fixture.componentInstance as any;
+    fixture.componentRef.setInput('productId',42); fixture.componentRef.setInput('imageId',7); fixture.detectChanges(); c.open(); http.expectOne(urls.resolve('admin/products/42/images/7')).flush(new Blob(['x'],{type:'image/png'}));
+    version++; session.set({status:'authenticated',role:'Admin',userId:'b',expiresAt:Date.now()+60000}); expect(c.visibleUrl()).toBeNull(); c.open(); http.expectNone(urls.resolve('admin/products/42/images/7')); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:old'); fixture.destroy(); http.verify();
+  });
   it('authenticates blob requests, checks type, and cleans up on replacement, session change and destruction', () => {
     URL.createObjectURL = vi.fn().mockReturnValueOnce('blob:first').mockReturnValueOnce('blob:second'); URL.revokeObjectURL = vi.fn();
     const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 }); let version = 1;

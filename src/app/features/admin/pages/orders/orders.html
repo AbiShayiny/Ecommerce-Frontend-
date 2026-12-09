@@ -1,75 +1,19 @@
-<div class="adm-page">
-  <div class="page-head">
-    <h1>Order Management</h1>
-    <p>Monitor all Click &amp; Collect electronics orders across buyers and suppliers.</p>
-  </div>
-
-  <div class="filters-bar card">
-    <input type="search" placeholder="Search order ref, buyer, supplier..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Order Statuses</option>
-      <option value="Pending Payment">Pending Payment</option>
-      <option value="Payment Submitted">Payment Submitted</option>
-      <option value="Confirmed">Confirmed</option>
-      <option value="Ready for Pickup">Ready for Pickup</option>
-      <option value="Collected">Collected</option>
-      <option value="Cancelled">Cancelled</option>
-    </select>
-    <select [ngModel]="paymentFilter()" (ngModelChange)="paymentFilter.set($event)">
-      <option value="all">All Payment Statuses</option>
-      <option value="Pending">Pending</option>
-      <option value="Verified">Verified</option>
-      <option value="Flagged">Flagged</option>
-    </select>
-    <input type="date" [ngModel]="dateFilter()" (ngModelChange)="dateFilter.set($event)" aria-label="Filter by date" />
-  </div>
-
-  <div class="split-layout">
-    <div class="table-card card">
-      <table>
-        <thead><tr><th>Order</th><th>Buyer / Supplier</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>
-          @for (o of filteredOrders(); track o.id) {
-            <tr>
-              <td><strong>{{ o.orderNumber }}</strong><div class="sub">{{ o.createdAt }}</div></td>
-              <td>{{ o.buyerName }}<div class="sub">{{ o.supplierName }}</div></td>
-              <td>LKR {{ o.totalAmount | number }}</td>
-              <td><app-status-badge [status]="o.status" /></td>
-              <td><button type="button" class="link-btn" (click)="selectedOrder.set(o)">Details</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    @if (selectedOrder(); as o) {
-      <aside class="detail-card card">
-        <div class="detail-head">
-          <h2>{{ o.orderNumber }}</h2>
-          <app-status-badge [status]="o.status" />
-        </div>
-        <div class="kv-list">
-          <div><span>Buyer</span><strong>{{ o.buyerName }} ({{ o.buyerEmail }})</strong></div>
-          <div><span>Supplier</span><strong>{{ o.supplierName }}</strong></div>
-          <div><span>Collection Branch</span><strong>{{ o.pickupBranchName }}</strong></div>
-          <div><span>Payment</span><strong>{{ o.paymentMethod }} ({{ o.paymentStatus }})</strong></div>
-        </div>
-        <div class="items-mini">
-          @for (item of o.items; track item.productId) {
-            <div>{{ item.productName }} × {{ item.quantity }}</div>
-          }
-        </div>
-        <div class="form-field">
-          <label for="adm-ord-st">Update Permitted Status</label>
-          <select id="adm-ord-st" [ngModel]="o.status" (ngModelChange)="updateStatus(o, $event)">
-            <option value="Confirmed">Confirmed</option>
-            <option value="Ready for Pickup">Ready for Pickup</option>
-            <option value="Collected">Collected</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-      </aside>
-    }
-  </div>
+﻿<div class="adm-page">
+  <div class="page-head"><h1>Order Management</h1><p>Read-only order summaries. Names, dates, line items and fulfillment details are not available in this view.</p></div>
+  <form (ngSubmit)="load(1)">
+    <label>Order ID <input name="orderId" [(ngModel)]="orderId"></label>
+    <label>Buyer user ID <input name="buyerUserId" [(ngModel)]="buyerUserId"></label>
+    <label>Supplier ID <input name="supplierId" [(ngModel)]="supplierId" inputmode="numeric"></label>
+    <label>Order payment state <select name="state" [(ngModel)]="orderState"><option value="">All</option><option value="AwaitingPayment">Awaiting payment</option><option value="PaymentConfirmed">Payment confirmed</option></select></label>
+    <label>Payment method <select name="method" [(ngModel)]="method"><option value="">All</option><option value="OnlinePaymentAndCollect">Online payment and collect</option><option value="PayOnCollection">Pay on collection</option></select></label>
+    <label>Payment status <select name="payment" [(ngModel)]="payment"><option value="">All</option><option value="Unpaid">Unpaid</option><option value="PendingSupplierVerification">Pending supplier verification</option><option value="Paid">Paid</option></select></label>
+    <button type="submit">Apply filters</button>
+  </form>
+  @if (loading()) { <p>Loading orders...</p> }
+  @if (error()) { <p role="alert">{{error()}}</p><button type="button" (click)="load(1)">Retry</button> }
+  @if (page(); as result) {
+    @if (!result.items.length) { <p>No orders found.</p> }
+    @for (order of result.items; track order.orderId) { <article><h2>Order {{order.orderId}}</h2><p>Buyer user ID: {{order.buyerUserId}}</p><p>Supplier ID: {{order.supplierId}}</p><p>Total: {{order.total | number:'1.2-2'}} {{order.currency}}</p><p>Order payment state: {{orderPaymentState(order.orderPaymentState)}}</p><p>Payment method: {{paymentMethod(order.paymentMethod)}}</p><p>Payment status: {{paymentStatus(order.paymentStatus)}}</p></article> }
+    <p>Page {{result.page}} · {{result.totalCount}} orders</p><button type="button" [disabled]="result.page <= 1" (click)="load(result.page - 1)">Previous</button><button type="button" [disabled]="result.page * result.pageSize >= result.totalCount" (click)="load(result.page + 1)">Next</button>
+  }
 </div>
-

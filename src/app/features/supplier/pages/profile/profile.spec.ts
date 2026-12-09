@@ -9,6 +9,48 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SupplierProfileComponent } from './profile';
 
 describe('supplier profile integration', () => {
+  it('does not dispatch old profile or category confirmations after a same-role switch before effects', () => {
+    const version = signal(1), approved = signal(true);
+    TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });
+    const fixture = TestBed.createComponent(SupplierProfileComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
+    http.expectOne(urls.resolve('supplier/profile')).flush({ businessName: 'Business', ownerContactName: 'Owner', phone: '123', district: 'Colombo', companyDescription: null, businessOfficialMail: 'business@example.invalid', businessAddress: 'Address', cityOrTown: 'City', ownerResidentialAddress: 'Residence' }, { headers: { ETag: '"AAAAAAAAAAA="' } });
+    http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [3] }); http.expectOne(urls.resolve('categories')).flush([]);
+    const c = fixture.componentInstance as any; c.prepare(); c.prepareCategories(); version.set(2); c.save(); c.saveCategories();
+    expect(http.match(r => r.method !== 'GET')).toHaveLength(0); fixture.destroy(); http.verify();
+  });
+  it('requires loaded categories and rejects stale in-flight mutation responses', () => {
+    const version = signal(1), approved = signal(true);
+    TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });
+    const fixture = TestBed.createComponent(SupplierProfileComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
+    const c = fixture.componentInstance as any; c.prepareCategories(); c.saveCategories(); http.expectNone(r => r.method === 'PUT');
+    http.expectOne(urls.resolve('supplier/profile')).flush({}, { status: 404, statusText: 'Not Found' });
+    http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [3] }); http.expectOne(urls.resolve('categories')).flush([]);
+    c.prepareCategories(); c.saveCategories(); const mutation = http.expectOne(urls.resolve('supplier/categories'));
+    version.set(2); mutation.flush(null); expect(c.message()).toBe(''); http.expectNone(r => r.method === 'GET');
+    fixture.destroy(); http.verify();
+  });
+  it('preserves a Supplier draft through same-session access-token refresh', () => {
+    const session = signal({ expiresAt: 1 }), version = 1;
+    TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: () => version, isApprovedSupplier: () => session().expiresAt > 0 } }] });
+    const fixture = TestBed.createComponent(SupplierProfileComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
+    http.expectOne(urls.resolve('supplier/profile')).flush({ businessName: 'Business', ownerContactName: 'Owner', phone: '123', district: 'Colombo', companyDescription: null, businessOfficialMail: 'business@example.invalid', businessAddress: 'Address', cityOrTown: 'City', ownerResidentialAddress: 'Residence' }, { headers: { ETag: '"AAAAAAAAAAA="' } });
+    http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [] }); http.expectOne(urls.resolve('categories')).flush([]);
+    const c = fixture.componentInstance as any; c.form.phone = '456'; c.prepare(); c.prepareCategories();
+    session.set({ expiresAt: 2 }); fixture.detectChanges();
+    expect(c.form.phone).toBe('456'); expect(c.confirmProfile()).toBe(true); expect(c.confirmCategories()).toBe(true); http.expectNone(r => r.method === 'GET');
+    c.save(); const put = http.expectOne(urls.resolve('supplier/profile')); expect(put.request.headers.get('If-Match')).toBe('"AAAAAAAAAAA="'); put.flush({}, { status: 412, statusText: 'Precondition Failed' });
+    fixture.destroy(); http.verify();
+  });
+  it('does not reconcile an old profile mutation after switching accounts', () => {
+    const version = signal(1), approved = signal(true), invalidate = vi.fn();
+    TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }, { provide: AccountProfileService, useValue: { invalidateSupplier: invalidate } }] });
+    const fixture = TestBed.createComponent(SupplierProfileComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl); fixture.detectChanges();
+    http.expectOne(urls.resolve('supplier/profile')).flush({ businessName: 'Business', ownerContactName: 'Owner', phone: '123', district: 'Colombo', companyDescription: null, businessOfficialMail: 'business@example.invalid', businessAddress: 'Address', cityOrTown: 'City', ownerResidentialAddress: 'Residence' }, { headers: { ETag: '"AAAAAAAAAAA="' } });
+    http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [] }); http.expectOne(urls.resolve('categories')).flush([]);
+    const c = fixture.componentInstance as any; c.prepare(); c.save(); const mutation = http.expectOne(urls.resolve('supplier/profile'));
+    version.set(2); mutation.flush({}); expect(c.message()).toBe(''); expect(invalidate).not.toHaveBeenCalled(); http.expectNone(r => r.method === 'GET');
+    fixture.destroy(); http.verify();
+  });
   it('loads assigned categories and saves only editable profile fields with the ETag, once', () => {
     const version = signal(1); const approved = signal(true);
     TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });
@@ -20,7 +62,7 @@ describe('supplier profile integration', () => {
     const component = fixture.componentInstance as any; component.prepare(); component.save(); component.save();
     const put = http.expectOne(urls.resolve('supplier/profile')); expect(put.request.method).toBe('PUT'); expect(put.request.headers.get('If-Match')).toBe('"AAAAAAAAAAA="'); expect(put.request.body).toEqual({ phone: '123', district: 'Colombo', companyDescription: null, businessOfficialMail: 'owner@example.invalid', businessAddress: 'Address', cityOrTown: 'City', ownerResidentialAddress: 'Residence' });
     put.flush({}, { status: 412, statusText: 'Precondition Failed' }); expect(component.error()).toContain('changed elsewhere'); expect(component.profile().businessName).toBe('Example');
-    component.confirmCategories.set(true); component.saveCategories(); component.saveCategories(); const categoryPut = http.expectOne(urls.resolve('supplier/categories')); expect(categoryPut.request.body).toEqual({ categoryIds: [3] }); categoryPut.flush(null); http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [3] }); http.expectOne(urls.resolve('categories')).flush([]);
+    component.prepareCategories(); component.saveCategories(); component.saveCategories(); const categoryPut = http.expectOne(urls.resolve('supplier/categories')); expect(categoryPut.request.body).toEqual({ categoryIds: [3] }); categoryPut.flush(null); http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [3] }); http.expectOne(urls.resolve('categories')).flush([]);
     http.verify(); fixture.destroy();
   });
   it('discards responses when the supplier session changes', () => {
@@ -52,5 +94,5 @@ it('requires an authoritative reload after a missing precondition or uncertain u
 
 it('allows replacing assigned categories with an empty set', () => {
   const version=signal(1),approved=signal(true); TestBed.configureTestingModule({imports:[SupplierProfileComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{sessionVersion:version,isApprovedSupplier:approved}}]}); const fixture=TestBed.createComponent(SupplierProfileComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl); fixture.detectChanges();
-  http.expectOne(urls.resolve('supplier/profile')).flush({}, {status:404,statusText:'Not Found'}); http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush([]); const c=fixture.componentInstance as any; c.toggle(3,false); c.confirmCategories.set(true); c.saveCategories(); const req=http.expectOne(urls.resolve('supplier/categories')); expect(req.request.body).toEqual({categoryIds:[]}); req.flush(null); http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[]}); http.expectOne(urls.resolve('categories')).flush([]); expect(c.assigned()).toEqual([]); http.verify(); fixture.destroy();
+  http.expectOne(urls.resolve('supplier/profile')).flush({}, {status:404,statusText:'Not Found'}); http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush([]); const c=fixture.componentInstance as any; c.toggle(3,false); c.prepareCategories(); c.saveCategories(); const req=http.expectOne(urls.resolve('supplier/categories')); expect(req.request.body).toEqual({categoryIds:[]}); req.flush(null); http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[]}); http.expectOne(urls.resolve('categories')).flush([]); expect(c.assigned()).toEqual([]); http.verify(); fixture.destroy();
 });

@@ -12,6 +12,13 @@ const supplier = { id: 42, accountEmail: 'supplier@example.test', businessName: 
 const page = { items: [supplier], page: 1, pageSize: 20, totalCount: 21, totalPages: 2, hasPreviousPage: false, hasNextPage: true };
 
 describe('Admin supplier management', () => {
+  it.each(['approve','reject'])('does not dispatch an old %s decision before reset effects', action => {
+    const session=signal<SessionState>({status:'authenticated',role:'Admin',userId:'a',expiresAt:Date.now()+60000}); let version=1;
+    TestBed.configureTestingModule({imports:[AdminSuppliersComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>version,isAdminSignedIn:()=>session().status==='authenticated'}}]});
+    const fixture=TestBed.createComponent(AdminSuppliersComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl); fixture.detectChanges(); const c=fixture.componentInstance as any;
+    http.expectOne(r=>r.url===urls.resolve('admin/suppliers')).flush(page); c.inspect(42); http.expectOne(urls.resolve('admin/suppliers/42')).flush(supplier); c.confirm(action); c.reason.set('Reason');
+    version++; session.set({status:'authenticated',role:'Admin',userId:'b',expiresAt:Date.now()+60000}); c.submit(); http.expectNone(r=>r.method==='POST'); fixture.destroy(); http.verify();
+  });
   it('connects listing, filters, pagination, pending listing and details with bearer authorization', () => {
     const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 });
     TestBed.configureTestingModule({ imports: [AdminSuppliersComponent], providers: [provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: AuthService, useValue: { session, sessionVersion: () => 1, isAdminSignedIn: () => true, invalidate: vi.fn() } }] });

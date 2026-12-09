@@ -352,3 +352,256 @@ The page and floating widget share a Buyer-bound in-memory store and never creat
 Focused assistant, authentication and payment/collection regression: 77 tests in 11 files passed. Complete frontend suite: 351 tests in 74 files passed; production build passed with 11 existing stylesheet budget warnings. Synthetic fixtures and mocked HTTP were used; no manual browser, live backend or provider testing was performed. Staged additions and paths matched none of the selected private-key, cloud-key, credential-assignment and sensitive/generated-path patterns; such checks cannot prove sensitive data is absent. This is development integration acceptance, not production AI-service approval.
 
 All prior backend requirements remain, including review ownership discovery and reconciliation, notification backend test coverage, checkout outcome lookup, payment idempotency and reconciliation, reference concurrency and Supplier verification context, secure handover, Supplier category enforcement, product/profile/cart/review concurrency, Supplier order and collection information, Admin product/image discovery and live storage/scanning acceptance. Phase 09 remains in its separate local commit.
+
+## Phase 11A — targeted reconciliation and branch evidence (incomplete)
+
+The full hashes and independent 77-pair source comparison are recorded in [the API inventory](api-openapi-inventory.md#phase-11a--source-reconciliation-evidence-partial-audit). The 77-pair comparison confirms no route additions or removals relative to the inventory, but this audit has not completed the requested endpoint-by-endpoint frontend, contract and regression trace. Historical module and coverage totals above must not be presented as newly verified. The old endpoint matrix contains historical wording; the later Phase 09 and Phase 10 sections supersede it where applicable.
+
+The historical eight other operations include: `POST /api/auth/google/challenge`, `POST /api/auth/google/sign-in`, `PUT /api/admin/suppliers/{supplierId}/approval-status` (compatibility operation; supported approve/reject workflows exist), `PUT /api/supplier/collection-information`, `PUT /api/orders/{orderId}/payment/submission`, `POST /api/supplier/orders/{orderId}/payment/confirm`, `POST /api/assistant/conversations/{conversationId}/messages`, and `GET /api/admin/orders`. The last is backed by a read-only server operation but its Admin component uses `MOCK_ORDERS` and local-only status mutations. It needs a real read integration; status writes need a separately supported backend capability. Google depends on configuration, collection replacement lacks safe current-value retrieval, payments lack the previously documented safety capabilities, and assistant message submission lacks an enabled provider and reconciliation. These items are historical classifications plus targeted source findings, not a newly completed independent audit of each operation.
+
+Supplier `PUT /api/supplier/orders/{orderId}/pickup/confirm` defaults off (`COLLECTION_CONFIRMATION_ENABLED`), with no non-test override found; a regression test verifies both the UI and handler gate. Under the requested taxonomy it is implemented but gated rather than partial. Assuming the other historical classifications are unchanged, this changes the provisional accounting from 61 full / 8 partial / 8 other to 61 / 7 / 9; full coverage remains 61/77 = 79.2%. Do not present that provisional reclassification as a fully verified integration audit. The other historical partials are Admin private image retrieval, image moderation and product moderation; Buyer review update and deletion; and assistant conversation creation and history. Their limitations remain in the phase records above.
+
+### Unmerged reverse bidding
+
+Local `origin/feature/reverse-bidding` is `1ab113e9180cff71b02c0b8420d8f39b7bd9e6ae` (merge base with develop `96094f441ea7770b48fbaad37755aece29d8bb31`), and `origin/feature/reverse-bidding-remaining` is `a155a2bf4e6f63915b5c83477af75ffdcd7fdfd2` (merge base `c85b53ee00ecb8fe2307b49ea757455e3b45578b`). Neither tip is an ancestor of develop; the first tip is an ancestor of the second. The first branch has 10 bidding method attributes, the second has 24, including those 10; do not add them. No bidding controllers were found in the merged tree. The second branch adds a request extension route and Supplier opportunities/offers, Buyer offer comparison, awards and order conversion. Its added migrations include `20261207065013_AddReverseBiddingSettings`, `20261207082420_AddBuyerBiddingRequests`, and `20261208104547_AddBiddingOffersExtensionsAwardsAndOrders`, with bidding entities and a changed order model snapshot. No feature branch was merged or modified. Full route-by-route conflict analysis remains outstanding.
+
+The merged tree has no sponsor or bidding-named source files or controllers; the frontend has sponsored promotion and mock payment services, not evidence of a merged sponsor API. Keep these unmerged or placeholder capabilities outside the merged 77 count. Prior production release requirements in the phase history remain applicable. The 351-test / 74-file and 11-budget-warning build results are historical, not rerun here.
+
+The later branch's 24 controller operations, with constraints retained, are listed below. The first branch contains the first ten marked `*`; the remaining 14 exist only in the later tip. No bidding operations are included in the merged inventory.
+
+| Operation | Branch |
+|---|---|
+| `GET /api/admin/bidding/settings` | * |
+| `PUT /api/admin/bidding/settings` | * |
+| `GET /api/buyer/bidding/settings` | * |
+| `POST /api/buyer/bidding/requests` | * |
+| `GET /api/buyer/bidding/requests` | * |
+| `GET /api/buyer/bidding/requests/{id:long}` | * |
+| `PUT /api/buyer/bidding/requests/{id:long}` | * |
+| `DELETE /api/buyer/bidding/requests/{id:long}` | * |
+| `POST /api/buyer/bidding/requests/{id:long}/publish` | * |
+| `POST /api/buyer/bidding/requests/{id:long}/cancel` | * |
+| `POST /api/buyer/bidding/requests/{id:long}/extend` | later |
+| `GET /api/buyer/bidding/requests/{id:long}/offers` | later |
+| `GET /api/buyer/bidding/requests/{id:long}/offers/{offerId:long}` | later |
+| `GET /api/buyer/bidding/requests/{id:long}/offers/compare` | later |
+| `POST /api/buyer/bidding/requests/{id:long}/award` | later |
+| `GET /api/buyer/bidding/requests/{id:long}/award` | later |
+| `POST /api/buyer/bidding/requests/{id:long}/award/order` | later |
+| `GET /api/supplier/bidding/opportunities` | later |
+| `GET /api/supplier/bidding/opportunities/{id:long}` | later |
+| `POST /api/supplier/bidding/opportunities/{id:long}/offers` | later |
+| `GET /api/supplier/bidding/offers` | later |
+| `GET /api/supplier/bidding/offers/{id:long}` | later |
+| `PUT /api/supplier/bidding/offers/{id:long}` | later |
+| `POST /api/supplier/bidding/offers/{id:long}/withdraw` | later |
+
+The prior accepted module accounting, adjusted only for the confirmed collection gate, is provisional pending a full endpoint trace:
+
+| Module | Total | Full | Partial | Other |
+|---|---:|---:|---:|---:|
+| Categories | 9 | 9 | 0 | 0 |
+| Orders, checkout and pickup | 9 | 7 | 0 | 2 |
+| Products and images | 16 | 13 | 3 | 0 |
+| Account profiles | 6 | 6 | 0 | 0 |
+| Admin users and suppliers | 10 | 9 | 0 | 1 |
+| AI assistant | 3 | 0 | 2 | 1 |
+| Authentication | 11 | 9 | 0 | 2 |
+| Cart | 4 | 4 | 0 | 0 |
+| Notifications | 2 | 2 | 0 | 0 |
+| Payments | 2 | 0 | 0 | 2 |
+| Reviews | 4 | 2 | 2 | 0 |
+| Supplier collection information | 1 | 0 | 0 | 1 |
+| Total | 77 | 61 | 7 | 9 |
+
+## Phase 11A.1 — reverse-bidding collision and merge review
+
+The 24 later-branch bidding method/route pairs were normalized for route constraints and compared to all 77 merged pairs: zero exact overlaps and zero duplicate pairs in the later branch. The bidding paths have distinct `/api/admin/bidding`, `/api/buyer/bidding`, and `/api/supplier/bidding` prefixes, so none shares the merged operation templates. Internally `GET .../offers/compare` shares a segment position with `GET .../offers/{offerId:long}`, but `compare` does not satisfy the numeric constraint and the literal route is more specific. No conflict is established by that overlap. The feature adds nine bidding controllers and does not change or remove merged controller files in the direct tree comparison. This is source comparison, not a running routing test or proof of merge compatibility.
+
+Three added migration identifiers are `20261207065013_AddReverseBiddingSettings`, `20261207082420_AddBuyerBiddingRequests`, and `20261208104547_AddBiddingOffersExtensionsAwardsAndOrders`; `ApplicationDbContextModelSnapshot.cs` changes by roughly 740 lines in the direct comparison. Merge ordering, schema compatibility and deployment against actual database migration history remain untested. `Order.cs` adds bidding award linkage and separate bidding items; order mapping/configuration and conversion need compatibility review with existing cart checkout, pickup, payment and order-read consumers. The branch's `Program.cs` differs from merged develop in JWT/authentication registration and sets a 15-character Identity password minimum; `BuyerRegistrationService.cs` also uses a 15-character minimum while develop uses centralized `PasswordPolicy` constants. These are confirmed differences between tree tips, not proof of what a three-way merge will choose. Preserve and review merged password-policy and session behavior during any later merge. Buyer, Supplier, product eligibility, authorization and order/payment integration require merge-time testing; the review does not assert a confirmed runtime failure. Neither branch was changed.
+
+The Admin shell routing defect documented in [the integration record](frontend-backend-integration.md#phase-11a1--admin-route-and-orders-source-trace) invalidates the preceding provisional 61/7/9 accounting. The requested complete recalculation remains pending; do not use the preceding table as the current result.
+
+The Admin outlet finding affects the following 20 operations that the historical matrix classified as fully or partially integrated. Their only identified operation-specific consumers are descendants of the missing outlet: Admin categories (six), pending image listing and moderation (four), Supplier management (six), user management (three), and Admin profile update (one). Component-level tests exercise some of these clients with mocks but do not establish route reachability. Under this phase's reachable-UI standard these operations have no currently reachable supported operation-specific consumer; the implemented components are dormant. The separate shell profile GET is not included because `AccountProfileService` is injected by the shell itself.
+
+| Operation | Dormant source |
+|---|---|
+| `GET /api/admin/categories` | `src/app/features/admin/pages/categories/categories.ts` |
+| `POST /api/admin/categories` | same |
+| `GET /api/admin/categories/{id}` | same |
+| `PUT /api/admin/categories/{id}` | same |
+| `PATCH /api/admin/categories/{id}/deactivate` | same |
+| `PATCH /api/admin/categories/{id}/reactivate` | same |
+| `GET /api/admin/products/images/pending` | `src/app/features/admin/pages/products/products.ts`, `src/app/features/admin/pages/dashboard/dashboard.ts` |
+| `PUT /api/admin/products/{productId}/images/{imageId}/moderation-status` | `src/app/features/admin/pages/products/products.ts` |
+| `GET /api/admin/products/{productId}/images/{imageId}` | `src/app/features/admin/pages/products/admin-image-preview.ts` |
+| `PUT /api/admin/products/{productId}/moderation-status` | `src/app/features/admin/pages/products/products.ts` |
+| `PUT /api/admin/profile` | `src/app/features/admin/pages/profile/profile.ts` |
+| `GET /api/admin/suppliers` | `src/app/features/admin/pages/suppliers/suppliers.ts`, dashboard |
+| `GET /api/admin/suppliers/{id}` | `src/app/features/admin/pages/suppliers/suppliers.ts` |
+| `GET /api/admin/suppliers/{id}/documents/{documentType}` | `src/app/features/admin/pages/suppliers/supplier-document-preview.ts` |
+| `GET /api/admin/suppliers/pending` | `src/app/features/admin/pages/suppliers/suppliers.ts` |
+| `POST /api/admin/suppliers/{id}/approve` | same |
+| `POST /api/admin/suppliers/{id}/reject` | same |
+| `GET /api/admin/users` | `src/app/features/admin/pages/users/users.ts`, dashboard |
+| `GET /api/admin/users/{userId}` | `src/app/features/admin/pages/users/users.ts` |
+| `PUT /api/admin/users/{userId}/account-status` | same |
+
+Applying these 20 reachability changes to the previous provisional 61/7/9 yields **44 full / 4 partial / 29 other**, or 57.1% full, only if all unaffected historical classifications survive the outstanding operation-by-operation audit. This arithmetic is not a final audited coverage result. The three previously partial Admin moderation operations remain limited to pending-queue context even after routing is repaired. The compatibility approval-status endpoint has no separate UI and remains classified separately; `GET /api/admin/orders` was already counted as not integrated.
+
+## Phase 11A.2 — Admin route correction
+
+The Admin shell now imports and projects `RouterOutlet` into `PortalLayoutComponent`'s content slot. Previously the shell projected nothing, so its ten configured children could not render on direct or sidebar navigation. `/admin` continues to redirect to login; successful login defaults to the dashboard. Notifications remains a separately guarded route with its own layout. Supplier details and document review are in-page views, not nested URL routes. No other child routing defect was identified.
+
+`admin-routing.spec.ts` uses the application routes, real guard and shell with synthetic sessions and mocked HTTP. It verifies the default redirect, dashboard, users, suppliers including detail/document controls, categories, products, profile, orders, notifications, successive navigation, rejection of Buyer/Supplier/anonymous sessions, and invalidation. Existing component tests cover operation behavior and session-generation checks; routed tests establish reachability, not full backend integration. Guard, authentication transport, active-account validation, session checks and logout code were not changed. Existing tests remain the evidence for their behavior. No live document was retrieved.
+
+The orders page now displays an unavailable message and no mock data or local status controls. `GET /api/admin/orders` remains unintegrated. Supplier collection confirmation remains gated. No production gates were enabled.
+
+The following reassessment supersedes the dormant status in the preceding table. All rows are reachable through the guarded Admin shell; each remains subject to Admin session authorization, backend authorization and existing state/validation checks. The component test named in each row provides mocked operation evidence, while `admin-routing.spec.ts` establishes the enclosing page renders. Detail, preview and mutation actions additionally require selecting a suitable record; successful live backend execution has not been verified here.
+
+| Operation | Restored UI consumer | Existing evidence and limits |
+|---|---|---|
+| `GET /api/admin/categories` | Categories list | `categories.spec.ts`; authenticated list |
+| `POST /api/admin/categories` | Categories create | `categories.spec.ts`; input and confirmation |
+| `GET /api/admin/categories/{id}` | Categories detail | `categories.spec.ts`; select a category |
+| `PUT /api/admin/categories/{id}` | Categories edit | `categories.spec.ts`; valid selected category |
+| `PATCH /api/admin/categories/{id}/deactivate` | Categories status | `categories.spec.ts`; state and confirmation |
+| `PATCH /api/admin/categories/{id}/reactivate` | Categories status | `categories.spec.ts`; state and confirmation |
+| `GET /api/admin/products/images/pending` | Dashboard and product queue | `dashboard.spec.ts`, `products.spec.ts`; pending items only |
+| `PUT /api/admin/products/{productId}/images/{imageId}/moderation-status` | Product queue | `products.spec.ts`; pending item and confirmation; partial queue context |
+| `GET /api/admin/products/{productId}/images/{imageId}` | Product image preview | `admin-image-preview.spec.ts`; selected pending item and image validation |
+| `PUT /api/admin/products/{productId}/moderation-status` | Product queue | `products.spec.ts`; selected pending item and state; partial queue context |
+| `PUT /api/admin/profile` | Admin profile | `profile.spec.ts`; verified matching active profile and confirmation |
+| `GET /api/admin/suppliers` | Suppliers list and dashboard | `suppliers.spec.ts`, `dashboard.spec.ts`; authenticated list |
+| `GET /api/admin/suppliers/{id}` | Supplier detail | `suppliers.spec.ts` and routed detail test; selection required |
+| `GET /api/admin/suppliers/{id}/documents/{documentType}` | Supplier identity-document review | `supplier-document-preview.spec.ts` and routed detail test; explicit preview, protected document availability |
+| `GET /api/admin/suppliers/pending` | Supplier pending view | `suppliers.spec.ts`; select pending view |
+| `POST /api/admin/suppliers/{id}/approve` | Supplier decision | `suppliers.spec.ts`; pending state, confirmation and backend document checks |
+| `POST /api/admin/suppliers/{id}/reject` | Supplier decision | `suppliers.spec.ts`; pending state, reason and confirmation |
+| `GET /api/admin/users` | Users list and dashboard | `users.spec.ts`, `dashboard.spec.ts`; authenticated list |
+| `GET /api/admin/users/{userId}` | User detail | `users.spec.ts`; select a user |
+| `PUT /api/admin/users/{userId}/account-status` | User status | `users.spec.ts`; selection and confirmation |
+
+Restoring route reachability removes the specific reason for downgrading these 20 operations. Conditional historical arithmetic returns to **61 full / 7 partial / 9 other** (including the three moderation operations with pending-queue limitations), assuming the outstanding independent audit supports the historical classifications; this is provisional, not a newly verified operation-by-operation classification. The comprehensive audit of all 77 operations and their contracts, consumers, gates, tests and remaining limitations remains incomplete.
+
+Focused tests: 7 passed. Complete suite: 358 passed in 75 files; jsdom emitted canvas-not-implemented messages. Production build passed with 11 stylesheet budget warnings.
+
+## Phase 11A.3 — Authentication, profiles and categories audit
+
+The [operation-level evidence](api-openapi-inventory.md#phase-11a3--authentication-evidence) completes 11/11 authentication, 6/6 profile and 9/9 category operations. Each of the 26 table rows is individually audit-complete for source evidence; live verification is not implied. The remaining 51 of 77 operations remain pending independent operation-by-operation review. Batch classifications: **17 fully integrated / 7 partially integrated / 2 other** (both not integrated).
+
+Seven historically full operations are now partial: Supplier and Admin profile updates, Supplier category replacement, and four Admin category mutations. Their confirmed source-level pre-dispatch session-binding gaps allow a previously confirmed action to be dispatched after a same-role account switch before the reset effect runs. Response fencing cannot retract a dispatched mutation. Bind loaded state and confirmations to the initiating session generation and verify it synchronously before dispatch; add regression tests. The Supplier profile ETag and Admin category rowVersion protect record concurrency, not actor binding. Google challenge and sign-in are not integrated because frontend transports and functional consumers are absent; this refines their earlier blocked/unconfigured description without changing the other count.
+
+Conditional overall arithmetic becomes **54 full / 14 partial / 9 other**, pending audit of the other 51 operations. Production readiness also retains the existing category descendant-depth and Supplier category-assignment enforcement requirements, Buyer profile concurrency limitations, live auth/SMTP/origin/cookie and storage/scanning acceptance, and all previously documented Backend release requirements. Supplier collection confirmation remains gated. The previous 358-test suite and successful build with 11 stylesheet budget warnings are historical; no tests or build were run during this documentation-only audit.
+
+## Phase 11A.3.1 — Session mutation isolation correction
+
+The seven profile and category mutations previously classified partial now bind loaded data and confirmations to their originating session generation and validate authority synchronously before dispatch. Same-session refresh preserves drafts; late responses remain fenced. The [operation-level record](api-openapi-inventory.md#phase-11a31--session-mutation-isolation-correction) identifies the seven operations and tests. Focused tests passed **54/54**; the full suite passed **369/369 across 75 files**, and the production build passed with **11 existing stylesheet budget warnings**. No live mutations or manual browser tests were performed.
+
+The audited batch is now **24 full / 0 partial / 2 other**; conditional provisional overall accounting is **61 full / 7 partial / 9 other**. Audit progress remains **26/77**; the remaining 51 operations are pending. The correction preserves ETags and rowVersions but does not resolve separate Backend concurrency, hierarchy, or Supplier category-assignment enforcement requirements. All prior release requirements and gates remain in force.
+
+## Phase 11A.4 — Products, images and Admin management audit
+
+The [operation-level evidence](api-openapi-inventory.md#phase-11a4--public-product-catalogue-evidence) records 26/26 operations in this batch: public products 3, Supplier products 6, Supplier images 3, Admin moderation 4, Admin users 3 and Admin Suppliers 7. With the earlier 26 operations, independent source-audit coverage is **52/77**, with 25 pending. The source review uses the merged Backend tree and synthetic test evidence; it is not live acceptance.
+
+| Module | Full | Partial | Other |
+|---|---:|---:|---:|
+| Public products | 3 | 0 | 0 |
+| Supplier products | 2 | 4 | 0 |
+| Supplier images | 0 | 3 | 0 |
+| Admin moderation | 1 | 3 | 0 |
+| Admin users | 2 | 1 | 0 |
+| Admin Suppliers | 3 | 3 | 1 compatibility |
+| **Batch** | **11** | **14** | **1** |
+
+Ten previously full mutation operations are now partial because their loaded data or confirmations are not synchronously bound to their originating session before dispatch. Supplier document retrieval also moves to partial because its displayed preview and selected Supplier are cleared by scheduled effects and are not synchronously authority-bound. The three Admin moderation operations already classified partial remain partial for pending-only discovery and, for the two writes, the additional mutation finding. The approval-status compatibility operation remains other with no independent UI. Conditional provisional overall accounting is **50 full / 18 partial / 9 other**, assuming the unaudited 25 retain their previous classifications.
+
+The source-level same-role session-switch findings have not been reproduced by new tests in this documentation-only phase. Existing generation checks fence stale responses, but do not prevent the old request being sent before reset effects run. A later correction should bind loaded data, drafts, confirmations and protected previews to originating session authority and add before-effect regression tests. Same-session refresh can currently reset affected drafts. The inventory identifies each operation and file. Storage/scanning and live origin/cookie acceptance, general nonstock product concurrency, Buyer profile concurrency, category descendant-depth and Supplier category-assignment enforcement remain production requirements. Existing safety gates, earlier Admin routing and seven corrected session-mutation paths remain unchanged. The prior 369-test suite and build are historical evidence.
+
+## Phase 11A.4.1 — Session isolation correction
+
+The seven Supplier dispatch races reproduced by synthetic pre-fix tests and the related Admin mutation/preview findings are addressed through session-generation binding and synchronous dispatch/retrieval guards. Private content is hidden by authority-checked view bindings on the next Angular render; object URLs are revoked by cleanup effects and on replacement, close and destruction. Same-session refresh retains current drafts. See [operation-specific evidence](api-openapi-inventory.md#phase-11a41--product-image-and-admin-session-isolation-correction). Focused tests passed **84/84 in 10 files**, the full suite passed **389/389 in 75 files**, and the production build passed with **11 existing stylesheet budget warnings**. No live mutations or private files were used.
+
+Phase 11A.4 is **22 full / 3 partial / 1 compatibility**; cumulative audited accounting is **46 full / 3 partial / 3 other**, and conditional overall accounting is **61 full / 7 partial / 9 other**. Audit coverage remains 52/77, with 25 operations pending. Admin product/image discovery remains incomplete, and existing Backend concurrency, Supplier category-assignment enforcement, category hierarchy, safety gates and other release requirements remain.
+
+## Phase 11A.5 — Transaction-operation evidence audit
+
+The [operation-level evidence](api-openapi-inventory.md#phase-11a5--shopping-cart-evidence) records **16/16** operations: four cart, nine checkout/order/pickup, two payment and one Supplier collection-information replacement. The source audit uses merged Backend tree `c9f7057` and the current frontend; it is not live acceptance. The batch is **11 fully integrated / 0 partial / 5 other**: collection confirmation and Buyer reference submission are implemented but production-gated; Admin orders, Supplier payment confirmation and collection-information replacement are not integrated.
+
+Cumulative independently audited accounting is **57 full / 3 partial / 8 other**, or **68/77 audited**, with nine operations pending. Conditional overall accounting remains **61 full / 7 partial / 9 other**, assuming the remaining audit does not change historical classifications. The older roadmap table labels for production-gated payment and collection operations are historical; the operation-level evidence applies the gated taxonomy.
+
+Cart mutations use server-owned Buyer data, serializable individual writes and authoritative reload; no cart ETag/idempotency or cross-device synchronization is provided. Checkout uses a non-identifying browser-wide pending marker and exclusive Web Lock, but the Backend lacks a read-only checkout-key outcome lookup. An empty cart or order history does not resolve an uncertain attempt. Both safeguards fail closed on coordination/storage problems and do not cover other devices, partitioned or cleared storage, or direct clients. Same-session refresh can reset cart/order/checkout component state and may conservatively retain a checkout uncertainty marker after a response; no unsafe marker clearing or same-role pre-dispatch bypass was confirmed from the reviewed source. Further before-effect same-role tests are needed for Supplier order confirmations.
+
+Supplier preparation does not inherently require Paid. Online readiness requires Paid; pay-on-collection may become ready while unpaid; both require Paid for collection confirmation. Collection confirmation remains disabled by default pending secure handover verification. Buyer payment reference submission remains disabled by default and Supplier confirmation has no active frontend consumer; manual receipt acknowledgement is not independent bank verification. The Supplier collection-information replacement lacks a corresponding safe read, and Admin order read remains unintegrated. Earlier safety gates, Admin routing, session corrections, reverse bidding assessment and all release requirements remain in force. The prior 389-test run and build with 11 budget warnings are historical evidence; no tests or builds were run in this audit.
+
+## Phase 11A.6 — Final review, notification and assistant evidence audit
+
+The [nine-operation evidence and final checklist](api-openapi-inventory.md#phase-11a6--product-review-evidence) completes the source audit of **77 unique merged operations**. Exact method/route enumeration has 77 headings with no duplicates, and all 77 appear in the operation-evidence sections. The separately assessed 24 reverse-bidding operations remain unmerged and outside this count. This is source evidence, not live acceptance or a production-release decision.
+
+| Module | Full | Partial | Other | Total |
+|---|---:|---:|---:|---:|
+| Authentication | 9 | 0 | 2 | 11 |
+| Profiles | 6 | 0 | 0 | 6 |
+| Categories | 9 | 0 | 0 | 9 |
+| Products/images | 13 | 3 | 0 | 16 |
+| Admin users/Suppliers | 9 | 0 | 1 | 10 |
+| Cart | 4 | 0 | 0 | 4 |
+| Checkout/orders/pickup | 7 | 0 | 2 | 9 |
+| Payments | 0 | 0 | 2 | 2 |
+| Supplier collection | 0 | 0 | 1 | 1 |
+| Reviews | 0 | 4 | 0 | 4 |
+| Notifications | 2 | 0 | 0 | 2 |
+| Assistant | 0 | 2 | 1 | 3 |
+| **Total** | **59** | **9** | **9** | **77** |
+
+The last batch is 2 full / 6 partial / 1 other. Public review GET and Buyer review create move from full to partial: the Backend serializes `long` review IDs as JSON numbers but the frontend uses JavaScript numbers; valid IDs above the safe integer range may collide in public tracking or be rejected after a successful creation. The [complete list of 18 non-full operations](api-openapi-inventory.md#phase-11a6--final-independent-accounting-and-checklist) and exact classifications supersedes all historical provisional totals.
+
+Review updates/deletion remain limited by absent owned-review discovery and version/outcome reconciliation. Review uncertainty is blocked only in the current view and can reset on navigation, reload, another tab or same-session refresh; server uniqueness and ownership do not prove which operation succeeded. Notifications use decimal-string IDs and recipient/filter-bound opaque cursors; frontend tests exercise `9223372036854775807`, but no notification-specific Backend test files were found. Assistant creation and history remain partial without rediscovery or usable replies; message submission is blocked, with `UnconfiguredAssistantAiProvider` registered and no frontend composer/transport. No new live services, tests or builds were run.
+
+Previously documented checkout-key outcome lookup, payment idempotency and reference concurrency, secure handover, Buyer profile/cart/product concurrency, Supplier category-assignment enforcement, category hierarchy, Admin discovery, storage/scanning and other release requirements remain. Same-session token refresh can reset transaction state and conservatively retain checkout uncertainty markers; dedicated before-effect Supplier order-confirmation coverage remains missing. Existing payment and collection gates remain in place. Authentication, order-model and migration merge risks for reverse bidding remain unverified; no merge compatibility is claimed.
+
+
+## Phase 11B ? Frontend continuity and Admin order summaries
+
+This section supersedes the Phase 11A.6 classification and continuity findings while preserving the historical audit evidence. The routed Admin orders page now consumes the existing Admin-only GET /api/admin/orders. It accepts optional nonempty GUID orderId and buyerUserId, positive Int32 supplierId, valid orderPaymentState, paymentMethod and paymentStatus, page >= 1 (default 1), and pageSize 1?100 (default 25). The response is {items,page,pageSize,totalCount}; each item has orderId, buyerUserId, supplierId, total, currency, orderPaymentState, paymentMethod and nullable paymentStatus. Declared responses include 200, 400, 401, 403 and 503. The read-only consumer validates identifiers, provides filters, pagination, loading, empty, retry and error states, and fences snapshots and responses by Admin session. Names, order dates, line items, fulfillment details, order-detail retrieval and status changes are unavailable; no per-order discovery is performed.
+
+Same-session refresh no longer resets the cart, checkout coordinator, checkout review, Buyer order list/detail, Supplier orders, or Buyer review state. Session identity and generation still invalidate state on logout, account change or a new session; checkout profile/review and Supplier confirmations check the current generation before dispatch. Supplier preparation and readiness tests cover pre-effect account changes, logout, same-account new session and legitimate refresh; existing tests cover stale responses and cross-account reconciliation. The checkout marker and exclusive Web Lock remain fail-closed; no empty cart or order history is treated as proof of checkout outcome. Browser storage can be cleared or unavailable, and the marker does not reconcile across devices.
+
+Current classification: **60 full / 9 partial / 8 other = 77**, with Admin order retrieval moving from other to full; this is an existing Backend operation, not a new endpoint. The 24 unmerged reverse-bidding operations remain separate. Public review retrieval and Buyer review creation remain partial: JSON numeric Int64 review IDs cannot be made lossless by a TypeScript type change. Recommend a Backend decimal-string identifier contract, plus owned-review discovery and authoritative version/outcome reconciliation. Buyer payment reference, Supplier payment confirmation, Supplier collection confirmation and AI message submission remain gated or unavailable. Admin moderation discovery, Supplier collection-information editing and all previously recorded Backend concurrency, ownership, hierarchy, storage/scanning, provider and release requirements remain open.
+
+Focused mocked regression suite: **95 tests in 11 files passed**. Complete frontend suite: **403 tests in 76 files passed**, with jsdom canvas-not-implemented messages. Production build passed with **11 stylesheet budget warnings**. No live orders, payments, collections, external services or manual browser tests were used. These results do not establish live deployment readiness.
+
+
+## Phase 11C ? Prioritized Backend gap-resolution handoff
+
+Development acceptance is based on the completed 77-operation source audit and mocked frontend tests. It is not production approval. Phase 11B's 60 full / 9 partial / 8 other accounting remains current; its 24 reverse-bidding operations are separate. The [current operation matrix and exact non-full list](api-openapi-inventory.md#phase-11c--final-development-acceptance) supersede historical tables. Initial reverse-bidding branch: 10 operations; descendant: 24 including those 10; no exact normalized overlap with the merged 77. Authentication, password-policy, order-model and migration-snapshot differences require merge review, and runtime/merge compatibility is unverified. No merged sponsored-promotion API was found.
+
+Priority: P0 blocks safe production use of the affected gated transaction; P1 is a significant contract/security gap; P2 is completeness or verification. ?Backend change? states whether a change is needed for the requirement, not whether frontend work is also needed. Expected tests include authorization, ownership, conflicts, failure/retry and relevant concurrency.
+
+| Requirement and affected operations | Priority | Dependency and expected verification | Backend change |
+|---|---|---|---|
+| Checkout outcome lookup; POST /api/checkout | P0 | Authenticated key-scoped authoritative result; simulate lost response, concurrent clients and account isolation. | Yes |
+| Payment-reference idempotency and outcome reconciliation; PUT /api/orders/{orderId}/payment/submission | P0 | Durable request identity and authoritative outcome; lost-response and replay tests. | Yes |
+| Payment-reference concurrency; same submission route | P0 | Version/precondition for replacements; concurrent updates and stale-write rejection. | Yes |
+| Supplier payment verification context; POST /api/supplier/orders/{orderId}/payment/confirm | P0 | Authorized reference/payment evidence and independent verification; ownership and amount/currency tests. | Yes |
+| Secure collector/handover verification; PUT /api/supplier/orders/{orderId}/pickup/confirm | P0 | Verified handover protocol; unauthorized collector and replay tests. | Yes |
+| Supplier category-assignment enforcement; Supplier product create/edit/publish | P1 | Server-side check against current assignment; revoked/unassigned and concurrent cases. | Yes |
+| Lossless decimal-string review IDs; all four review operations | P1 | End-to-end JSON string contract; IDs beyond JS safe range and ownership tests. | Yes |
+| Buyer-owned review discovery; POST /api/orders/{orderId}/review, PUT/DELETE /api/reviews/{reviewId} | P1 | Authorized owned lookup; reload, pagination and cross-account tests. | Yes |
+| Review outcome reconciliation and version protection; review create/update/delete | P1 | Outcome retrieval and version precondition; lost replies, duplicate attempts and concurrent edit tests. | Yes |
+| Supplier collection-information retrieval; PUT /api/supplier/collection-information | P1 | Current authorized read before replacement; ownership and preservation tests. | Yes |
+| Admin product/image discovery beyond pending; Admin moderation and image retrieval | P1 | Authorized paginated discovery; approved/rejected records and ownership tests. | Yes |
+| Supplier order detail where required; GET /api/supplier/orders | P2 | Defined owned detail contract; authorization, historical snapshot and isolation tests. | Yes, if detail is required |
+| Product, Buyer profile and cart concurrency; corresponding PUT/PATCH/cart item routes | P1 | Version/ETag or equivalent; competing client and stale-write tests. | Yes |
+| Category hierarchy enforcement; Admin category create/update | P1 | Server depth and cycle constraints; boundary, descendant and race tests. | Yes |
+| Notification regression coverage; GET /api/notifications and PUT /api/notifications/{notificationId}/read | P2 | Backend-specific recipient, cursor, idempotence and concurrency tests. | Tests needed; behavior change if tests expose defects |
+| AI conversation discovery and creation reconciliation; POST /api/assistant/conversations and GET /api/assistant/conversations/{conversationId} | P1 | Owned listing and durable request outcome; lost replies and account isolation tests. | Yes |
+| AI message idempotency; POST /api/assistant/conversations/{conversationId}/messages | P1 | Request identity and retry/outcome protocol; duplicate and provider-failure tests. | Yes |
+| AI provider availability | P2 | Approved provider and runtime integration; separate controlled acceptance. | Configuration/integration required |
+| Google authentication; POST /api/auth/google/challenge and POST /api/auth/google/sign-in | P2 | Approved provider configuration and frontend integration; origin, session and failure tests. | Configuration; changes as integration requires |
+| SMTP acceptance; email authentication flows | P2 | Controlled mail service and deployment configuration; delivery, expiration and failure tests. | Configuration; changes if tests expose defects |
+| Private storage and malware scanning; Supplier document and product image operations | P1 | Deployed private storage and scanner; synthetic clean/rejected files, access and lifecycle tests. | Deployment/configuration; changes if gaps found |
+| Live authentication/cookie acceptance; auth and protected routes | P1 | Real deployment origins, TLS and cookie policy; expiry, refresh, revocation and cross-origin tests. | Deployment/configuration; changes if gaps found |
+| Deployment and manual browser acceptance; affected routed flows | P1 | Agreed environment, safe synthetic accounts and release process; browser, accessibility and integration checks. | Deployment/configuration; fixes if failures found |
+
+Phase 11C rerun: **403 tests in 76 files passed**; jsdom emitted canvas-not-implemented messages. The subsequent production build passed with **11 stylesheet budget warnings**. No live testing or provider activation occurred. Pattern-based staged security checks cannot prove that all secrets or private data are absent. Private previews become absent from the DOM on the next Angular render, not synchronously. Checkout markers are local to intact browser storage and do not coordinate across devices or direct API clients.
