@@ -33,10 +33,10 @@ export class BuyerReviewComponent implements OnChanges {
   @Input({required:true}) order!:BuyerOrderDetail;
   @Input({required:true}) item!:BuyerOrderItem;
   private readonly api=inject(BuyerReviewsApi); private readonly auth=inject(AuthService); private readonly destroy=inject(DestroyRef);
-  private version=-1; private generation=0;
+  private version=-1; private sessionKey: string | undefined; private generation=0;
   protected readonly ratings=[1,2,3,4,5]; protected rating=0; protected comment='';
   protected readonly owned=signal<PublicReview|null>(null); protected readonly saving=signal(false); protected readonly blocked=signal(false); protected readonly confirmation=signal<Action|null>(null); protected readonly error=signal(''); protected readonly message=signal('');
-  constructor(){effect(()=>{this.auth.session();this.auth.sessionVersion();this.reset();});this.destroy.onDestroy(()=>{this.generation++;this.owned.set(null);this.comment='';});}
+  constructor(){effect(()=>{const session=this.auth.session(), version=this.auth.sessionVersion(); const key=JSON.stringify([session.status, session.status==='authenticated' ? session.userId : null, session.status==='authenticated' ? session.role : null, version]); if(this.sessionKey===key)return; this.sessionKey=key;this.reset();});this.destroy.onDestroy(()=>{this.generation++;this.owned.set(null);this.comment='';});}
   ngOnChanges():void {this.reset();this.version=this.auth.sessionVersion();}
   private reset():void {this.generation++;this.owned.set(null);this.rating=0;this.comment='';this.saving.set(false);this.blocked.set(false);this.confirmation.set(null);this.error.set('');this.message.set('');}
   protected eligible():boolean {const p=this.order?.payment, s=this.auth.session(); return this.version===this.auth.sessionVersion() && s.status==='authenticated' && s.role==='Buyer' && this.auth.isBuyerSignedIn() && validOrderId(this.order?.orderId ?? '') && Number.isSafeInteger(this.item?.productId) && this.item.productId>0 && this.item.productId<=2147483647 && this.order.items.some(i=>i.productId===this.item.productId) && this.order.fulfillmentProgress==='Collected' && !!this.order.collectedAtUtc && !!p && (p.status===3 || p.status==='Paid') && (p.method===1 || p.method===2 || p.method==='OnlinePaymentAndCollect' || p.method==='PayOnCollection') && (this.order.orderPaymentState===2 || this.order.orderPaymentState==='PaymentConfirmed') && p.amountDue===this.order.total && /^[A-Z]{3}$/.test(this.order.currency);}

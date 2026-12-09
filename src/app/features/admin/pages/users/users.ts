@@ -11,7 +11,7 @@ export class AdminUsersComponent {
   private readonly destroy = inject(DestroyRef);
   private listVersion = 0;
   private detailVersion = 0;
-  private mutationVersion = 0;
+  private mutationVersion = 0; private effectVersion = -1; private dataVersion = -1; private confirmationVersion = -1;
   protected readonly search = signal('');
   protected readonly role = signal('');
   protected readonly status = signal('');
@@ -30,7 +30,9 @@ export class AdminUsersComponent {
   protected readonly success = signal('');
   constructor() {
     effect(() => {
-      const session = this.auth.session();
+      const session = this.auth.session(); const version = this.auth.sessionVersion();
+      if (session.status === 'authenticated' && session.role === 'Admin' && version === this.effectVersion) return;
+      this.effectVersion = session.status === 'authenticated' && session.role === 'Admin' ? version : -1; this.dataVersion = this.confirmationVersion = -1;
       this.listVersion++; this.detailVersion++; this.mutationVersion++;
       this.result.set(null); this.detail.set(null); this.detailTarget.set(null); this.pending.set(null);
       this.error.set(''); this.detailError.set(''); this.mutationError.set(''); this.success.set('');
@@ -43,16 +45,16 @@ export class AdminUsersComponent {
   protected load(): void {
     if (!this.auth.isAdminSignedIn()) return;
     const request = ++this.listVersion, session = this.auth.sessionVersion();
-    this.loading.set(true); this.error.set(''); this.result.set(null);
+    this.loading.set(true); this.dataVersion = this.confirmationVersion = -1; this.pending.set(null); this.error.set(''); this.result.set(null);
     this.api.list({ search: this.search(), role: this.role(), isActive: this.status(), page: this.page(), pageSize: 25 }).subscribe({
-      next: result => { if (request === this.listVersion && this.valid(session)) { this.result.set(result); this.loading.set(false); } },
+      next: result => { if (request === this.listVersion && this.valid(session)) { this.dataVersion = session; this.result.set(result); this.loading.set(false); } },
       error: error => { if (request === this.listVersion && this.valid(session)) { this.loading.set(false); this.error.set(this.message(error)); } },
     });
   }
   protected filter(): void { this.page.set(1); this.detail.set(null); this.detailTarget.set(null); this.detailVersion++; this.detailLoading.set(false); this.detailError.set(''); this.load(); }
   protected go(page: number): void { this.page.set(page); this.load(); }
   protected view(user: AdminUserRecord): void {
-    if (!this.auth.isAdminSignedIn()) return;
+    if (!this.auth.isAdminSignedIn() || this.dataVersion !== this.auth.sessionVersion()) return;
     this.detailTarget.set(user);
     const request = ++this.detailVersion, session = this.auth.sessionVersion();
     this.detail.set(null); this.detailError.set(''); this.detailLoading.set(true);
@@ -61,10 +63,10 @@ export class AdminUsersComponent {
       error: error => { if (request === this.detailVersion && this.valid(session)) { this.detailLoading.set(false); this.detailError.set(this.message(error)); } },
     });
   }
-  protected confirm(user: AdminUserRecord): void { if (!this.auth.isAdminSignedIn() || this.saving()) return; this.pending.set(user); this.reason.set(''); this.mutationError.set(''); this.success.set(''); }
+  protected confirm(user: AdminUserRecord): void { if (!this.auth.isAdminSignedIn() || this.dataVersion !== this.auth.sessionVersion() || !this.result()?.items.includes(user) || this.saving()) return; this.confirmationVersion = this.dataVersion; this.pending.set(user); this.reason.set(''); this.mutationError.set(''); this.success.set(''); }
   protected submit(): void {
     const user = this.pending();
-    if (!user || this.saving() || !this.auth.isAdminSignedIn()) return;
+    if (!user || this.dataVersion !== this.auth.sessionVersion() || this.confirmationVersion !== this.auth.sessionVersion() || this.saving() || !this.auth.isAdminSignedIn()) return;
     const request = ++this.mutationVersion, session = this.auth.sessionVersion();
     this.saving.set(true); this.mutationError.set('');
     this.api.setStatus(user.userId, !user.isActive, user.isActive ? this.reason().trim() || undefined : undefined).subscribe({

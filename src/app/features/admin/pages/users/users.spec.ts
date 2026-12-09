@@ -10,6 +10,13 @@ import { AuthService, SessionState } from '../../../../core/services/auth.servic
 import { AdminUsersComponent } from './users';
 
 describe('Admin user management', () => {
+  it('does not send a confirmed status change after a same-role switch before effects', () => {
+    const session=signal<SessionState>({status:'authenticated',role:'Admin',userId:'a',expiresAt:Date.now()+60000}); let version=1;
+    TestBed.configureTestingModule({imports:[AdminUsersComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{session,sessionVersion:()=>version,isAdminSignedIn:()=>session().status==='authenticated'}}]});
+    const fixture=TestBed.createComponent(AdminUsersComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl); fixture.detectChanges(); const c=fixture.componentInstance as any;
+    const user={userId:'12345678-1234-1234-1234-123456789012',email:'buyer@example.test',roles:['Buyer'],isActive:true}; http.expectOne(r=>r.url===urls.resolve('admin/users')).flush({items:[user],page:1,pageSize:25,totalCount:1});
+    c.confirm(user); version++; session.set({status:'authenticated',role:'Admin',userId:'b',expiresAt:Date.now()+60000}); c.submit(); http.expectNone(r=>r.method==='PUT'); fixture.destroy(); http.verify();
+  });
   it('connects listing, filters, pagination, details and confirmed status updates with session fencing', () => {
     const session = signal<SessionState>({ status: 'authenticated', role: 'Admin', userId: 'admin', expiresAt: Date.now() + 60000 });
     let version = 1;
@@ -34,7 +41,7 @@ describe('Admin user management', () => {
     component.confirm(user); component.reason.set('  reason  '); component.submit();
     const update = http.expectOne(urls.resolve(`admin/users/${user.userId}/account-status`)); expect(update.request.method).toBe('PUT'); expect(update.request.body).toEqual({ isActive: false, reason: 'reason' });
     update.flush({}, { status: 409, statusText: 'Conflict' }); expect(component.mutationError()).toContain('changed'); http.expectNone(urls.resolve(`admin/users/${user.userId}/account-status`));
-    component.pending.set(null); component.confirm({ ...user, isActive: false }); component.submit();
+    component.pending.set(null); component.load(); const inactive = { ...user, isActive: false }; http.expectOne(r => r.url === urls.resolve('admin/users')).flush({ items: [inactive], page: 1, pageSize: 25, totalCount: 1 }); component.confirm(inactive); component.submit();
     const activate = http.expectOne(urls.resolve(`admin/users/${user.userId}/account-status`)); expect(activate.request.body).toEqual({ isActive: true }); activate.flush({ userId: user.userId, isActive: true });
     const stale = http.expectOne(r => r.url === urls.resolve('admin/users'));
     version++; session.set({ status: 'invalidated' }); fixture.detectChanges(); stale.flush({ items: [user], page: 1, pageSize: 25, totalCount: 1 });

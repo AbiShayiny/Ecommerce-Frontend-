@@ -14,6 +14,27 @@ const all = [{ id: 1, code: 'electronics', name: 'Electronics', description: nul
 function setup(component: any, version = signal(1), approved = signal(true)) { TestBed.configureTestingModule({ imports: [component], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '7' } } } }] }); const fixture = TestBed.createComponent(component); const http = TestBed.inject(HttpTestingController); const urls = TestBed.inject(ApiUrl); fixture.detectChanges(); return { fixture, http, urls, version, approved }; }
 
 describe('supplier product integration', () => {
+  it('does not start creation after a same-role switch before reset effects', () => {
+    const {fixture,http,urls,version}=setup(SupplierProductCreateComponent); const c=fixture.componentInstance as any;
+    http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush(all);
+    c.name='Phone'; c.description='Description'; c.categoryId=3; c.price=10; c.stock=1; c.warranty=1; c.prepare(); version.set(2); c.create();
+    http.expectNone(r => r.url === urls.resolve('supplier/categories')); fixture.destroy(); http.verify();
+  });
+  it('does not create when authority changes during the assignment recheck', () => {
+    const {fixture,http,urls,version}=setup(SupplierProductCreateComponent); const c=fixture.componentInstance as any;
+    http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush(all);
+    c.name='Phone'; c.description='Description'; c.categoryId=3; c.price=10; c.stock=1; c.warranty=1; c.prepare(); c.create();
+    const assigned=http.expectOne(urls.resolve('supplier/categories')), categories=http.expectOne(urls.resolve('categories')); version.set(2); assigned.flush({categoryIds:[3]}); categories.flush(all);
+    http.expectNone(r=>r.method==='POST'); fixture.destroy(); http.verify();
+  });
+  it('keeps a confirmed draft across a same-session token refresh', () => {
+    const expires=signal(1);
+    TestBed.configureTestingModule({imports:[SupplierProductCreateComponent],providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{sessionVersion:()=>1,isApprovedSupplier:()=>expires()>0}}]});
+    const fixture=TestBed.createComponent(SupplierProductCreateComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl),c=fixture.componentInstance as any; fixture.detectChanges();
+    http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush(all);
+    c.name='Phone'; c.description='Description'; c.categoryId=3; c.price=10; c.stock=1; c.warranty=1; c.prepare(); expires.set(2); fixture.detectChanges();
+    expect(c.name).toBe('Phone'); expect(c.confirmation()).toBe(true); c.create(); http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush(all); http.expectOne(urls.resolve('supplier/products')).flush({}, {status:400,statusText:'Bad Request'}); fixture.destroy(); http.verify();
+  });
   it('loads the owned list with filters and pagination and discards stale responses', () => {
     const { fixture, http, urls, version } = setup(SupplierProductsComponent); const c = fixture.componentInstance as any;
     const first = http.expectOne(r => r.url === urls.resolve('supplier/products') && r.params.get('page') === '1'); c.search = 'phone'; c.sort = 'priceAsc'; c.availability = 'inStock'; c.load(2);

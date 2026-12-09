@@ -30,7 +30,7 @@
       @for (category of eligible(); track category.id) { <label><input type="checkbox" [checked]="selection().includes(category.id)" (change)="toggle(category.id, $any($event.target).checked)" [disabled]="categorySaving()"> {{ category.name }}</label> }
       <p>Existing unavailable assignments are retained unless removed below.</p>
       @for (id of selection(); track id) { @if (!isEligible(id)) { <label><input type="checkbox" checked (change)="toggle(id, false)" [disabled]="categorySaving()"> {{ categoryName(id) }}</label> } }
-      <button type="button" class="btn-sup-primary" [disabled]="categorySaving()" (click)="confirmCategories.set(true)">Review category changes</button>
+      <button type="button" class="btn-sup-primary" [disabled]="categorySaving() || !categoryCurrent()" (click)="prepareCategories()">Review category changes</button>
       @if (confirmCategories()) { <div role="group" aria-label="Confirm category update"><p>Replace your assigned categories with the selected categories?</p><button type="button" [disabled]="categorySaving()" (click)="saveCategories()">{{ categorySaving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="categorySaving()" (click)="confirmCategories.set(false)">Cancel</button></div> }
     }
   </section>

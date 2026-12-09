@@ -20,6 +20,17 @@ describe('Supplier private document preview', () => {
     fixture.componentRef.setInput('supplierId', 42); fixture.detectChanges();
     return { session, nextGeneration: () => generation++, http, urls, fixture, component: fixture.componentInstance as any };
   }
+  it('hides stale content and refuses retrieval immediately after same-role authority changes', () => {
+    URL.createObjectURL=vi.fn().mockReturnValue('blob:old'); URL.revokeObjectURL=vi.fn();
+    const {http,urls,fixture,component,session,nextGeneration}=setup(); component.open('NicFront'); http.expectOne(urls.resolve('admin/suppliers/42/documents/NicFront')).flush(new Blob(['x'],{type:'image/png'}));
+    nextGeneration(); session.set({status:'authenticated',role:'Admin',userId:'other',expiresAt:Date.now()+60000}); expect(component.visibleUrl()).toBeNull(); component.open('NicBack'); http.expectNone(urls.resolve('admin/suppliers/42/documents/NicBack')); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:old'); fixture.destroy(); http.verify();
+  });
+  it('does not create an object URL for a response from an obsolete session', () => {
+    URL.createObjectURL=vi.fn().mockReturnValue('blob:private'); URL.revokeObjectURL=vi.fn();
+    const {http,urls,fixture,component,session,nextGeneration}=setup(); component.open('NicFront'); const request=http.expectOne(urls.resolve('admin/suppliers/42/documents/NicFront'));
+    nextGeneration(); session.set({status:'authenticated',role:'Admin',userId:'other',expiresAt:Date.now()+60000}); request.flush(new Blob(['x'],{type:'image/png'}));
+    expect(URL.createObjectURL).not.toHaveBeenCalled(); expect(component.visibleUrl()).toBeNull(); fixture.destroy(); http.verify();
+  });
   it('loads authenticated JPEG and PNG previews and revokes URLs on change and close', () => {
     URL.createObjectURL = vi.fn().mockReturnValueOnce('blob:front').mockReturnValueOnce('blob:back'); URL.revokeObjectURL = vi.fn();
     const { http, urls, fixture, component } = setup();

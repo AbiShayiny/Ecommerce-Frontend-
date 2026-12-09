@@ -14,7 +14,7 @@ export class AdminSuppliersComponent {
   private readonly destroy = inject(DestroyRef);
   private listVersion = 0;
   private detailVersion = 0;
-  private mutationVersion = 0;
+  private mutationVersion = 0; private effectVersion = -1; private listSession = -1; protected detailSession = -1; private confirmationVersion = -1;
   protected readonly mode = signal<'all' | 'pending'>('all');
   protected readonly businessName = signal('');
   protected readonly email = signal('');
@@ -36,7 +36,9 @@ export class AdminSuppliersComponent {
   protected readonly feedback = signal('');
   constructor() {
     effect(() => {
-      const session = this.auth.session();
+      const session = this.auth.session(); const version = this.auth.sessionVersion();
+      if (session.status === 'authenticated' && session.role === 'Admin' && version === this.effectVersion) return;
+      this.effectVersion = session.status === 'authenticated' && session.role === 'Admin' ? version : -1; this.listSession = this.detailSession = this.confirmationVersion = -1;
       this.listVersion++; this.detailVersion++; this.mutationVersion++;
       this.result.set(null); this.rows.set([]); this.detail.set(null); this.detailId.set(null); this.decision.set(null);
       this.error.set(''); this.detailError.set(''); this.mutationError.set(''); this.feedback.set('');
@@ -50,11 +52,11 @@ export class AdminSuppliersComponent {
   protected load(): void {
     if (!this.auth.isAdminSignedIn()) return;
     const request = ++this.listVersion, session = this.auth.sessionVersion(), mode = this.mode();
-    this.loading.set(true); this.error.set(''); this.result.set(null); this.rows.set([]);
+    this.loading.set(true); this.listSession = -1; this.error.set(''); this.result.set(null); this.rows.set([]);
     if (mode === 'pending') {
-      this.api.pending().subscribe({ next: (items: PendingSupplier[]) => { if (request === this.listVersion && this.valid(session)) { this.rows.set(items.map(item => ({ id: item.id, businessName: item.businessName, ownerContactName: item.ownerContactName, approvalStatus: item.approvalStatus, email: item.email }))); this.loading.set(false); } }, error: err => this.listFailed(err, request, session) });
+      this.api.pending().subscribe({ next: (items: PendingSupplier[]) => { if (request === this.listVersion && this.valid(session)) { this.listSession = session; this.rows.set(items.map(item => ({ id: item.id, businessName: item.businessName, ownerContactName: item.ownerContactName, approvalStatus: item.approvalStatus, email: item.email }))); this.loading.set(false); } }, error: err => this.listFailed(err, request, session) });
     } else {
-      this.api.list({ page: this.page(), pageSize: 20, businessName: this.businessName(), accountEmail: this.email(), approvalStatus: this.status(), isActive: this.active() }).subscribe({ next: data => { if (request === this.listVersion && this.valid(session)) { this.result.set(data); this.rows.set(data.items.map(item => ({ ...item, email: item.accountEmail }))); this.loading.set(false); } }, error: err => this.listFailed(err, request, session) });
+      this.api.list({ page: this.page(), pageSize: 20, businessName: this.businessName(), accountEmail: this.email(), approvalStatus: this.status(), isActive: this.active() }).subscribe({ next: data => { if (request === this.listVersion && this.valid(session)) { this.listSession = session; this.result.set(data); this.rows.set(data.items.map(item => ({ ...item, email: item.accountEmail }))); this.loading.set(false); } }, error: err => this.listFailed(err, request, session) });
     }
   }
   private listFailed(error: unknown, request: number, session: number): void { if (request === this.listVersion && this.valid(session)) { this.loading.set(false); this.error.set(this.message(error)); } }
@@ -62,23 +64,23 @@ export class AdminSuppliersComponent {
   protected changeMode(mode: 'all' | 'pending'): void { this.mode.set(mode); this.filter(); }
   protected go(page: number): void { this.page.set(page); this.load(); }
   protected inspect(id: number): void {
-    if (!this.auth.isAdminSignedIn() || this.saving()) return;
-    this.detailId.set(id); this.detail.set(null); this.detailError.set(''); this.detailLoading.set(true); this.decision.set(null);
+    if (!this.auth.isAdminSignedIn() || this.listSession !== this.auth.sessionVersion() || !this.rows().some(row => row.id === id) || this.saving()) return;
+    this.detailSession = this.confirmationVersion = -1; this.detailId.set(id); this.detail.set(null); this.detailError.set(''); this.detailLoading.set(true); this.decision.set(null);
     const request = ++this.detailVersion, session = this.auth.sessionVersion();
-    this.api.detail(id).subscribe({ next: value => { if (request === this.detailVersion && this.valid(session)) { this.detail.set(value); this.detailLoading.set(false); } }, error: err => { if (request === this.detailVersion && this.valid(session)) { this.detailLoading.set(false); this.detailError.set(this.message(err)); } } });
+    this.api.detail(id).subscribe({ next: value => { if (request === this.detailVersion && this.valid(session)) { this.detailSession = session; this.detail.set(value); this.detailLoading.set(false); } }, error: err => { if (request === this.detailVersion && this.valid(session)) { this.detailLoading.set(false); this.detailError.set(this.message(err)); } } });
   }
   protected confirm(action: 'approve' | 'reject'): void {
-    if (!this.auth.isAdminSignedIn() || this.saving() || this.detail()?.approvalStatus !== 1) return;
-    this.decision.set(action); this.reason.set(''); this.mutationError.set(''); this.feedback.set('');
+    if (!this.auth.isAdminSignedIn() || this.detailSession !== this.auth.sessionVersion() || this.saving() || this.detail()?.approvalStatus !== 1) return;
+    this.confirmationVersion = this.detailSession; this.decision.set(action); this.reason.set(''); this.mutationError.set(''); this.feedback.set('');
   }
   protected submit(): void {
     const detail = this.detail(), action = this.decision(), reason = this.reason().trim();
-    if (!detail || detail.approvalStatus !== 1 || !action || this.saving() || !this.auth.isAdminSignedIn()) return;
+    if (!detail || detail.approvalStatus !== 1 || !action || this.detailSession !== this.auth.sessionVersion() || this.confirmationVersion !== this.auth.sessionVersion() || this.saving() || !this.auth.isAdminSignedIn()) return;
     if (action === 'reject' && (!reason || reason.length > 1000)) { this.mutationError.set('Enter a rejection reason of 1 to 1000 characters.'); return; }
     const request = ++this.mutationVersion, session = this.auth.sessionVersion();
     this.saving.set(true); this.mutationError.set('');
     const operation = action === 'approve' ? this.api.approve(detail.id) : this.api.reject(detail.id, reason);
-    operation.subscribe({ next: () => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.decision.set(null); this.feedback.set(`Supplier ${action === 'approve' ? 'approved' : 'rejected'}.`); this.load(); this.inspect(detail.id); } }, error: err => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.mutationError.set(this.message(err)); } } });
+    operation.subscribe({ next: () => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.decision.set(null); this.feedback.set(`Supplier ${action === 'approve' ? 'approved' : 'rejected'}.`); this.inspect(detail.id); this.load(); } }, error: err => { if (request === this.mutationVersion && this.valid(session)) { this.saving.set(false); this.mutationError.set(this.message(err)); } } });
   }
   private message(error: unknown): string {
     if (error instanceof HttpErrorResponse) {

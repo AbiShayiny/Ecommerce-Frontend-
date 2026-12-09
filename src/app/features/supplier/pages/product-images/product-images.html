@@ -10,7 +10,7 @@
   <p>Reordering does not change the primary image. A published product must retain at least one approved image.</p>
   @if (order().length > 1) { <button type="button" [disabled]="!canMutate" (click)="prepare({kind:'reorder'})">Review image order</button> }
   <label for="supplier-image">Select image</label><input id="supplier-image" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" [disabled]="!canMutate || order().length >= 5" (change)="select($event)">
-  @if (preview()) { <div><img [src]="preview()" alt="Selected image preview"><p>Local preview only; not uploaded.</p><button type="button" [disabled]="!canMutate" (click)="prepare({kind:'upload'})">Review upload</button> <button type="button" [disabled]="saving()" (click)="cancel()">Cancel selection</button></div> }
+  @if (visiblePreview(); as localPreview) { <div><img [src]="localPreview" alt="Selected image preview"><p>Local preview only; not uploaded.</p><button type="button" [disabled]="!canMutate" (click)="prepare({kind:'upload'})">Review upload</button> <button type="button" [disabled]="saving()" (click)="cancel()">Cancel selection</button></div> }
   @if (decision(); as action) { <div role="group" aria-label="Confirm image change"><p>{{ action.kind === 'upload' ? 'Upload this image for moderation?' : action.kind === 'delete' ? 'Delete this image? A published product must retain an approved image.' : 'Save this complete image order?' }}</p><button type="button" [disabled]="saving()" (click)="submit()">{{ saving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="cancel()">Cancel</button></div> }
 }
 </section>
