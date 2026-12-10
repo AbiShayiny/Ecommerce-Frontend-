@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { ANONYMOUS_API_REQUEST } from './api-auth.interceptor';
 import { ApiUrl } from './api-url';
 
-export interface PublicReview { id: number; rating: number; comment: string | null; createdAtUtc: string; reviewerDisplayName: string; }
+export interface PublicReview { id: string; rating: number; comment: string | null; createdAtUtc: string; reviewerDisplayName: string; }
 export interface PublicReviewsPage { items: PublicReview[]; page: number; pageSize: number; totalReviewCount: number; totalPages: number; averageRating: number | null; }
 @Injectable({ providedIn: 'root' })
 export class PublicReviewsService {

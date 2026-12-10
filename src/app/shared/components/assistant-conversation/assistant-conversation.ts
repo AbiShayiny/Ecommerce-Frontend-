@@ -4,11 +4,14 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AssistantConversationStore } from '../../../core/services/assistant-conversation.store';
 @Component({selector:'app-assistant-conversation',standalone:true,imports:[DatePipe],template:`
 <section aria-label="Assistant conversation">
-<p>AI replies are currently unavailable. Conversation history is available only for a conversation started during this session.</p>
+<p>AI replies are currently unavailable while the provider is unconfigured.</p>
 @if (!auth.isBuyerSignedIn()) { <p>Sign in as a Buyer to start a conversation.</p> }
 @else {
- @if (store.status()==='uncertain') { <p role="alert">{{ store.error() }} A new conversation may have been created, but cannot be recovered here.</p> }
- @else if (!store.conversation()) { @if (store.error()) { <p role="alert">{{ store.error() }}</p> } <button type="button" [disabled]="store.status()==='creating'" (click)="store.start()">{{ store.status()==='creating' ? 'Starting...' : 'Start conversation' }}</button> }
+ @if (store.status()==='uncertain') { <p role="alert">{{ store.error() }}</p> }
+ @if (store.listStatus()==='loading') { <p role="status">Loading conversations...</p> }
+ @if (store.listStatus()==='error') { <p role="alert">{{ store.listError() }} <button type="button" (click)="store.retryConversations()">Retry discovery</button></p> }
+ @if (store.conversations(); as conversations) { <nav aria-label="Your conversations"><h2>Your conversations</h2>@if (!conversations.items.length) { <p>No conversations found.</p> } @else { <ul>@for (item of conversations.items; track item.conversationId) { <li><button type="button" (click)="store.select(item.conversationId)">{{ item.createdAtUtc | date:'medium' }}</button></li> }</ul> } <p>Page {{ conversations.page }} of {{ conversations.totalPages }}</p><button type="button" [disabled]="conversations.page<=1 || store.listStatus()==='loading'" (click)="store.newerConversations()">Previous conversations</button> <button type="button" [disabled]="conversations.page>=conversations.totalPages || store.listStatus()==='loading'" (click)="store.olderConversations()">More conversations</button></nav> }
+ @if (!store.conversation()) { @if (store.status()!=='error' && store.error()) { <p role="alert">{{ store.error() }}</p> } <button type="button" [disabled]="store.status()==='creating' || store.listStatus()==='loading' || store.status()==='uncertain'" (click)="store.start()">{{ store.status()==='creating' ? 'Starting...' : 'Start conversation' }}</button> }
  @else {
   @if (store.status()==='loading') { <p role="status">Loading conversation...</p> }
   @else if (store.status()==='error') { <p role="alert">{{ store.error() }} <button type="button" (click)="store.refresh()">Retry history</button></p> }

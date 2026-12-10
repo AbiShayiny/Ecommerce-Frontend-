@@ -8,11 +8,12 @@ import { AdminNotificationInboxPage } from './pages/notifications-inbox';
 import { AdminOrdersComponent } from './pages/orders/orders';
 import { AdminProfileComponent } from './pages/profile/profile';
 import { AdminProductsComponent } from './pages/products/products';
-import { AdminReportsComponent } from './pages/reports/reports';
-import { AdminReviewsComponent } from './pages/reviews/reviews';
-import { AdminSponsoredProductsComponent } from './pages/sponsored-products/sponsored-products';
 import { AdminSuppliersComponent } from './pages/suppliers/suppliers';
 import { AdminUsersComponent } from './pages/users/users';
+import { AdminUnavailableComponent } from './admin-unavailable';
+import { AdminBiddingComponent } from './pages/bidding/admin-bidding';
+import { AdminProductDiscoveryComponent } from './pages/product-discovery/admin-product-discovery';
+import { AdminImageModerationDiscoveryComponent } from './pages/product-discovery/admin-image-moderation-discovery';
 
 export const ADMIN_ROUTES: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -29,11 +30,15 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'suppliers', component: AdminSuppliersComponent, title: 'Supplier Approvals — BIDLIFY' },
       { path: 'users', component: AdminUsersComponent, title: 'User Management — BIDLIFY' },
       { path: 'products', component: AdminProductsComponent, title: 'Product Management — BIDLIFY' },
-      { path: 'sponsored-products', component: AdminSponsoredProductsComponent, title: 'Sponsored Product Management — BIDLIFY' },
+      { path: 'products/discovery', component: AdminProductDiscoveryComponent, title: 'Product Moderation Discovery' },
+      { path: 'products/images', component: AdminImageModerationDiscoveryComponent, title: 'Image Moderation Discovery' },
+      { path: 'products/images', component: AdminImageModerationDiscoveryComponent, title: 'Image Moderation Discovery' },
+      { path: 'sponsored-products', component: AdminUnavailableComponent, title: 'Sponsored Product Management — BIDLIFY' },
       { path: 'categories', component: AdminCategoriesComponent, title: 'Category Management — BIDLIFY' },
       { path: 'orders', component: AdminOrdersComponent, title: 'Order Management — BIDLIFY' },
-      { path: 'reviews', component: AdminReviewsComponent, title: 'Reviews Moderation — BIDLIFY' },
-      { path: 'reports', component: AdminReportsComponent, title: 'Reports & Analytics — BIDLIFY' },
+      { path: 'bidding', component: AdminBiddingComponent, title: 'Reverse Bidding Oversight' },
+      { path: 'reviews', component: AdminUnavailableComponent, title: 'Reviews Moderation — BIDLIFY' },
+      { path: 'reports', component: AdminUnavailableComponent, title: 'Reports & Analytics — BIDLIFY' },
     ],
   },
 ];

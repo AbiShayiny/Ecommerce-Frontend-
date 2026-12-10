@@ -12,8 +12,10 @@ import { OrderDetailComponent } from './pages/order-detail/order-detail';
 import { PublicProductDetailComponent } from './pages/product-detail/public-product-detail';
 import { ProductsComponent } from './pages/products/products';
 import { BuyerProfileComponent } from './pages/profile/profile';
+import { BiddingSettingsComponent } from './pages/bidding-settings/bidding-settings';
 
 export const BUYER_ROUTES: Routes = [
+  { path: 'bidding', component: BiddingSettingsComponent, canActivate: [buyerAuthGuard], title: 'Reverse bidding' },
   {
     path: '',
     component: HomeComponent,

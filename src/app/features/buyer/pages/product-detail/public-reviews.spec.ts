@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PublicReviewsPage, PublicReviewsService } from '../../../../core/api/public-reviews.service';
 import { PublicReviewsComponent } from './public-reviews';
 
-const page = (overrides: Partial<PublicReviewsPage> = {}): PublicReviewsPage => ({ items: [{ id: 1, rating: 4, comment: '<img src=x onerror=alert(1)>', createdAtUtc: '2026-01-01T00:00:00Z', reviewerDisplayName: 'Anonymous' }], page: 1, pageSize: 20, totalReviewCount: 21, totalPages: 2, averageRating: 4.25, ...overrides });
+const page = (overrides: Partial<PublicReviewsPage> = {}): PublicReviewsPage => ({ items: [{ id: '1', rating: 4, comment: '<img src=x onerror=alert(1)>', createdAtUtc: '2026-01-01T00:00:00Z', reviewerDisplayName: 'Anonymous' }], page: 1, pageSize: 20, totalReviewCount: 21, totalPages: 2, averageRating: 4.25, ...overrides });
 function setup() {
   const requests: Subject<PublicReviewsPage>[] = [];
   const api = { list: vi.fn(() => { const s = new Subject<PublicReviewsPage>(); requests.push(s); return s; }) };

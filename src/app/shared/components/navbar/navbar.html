@@ -57,6 +57,7 @@
           @if (auth.session().status === 'authenticated') { <a routerLink="/cart" class="buyer-cart-link" aria-label="Shopping cart">Cart @if (buyerCart().status() === 'ready' && buyerCart().cart(); as cart) { <span class="cart-count">{{ cart.totalQuantity }}</span> } @else { <span>({{ buyerCart().busy() || buyerCart().status() === 'loading' ? 'updating' : 'unavailable' }})</span> }</a> }
           <a routerLink="/notifications">Notifications</a>
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
+          <a routerLink="/bidding">Reverse bidding</a>
           <a routerLink="/profile" class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</a>
           <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">
             Sign out
@@ -114,6 +115,7 @@
         @if (auth.session().status === 'authenticated') { <a routerLink="/cart" class="mobile-cart-link" (click)="closeMobileMenu()">Cart @if (buyerCart().status() === 'ready' && buyerCart().cart(); as cart) { <span class="cart-count">{{ cart.totalQuantity }}</span> } @else { <span>({{ buyerCart().busy() || buyerCart().status() === 'loading' ? 'updating' : 'unavailable' }})</span> }</a> }
         <a routerLink="/profile" (click)="closeMobileMenu()">My Profile</a>
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
+        <a routerLink="/bidding" (click)="closeMobileMenu()">Reverse bidding</a>
         <a routerLink="/notifications" (click)="closeMobileMenu()">Notifications</a>
         <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">
           Sign out

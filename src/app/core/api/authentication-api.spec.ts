@@ -19,6 +19,20 @@ describe('authentication API transport', () => {
     TestBed.inject(ApiAccessToken).set('existing-token');
   });
   afterEach(() => backend.verify());
+  it('transports a mocked Google challenge and credential with the session cookie and CSRF header', () => {
+    api.googleChallenge().subscribe(value => expect(value.nonce).toBe('synthetic-nonce'));
+    const challenge = backend.expectOne(urls.resolve('auth/google/challenge'));
+    expect(challenge.request.method).toBe('POST'); expect(challenge.request.body).toBeNull();
+    expect(challenge.request.withCredentials).toBe(true); expect(challenge.request.headers.get('X-CSRF-Protection')).toBe('1');
+    expect(challenge.request.headers.has('Authorization')).toBe(false);
+    challenge.flush({ nonce:'synthetic-nonce', expiresAtUtc:'2026-01-01T00:00:00Z' });
+    api.googleSignIn('mocked-provider-credential').subscribe(value => expect(value.userId).toBe('synthetic-user'));
+    const signIn = backend.expectOne(urls.resolve('auth/google/sign-in'));
+    expect(signIn.request.method).toBe('POST'); expect(signIn.request.body).toEqual({ credential:'mocked-provider-credential' });
+    expect(signIn.request.withCredentials).toBe(true); expect(signIn.request.headers.get('X-CSRF-Protection')).toBe('1');
+    expect(signIn.request.headers.has('Authorization')).toBe(false);
+    signIn.flush({ userId:'synthetic-user', role:'Buyer', accessToken:'synthetic-access', tokenType:'Bearer', expiresIn:300 });
+  });
   it('sends session calls with credentials and CSRF but without an existing bearer token', () => {
     const login = { email: 'synthetic@example.invalid', password: 'synthetic' };
     const calls: Array<() => Observable<unknown>> = [() => api.login(login), () => api.supplierLogin(login), () => api.refresh(), () => api.logout()];

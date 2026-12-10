@@ -68,7 +68,7 @@ it('loads reviews for the displayed product and renders the backend response', (
   TestBed.configureTestingModule({ imports: [PublicProductDetailComponent], providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: params } }, { provide: PublicProductsService, useValue: { detail: () => detail, imageUrl: () => '/image' } }, { provide: PublicReviewsService, useValue: api }] });
   const fixture = TestBed.createComponent(PublicProductDetailComponent); fixture.detectChanges();
   expect(api.list).not.toHaveBeenCalled(); detail.next(product(9)); fixture.detectChanges(); expect(api.list).toHaveBeenCalledWith(9, 1);
-  reviews.next({ items: [{ id: 2, rating: 5, comment: 'Synthetic comment', reviewerDisplayName: 'Anonymous', createdAtUtc: '2026-01-01T00:00:00Z' }], page: 1, pageSize: 20, totalReviewCount: 1, totalPages: 1, averageRating: 5 }); fixture.detectChanges();
+  reviews.next({ items: [{ id: '2', rating: 5, comment: 'Synthetic comment', reviewerDisplayName: 'Anonymous', createdAtUtc: '2026-01-01T00:00:00Z' }], page: 1, pageSize: 20, totalReviewCount: 1, totalPages: 1, averageRating: 5 }); fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('Synthetic comment'); expect(fixture.nativeElement.textContent).toContain('5 / 5'); fixture.destroy();
 });
 

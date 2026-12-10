@@ -7,5 +7,6 @@ export interface UpdateBuyerProfile { fullName: string; phone: string; address: 
 export class BuyerProfileApi {
   private readonly http=inject(HttpClient); private readonly urls=inject(ApiUrl);
   get() { return this.http.get<BuyerProfile>(this.urls.resolve('buyer/profile')); }
-  update(value:UpdateBuyerProfile) { return this.http.put<BuyerProfile>(this.urls.resolve('buyer/profile'),value); }
+  getVersioned() { return this.http.get<BuyerProfile>(this.urls.resolve('buyer/profile'),{observe:'response'}); }
+  update(value:UpdateBuyerProfile, etag:string) { return this.http.put<BuyerProfile>(this.urls.resolve('buyer/profile'),value,{headers:{'If-Match':etag}}); }
 }
