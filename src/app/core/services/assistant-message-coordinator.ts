@@ -1,36 +1,79 @@
-import { AssistantSubmission } from '../api/assistant-api';
+import type { AssistantSubmission } from '../api/assistant-api';
+import { clearPending, CommittedOperationReceipt, operationFingerprint, PendingOperation, readPending, receiptMatches, validOperationId, writePending } from './operation-recovery';
 
-// Internal mock-adapter boundary; the production composer remains unavailable.
+// Internal mock-adapter boundary; the production Assistant composer/provider remains unavailable.
 export interface AssistantMessageAdapter {
  session():{userId:string;version:number;buyer:boolean}|null;
  readOwnedConversation(id:string):Promise<{conversationId:string}|null>;
- submit(id:string,message:string):Promise<AssistantSubmission>;
+ submit(id:string,message:string,operation:PendingOperation):Promise<void>;
+ receipt(operationId:string):Promise<CommittedOperationReceipt<AssistantSubmission>|null>;
  locks:Pick<LockManager,'request'>;
  storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
  operationId():string;
  timeoutMs:number;
 }
-const guid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)&&v!=='00000000-0000-0000-0000-000000000000';
+
+const guid=(value:unknown):value is string=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)&&value!=='00000000-0000-0000-0000-000000000000';
+
 export class AssistantMessageCoordinator {
  constructor(private readonly adapter:AssistantMessageAdapter){}
+
  async send(conversationId:string,message:string):Promise<'confirmed'|'rejected'|'unresolved'|'busy'|'session-changed'> {
-  const session=this.adapter.session();if(!session?.buyer||!session.userId||!guid(conversationId)||typeof message!=='string'||!message.trim()||message.length>2000)return 'rejected';
+  const session=this.adapter.session();
+  if(!session?.buyer||!session.userId||!guid(conversationId)||typeof message!=='string'||!message.trim()||message.length>2000)return 'rejected';
+  if(!Number.isFinite(this.adapter.timeoutMs)||this.adapter.timeoutMs<=0)return 'rejected';
   const current=()=>{const now=this.adapter.session();return !!now&&now.buyer&&now.userId===session.userId&&now.version===session.version;};
-  const key=`bidlify-assistant-pending:${session.userId}:${conversationId.toLowerCase()}`;
-  try{return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
-   if(!lock)return 'busy';if(!current())return 'session-changed';if(this.adapter.storage.getItem(key)!==null)return 'unresolved';
-   const conversation=await this.adapter.readOwnedConversation(conversationId);if(!current())return 'session-changed';
-   if(!conversation||conversation.conversationId.toLowerCase()!==conversationId.toLowerCase())return 'rejected';
-   const marker=this.adapter.operationId();if(!guid(marker)||!Number.isFinite(this.adapter.timeoutMs)||this.adapter.timeoutMs<=0)return 'rejected';this.adapter.storage.setItem(key,marker);
+  const targetId=conversationId.toLowerCase();
+  const key=`bidlify-assistant-message:${session.userId}:${targetId}`;
+
+  try {
+   const binding={actorId:session.userId,sessionVersion:session.version,targetId,action:'assistant-message',
+    fingerprint:await operationFingerprint({message:message.trim()}),expectedVersion:null};
    if(!current())return 'session-changed';
-   let timer:ReturnType<typeof setTimeout>|undefined;
-   try {
-    const response=await Promise.race([this.adapter.submit(conversationId,message.trim()),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),this.adapter.timeoutMs);})]);
+   return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
+    if(!lock)return 'busy';
     if(!current())return 'session-changed';
-    const a=response?.buyerMessage,b=response?.assistantMessage;
-    if(!response||response.conversationId?.toLowerCase()!==conversationId.toLowerCase()||!a||!b||!guid(a.messageId)||!guid(b.messageId)||a.messageId===b.messageId||a.role!=='Buyer'||b.role!=='Assistant'||!Number.isSafeInteger(a.sequenceNumber)||!Number.isSafeInteger(b.sequenceNumber)||a.sequenceNumber<=0||b.sequenceNumber!==a.sequenceNumber+1||typeof a.content!=='string'||typeof b.content!=='string'||!Array.isArray(response.recommendations)||this.adapter.storage.getItem(key)!==marker)return 'unresolved';
-    this.adapter.storage.removeItem(key);return 'confirmed';
-   } finally {if(timer!==undefined)clearTimeout(timer);}
-  });}catch{return current()?'unresolved':'session-changed';}
+    // Earlier coordinator versions stored an opaque marker that cannot be reconciled.
+    if(this.adapter.storage.getItem(`bidlify-assistant-pending:${session.userId}:${targetId}`)!==null)return 'unresolved';
+    const conversation=await this.adapter.readOwnedConversation(conversationId);
+    if(!current())return 'session-changed';
+    if(!conversation||!guid(conversation.conversationId)||conversation.conversationId.toLowerCase()!==targetId)return 'rejected';
+
+    const pending=readPending(this.adapter.storage,key,binding);
+    if(pending.kind==='invalid'||pending.kind==='mismatch')return 'unresolved';
+    const validResult=(value:unknown,marker:PendingOperation):value is CommittedOperationReceipt<AssistantSubmission>=>
+     receiptMatches<AssistantSubmission>(value,marker)&&this.validSubmission(value.result,targetId);
+
+    if(pending.kind==='match'){
+     const receipt=await this.adapter.receipt(pending.marker.operationId);
+     if(!current())return 'session-changed';
+     if(!validResult(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
+     return 'confirmed';
+    }
+
+    const operationId=this.adapter.operationId();
+    if(!validOperationId(operationId))return 'rejected';
+    const marker:PendingOperation={...binding,operationId};
+    const raw=writePending(this.adapter.storage,key,marker);
+    if(!current())return 'session-changed';
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try {
+     await Promise.race([this.adapter.submit(conversationId,message.trim(),marker),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),this.adapter.timeoutMs);})]);
+     if(!current())return 'session-changed';
+     const receipt=await this.adapter.receipt(operationId);
+     if(!current())return 'session-changed';
+     if(!validResult(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
+     return 'confirmed';
+    } finally {if(timer!==undefined)clearTimeout(timer);}
+   });
+  } catch {return current()?'unresolved':'session-changed';}
+ }
+
+ private validSubmission(value:AssistantSubmission,targetId:string):boolean {
+  const buyer=value?.buyerMessage,assistant=value?.assistantMessage;
+  return !!value&&guid(value.conversationId)&&value.conversationId.toLowerCase()===targetId&&!!buyer&&!!assistant&&
+   guid(buyer.messageId)&&guid(assistant.messageId)&&buyer.messageId!==assistant.messageId&&buyer.role==='Buyer'&&assistant.role==='Assistant'&&
+   Number.isSafeInteger(buyer.sequenceNumber)&&Number.isSafeInteger(assistant.sequenceNumber)&&buyer.sequenceNumber>0&&assistant.sequenceNumber===buyer.sequenceNumber+1&&
+   typeof buyer.content==='string'&&typeof assistant.content==='string'&&Array.isArray(value.recommendations);
  }
 }

@@ -1,5 +1,6 @@
 // Internal preparation only. These values are not wired to transaction controls or HTTP dispatch.
 // Server-side ownership, current state, deadline and version checks remain authoritative.
+import { clearPending, CommittedOperationReceipt, operationFingerprint, PendingOperation, readPending, receiptMatches, validOperationId, writePending } from '../../../../core/services/operation-recovery';
 const longId=(v:unknown):v is string=>typeof v==='string'&&/^[1-9][0-9]{0,18}$/.test(v)&&BigInt(v)<=9223372036854775807n;
 const version=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9+/]{11}=$/.test(v);
 export interface AwardSelectionEvidence { requestItemId:string; bidId:string; bidItemId:string; revision:number; quotationRowVersion:string; eligible:boolean; }
@@ -24,8 +25,9 @@ export function prepareAward(evidence:AwardEligibilityEvidence, buyerId:string, 
 
 export type LifecycleIntent = {action:'publish';rowVersion:string}|{action:'cancel';rowVersion:string;reason:string}|{action:'extend';rowVersion:string;reason:string;extensionMinutes:number};
 export function prepareLifecycle(requestId:string,buyerId:string,sessionVersion:number,
-  snapshot:{id:string;buyerId:string;sessionVersion:number;rowVersion:string}, intent:LifecycleIntent):LifecycleIntent|null {
+  snapshot:{id:string;buyerId:string;sessionVersion:number;rowVersion:string;status:'Draft'|'Open'}, intent:LifecycleIntent):LifecycleIntent|null {
   if(!longId(requestId)||snapshot?.id!==requestId||snapshot.buyerId!==buyerId||snapshot.sessionVersion!==sessionVersion||!version(snapshot.rowVersion)||intent.rowVersion!==snapshot.rowVersion)return null;
+  if((intent.action==='publish'&&snapshot.status!=='Draft')||(intent.action!=='publish'&&snapshot.status!=='Open'))return null;
   if(intent.action!=='publish'&&(!intent.reason||!intent.reason.trim()))return null;
   if(intent.action==='extend'&&(!Number.isSafeInteger(intent.extensionMinutes)||intent.extensionMinutes<=0))return null;
   return intent;
@@ -33,8 +35,10 @@ export function prepareLifecycle(requestId:string,buyerId:string,sessionVersion:
 
 export interface BuyerLifecycleAdapter {
   session():{userId:string;version:number;buyer:boolean}|null;
-  readOwned(requestId:string):Promise<{id:string;buyerId:string;sessionVersion:number;rowVersion:string}>;
-  dispatch(requestId:string,intent:LifecycleIntent):Promise<{requestId:string;rowVersion:string}>;
+  readOwned(requestId:string):Promise<{id:string;buyerId:string;sessionVersion:number;rowVersion:string;status:'Draft'|'Open'}>;
+  // Synthetic adapter contract: dispatch returns only after mutation and receipt commit atomically.
+  dispatch(requestId:string,intent:LifecycleIntent,operation:PendingOperation):Promise<CommittedOperationReceipt<{requestId:string;rowVersion:string}>>;
+  receipt(operationId:string,marker:PendingOperation,intent:LifecycleIntent):Promise<CommittedOperationReceipt<{requestId:string;rowVersion:string}>|null>;
   locks:Pick<LockManager,'request'>;
   storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
   operationId():string;
@@ -43,27 +47,44 @@ export interface BuyerLifecycleAdapter {
 export interface BuyerAwardAdapter {
   session():{userId:string;version:number;buyer:boolean}|null;
   readOwnedEligibility(requestId:string):Promise<AwardEligibilityEvidence>;
-  dispatch(prepared:PreparedAward):Promise<{awardId:string;biddingRequestId:string}>;
+  // Eligibility is evidence for preparation only. dispatch's exact receipt establishes a commit.
+  dispatch(prepared:PreparedAward,operation:PendingOperation):Promise<CommittedOperationReceipt<{awardId:string;biddingRequestId:string}>>;
+  receipt(operationId:string,marker:PendingOperation,prepared:PreparedAward|null):Promise<CommittedOperationReceipt<{awardId:string;biddingRequestId:string}>|null>;
   locks:Pick<LockManager,'request'>;
   storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
   operationId():string;
 }
-// Mock-adapter boundary only: the existing server award POST is not a lossless Int64 contract.
+// Synthetic adapter boundary only; no production award dispatch is enabled.
 export class BuyerAwardCoordinator {
   constructor(private readonly adapter:BuyerAwardAdapter){}
   async execute(requestId:string,selection:readonly {requestItemId:string;bidId:string;bidItemId:string}[],paymentMethod:1|2):Promise<'confirmed'|'rejected'|'unresolved'|'busy'|'session-changed'> {
     const session=this.adapter.session();if(!session?.buyer||!session.userId||!longId(requestId))return 'rejected';
     const current=()=>{const now=this.adapter.session();return !!now&&now.buyer&&now.userId===session.userId&&now.version===session.version;};
     const key=`bidlify-award-pending:${session.userId}:${requestId}`;
-    try{return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
-      if(!lock)return 'busy';if(!current())return 'session-changed';if(this.adapter.storage.getItem(key)!==null)return 'unresolved';
+    try{
+      const binding={actorId:session.userId,sessionVersion:session.version,targetId:requestId,action:'award',fingerprint:await operationFingerprint({selection,paymentMethod})};
+      const committed=(receipt:unknown,marker:PendingOperation):boolean=>receiptMatches<{awardId:string;biddingRequestId:string}>(receipt,marker)&&
+        receipt.result?.biddingRequestId===requestId&&typeof receipt.result.awardId==='string'&&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(receipt.result.awardId);
+      return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
+      if(!lock)return 'busy';if(!current())return 'session-changed';
+      const pending=readPending(this.adapter.storage,key,binding);
+      if(pending.kind==='invalid'||pending.kind==='mismatch')return 'unresolved';
+      if(pending.kind==='match'){
+        const receipt=await this.adapter.receipt(pending.marker.operationId,pending.marker,(pending.marker as PendingOperation & {preparedAward?:PreparedAward}).preparedAward??null);if(!current())return 'session-changed';
+        if(!committed(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
+        return 'confirmed';
+      }
       const evidence=await this.adapter.readOwnedEligibility(requestId);if(!current())return 'session-changed';
       if(evidence.requestId!==requestId)return 'rejected';const prepared=prepareAward(evidence,session.userId,session.version,selection,paymentMethod);if(!prepared)return 'rejected';
-      const marker=this.adapter.operationId();if(!/^[0-9a-f-]{36}$/i.test(marker))return 'rejected';this.adapter.storage.setItem(key,marker);
-      if(!current())return 'session-changed';const result=await this.adapter.dispatch(prepared);if(!current())return 'session-changed';
-      if(!result||result.biddingRequestId!==requestId||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.awardId)||this.adapter.storage.getItem(key)!==marker)return 'unresolved';
-      this.adapter.storage.removeItem(key);return 'confirmed';
-    });}catch{return current()?'unresolved':'session-changed';}
+      const operationId=this.adapter.operationId();if(!validOperationId(operationId))return 'rejected';
+      const marker:PendingOperation & {preparedAward:PreparedAward}={...binding,expectedVersion:prepared.requestRowVersion,operationId,preparedAward:prepared};
+      const raw=writePending(this.adapter.storage,key,marker);
+      if(!current())return 'session-changed';const receipt=await this.adapter.dispatch(prepared,marker);if(!current())return 'session-changed';
+      if(!committed(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
+      return 'confirmed';
+      });
+    }catch{return current()?'unresolved':'session-changed';}
   }
 }
 
@@ -74,14 +95,29 @@ export class BuyerLifecycleCoordinator {
     const session=this.adapter.session();if(!session?.buyer||!session.userId||!longId(requestId))return 'rejected';
     const current=()=>{const now=this.adapter.session();return !!now&&now.buyer&&now.userId===session.userId&&now.version===session.version;};
     const key=`bidlify-lifecycle-pending:${session.userId}:${requestId}`;
-    try{return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
-      if(!lock)return 'busy';if(!current())return 'session-changed';if(this.adapter.storage.getItem(key)!==null)return 'unresolved';
+    try{
+      const binding={actorId:session.userId,sessionVersion:session.version,targetId:requestId,action:intent.action,
+        fingerprint:await operationFingerprint(intent)};
+      const committed=(receipt:unknown,marker:PendingOperation):boolean=>receiptMatches<{requestId:string;rowVersion:string}>(receipt,marker)&&
+        receipt.result?.requestId===requestId&&version(receipt.result.rowVersion);
+      return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
+      if(!lock)return 'busy';if(!current())return 'session-changed';
+      const pending=readPending(this.adapter.storage,key,{...binding,expectedVersion:intent.rowVersion});
+      if(pending.kind==='invalid'||pending.kind==='mismatch')return 'unresolved';
+      if(pending.kind==='match'){
+        const receipt=await this.adapter.receipt(pending.marker.operationId,pending.marker,intent);if(!current())return 'session-changed';
+        if(!committed(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
+        return 'confirmed';
+      }
       const snapshot=await this.adapter.readOwned(requestId);if(!current())return 'session-changed';
       const prepared=prepareLifecycle(requestId,session.userId,session.version,snapshot,intent);if(!prepared)return 'rejected';
-      const marker=this.adapter.operationId();if(!/^[0-9a-f-]{36}$/i.test(marker))return 'rejected';this.adapter.storage.setItem(key,marker);
-      if(!current())return 'session-changed';const result=await this.adapter.dispatch(requestId,prepared);if(!current())return 'session-changed';
-      if(!result||result.requestId!==requestId||!version(result.rowVersion)||this.adapter.storage.getItem(key)!==marker)return 'unresolved';
-      this.adapter.storage.removeItem(key);return 'confirmed';
-    });}catch{return current()?'unresolved':'session-changed';}
+      const operationId=this.adapter.operationId();if(!validOperationId(operationId))return 'rejected';
+      const marker:PendingOperation={...binding,expectedVersion:prepared.rowVersion,operationId};
+      const raw=writePending(this.adapter.storage,key,marker);
+      if(!current())return 'session-changed';const receipt=await this.adapter.dispatch(requestId,prepared,marker);if(!current())return 'session-changed';
+      if(!committed(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
+      return 'confirmed';
+      });
+    }catch{return current()?'unresolved':'session-changed';}
   }
 }

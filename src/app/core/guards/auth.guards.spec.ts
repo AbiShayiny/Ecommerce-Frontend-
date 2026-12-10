@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_ROUTES } from '../../features/admin/admin.routes';
 import { SUPPLIER_ROUTES } from '../../features/supplier/supplier.routes';
-import { AuthService, SessionState } from '../services/auth.service';
+import { AuthService, COOKIE_OPERATION_MARKER, SessionState } from '../services/auth.service';
 import { AuthenticationApi } from '../api/authentication-api';
 import { adminAuthGuard, approvedSupplierGuard, buyerAuthGuard, safeReturnUrl } from './auth.guards';
 
@@ -17,6 +17,7 @@ Object.defineProperty(navigator, 'locks', { configurable: true, value: { request
 
 describe('real role guards', () => {
   it('waits for refresh and permits only the returned role', async () => {
+    localStorage.removeItem(COOKIE_OPERATION_MARKER);
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthenticationApi, useValue: { refresh: () => of(session) } }] });
     const route = {} as never;
     const state = { url: '/orders' } as never;
