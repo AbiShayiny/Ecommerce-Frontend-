@@ -27,6 +27,12 @@ export class AuthenticationApi {
   login(request: LoginRequest) {
     return this.http.post<LoginResponse>(this.urls.resolve('auth/login'), request, this.sessionOptions());
   }
+  googleChallenge() {
+    return this.http.post<{ nonce:string; expiresAtUtc:string }>(this.urls.resolve('auth/google/challenge'), null, this.sessionOptions());
+  }
+  googleSignIn(credential:string) {
+    return this.http.post<LoginResponse>(this.urls.resolve('auth/google/sign-in'), { credential }, this.sessionOptions());
+  }
   supplierLogin(request: LoginRequest) {
     return this.http.post<LoginResponse>(this.urls.resolve('supplier/login'), request, this.sessionOptions());
   }

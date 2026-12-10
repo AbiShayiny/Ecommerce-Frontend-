@@ -1,13 +1,14 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, InjectionToken, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { orderPaymentState, paymentMethod, paymentStatus, validOrderId } from '../../../../core/api/buyer-orders-api';
 import { PickupApi } from '../../../../core/api/pickup-api';
 import { SupplierOrderSummary, SupplierOrderPage, SupplierOrdersApi } from '../../../../core/api/supplier-orders-api';
 import { AuthService } from '../../../../core/services/auth.service';
 /** Remains disabled until the backend provides secure handover verification. */
 export const COLLECTION_CONFIRMATION_ENABLED = new InjectionToken<boolean>('collection confirmation enabled', {providedIn:'root', factory:()=>false});
-@Component({selector:'app-supplier-orders',standalone:true,imports:[FormsModule,DatePipe,DecimalPipe],templateUrl:'./orders.html',styleUrl:'./orders.scss'})
+@Component({selector:'app-supplier-orders',standalone:true,imports:[FormsModule,DatePipe,DecimalPipe,RouterLink],templateUrl:'./orders.html',styleUrl:'./orders.scss'})
 export class SupplierOrdersComponent {
   protected readonly collectionConfirmationEnabled=inject(COLLECTION_CONFIRMATION_ENABLED);
   private readonly pickup=inject(PickupApi); private readonly api=inject(SupplierOrdersApi); private readonly auth=inject(AuthService); private readonly destroy=inject(DestroyRef); private sessionKey: string | undefined; private decisionVersion=-1; private pickupDecisionVersion=-1; private generation=0; private request=0;

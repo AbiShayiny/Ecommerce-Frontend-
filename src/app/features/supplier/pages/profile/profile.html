@@ -34,4 +34,12 @@
       @if (confirmCategories()) { <div role="group" aria-label="Confirm category update"><p>Replace your assigned categories with the selected categories?</p><button type="button" [disabled]="categorySaving()" (click)="saveCategories()">{{ categorySaving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="categorySaving()" (click)="confirmCategories.set(false)">Cancel</button></div> }
     }
   </section>
+  <section class="profile-card card"><h2>Collection information</h2><p>These details may be copied into an order when a Buyer is awarded. Updating them does not confirm that an order was collected.</p>
+    @if (!collection()) { <button type="button" (click)="loadCollection()" [disabled]="collectionLoading()">{{ collectionLoading() ? 'Loading...' : 'Load current collection information' }}</button> }
+    @if (collectionError()) { <p role="alert">{{ collectionError() }} <button type="button" (click)="loadCollection()" [disabled]="collectionLoading() || collectionSaving()">Reload current details</button></p> }
+    @if (collection(); as current) { <p>Last confirmed {{ current.collectionDetailsAttestedAtUtc | date:'medium' }}</p><form (ngSubmit)="prepareCollection()"><label for="collection-address">Collection address</label><textarea id="collection-address" name="collectionAddress" [(ngModel)]="collectionForm.collectionAddress" maxlength="500" required></textarea><label for="collection-district">District</label><input id="collection-district" name="collectionDistrict" [(ngModel)]="collectionForm.collectionDistrict" maxlength="100" required><label for="collection-instructions">Instructions (optional)</label><textarea id="collection-instructions" name="collectionInstructions" [(ngModel)]="collectionForm.collectionInstructions" maxlength="1000"></textarea><label><input type="checkbox" name="attest" [(ngModel)]="collectionAttestation"> I confirm these details describe the actual collection location.</label><button type="submit" [disabled]="!collectionAttestation || collectionSaving()">Review collection changes</button></form>
+      @if(collectionMessage()){<p role="status">{{collectionMessage()}}</p>}
+      @if(confirmCollection()){<div role="group" aria-label="Confirm collection information update"><p>Save the updated collection details?</p><button type="button" (click)="saveCollection()" [disabled]="collectionSaving()">{{collectionSaving()?'Saving...':'Confirm'}}</button><button type="button" (click)="confirmCollection.set(false)" [disabled]="collectionSaving()">Cancel</button></div>}
+    }
+  </section>
 </div>

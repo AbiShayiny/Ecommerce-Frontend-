@@ -38,6 +38,7 @@ export class SupplierShellComponent {
       { label: 'Promote My Product', route: '/supplier/promotions' },
       { label: 'Inventory / Stock', route: '/supplier/inventory' },
       { label: 'Orders', route: '/supplier/orders' },
+      { label: 'Reverse Bidding', route: '/supplier/bidding' },
       { label: 'Payment & Settlement', route: '/supplier/payments' },
       { label: 'Supplier Profile', route: '/supplier/profile' },
     ];

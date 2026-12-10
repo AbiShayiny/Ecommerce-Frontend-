@@ -13,6 +13,7 @@ import { SupplierProductCreateComponent } from './pages/product-create/product-c
 import { SupplierProductDetailComponent } from './pages/product-detail/product-detail';
 import { SupplierProductsComponent } from './pages/products/products';
 import { SupplierProfileComponent } from './pages/profile/profile';
+import { SupplierBiddingComponent } from './pages/bidding/supplier-bidding';
 import { SupplierRegisterComponent } from './pages/register/register';
 
 export const SUPPLIER_ROUTES: Routes = [
@@ -34,9 +35,10 @@ export const SUPPLIER_ROUTES: Routes = [
       { path: 'products/new', component: SupplierProductCreateComponent, title: 'Add Product Ã¢â‚¬â€ BIDLIFY' },
       { path: 'products/:id', component: SupplierProductDetailComponent, title: 'Product Details' },
       { path: 'products/:id/edit', component: SupplierProductEditComponent, title: 'Edit Product Ã¢â‚¬â€ BIDLIFY' },
-      { path: 'inventory', component: SupplierUnavailableComponent, title: 'Inventory Management Ã¢â‚¬â€ BIDLIFY' },
+      { path: 'inventory', component: SupplierProductsComponent, title: 'Inventory Management Ã¢â‚¬â€ BIDLIFY' },
       { path: 'orders', component: SupplierOrdersComponent, title: 'Supplier Orders Ã¢â‚¬â€ BIDLIFY' },
       { path: 'orders/:id', component: SupplierOrderDetailComponent, title: 'Order Details Ã¢â‚¬â€ BIDLIFY' },
+      { path: 'bidding', component: SupplierBiddingComponent, title: 'Reverse Bidding' },
       { path: 'payments', component: SupplierUnavailableComponent, title: 'Payment & Settlement Ã¢â‚¬â€ BIDLIFY' },
       { path: 'promotions', component: SupplierUnavailableComponent, title: 'Promote My Product Ã¢â‚¬â€ BIDLIFY' },
     ],

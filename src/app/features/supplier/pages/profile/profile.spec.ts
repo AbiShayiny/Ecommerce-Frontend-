@@ -9,6 +9,16 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { SupplierProfileComponent } from './profile';
 
 describe('supplier profile integration', () => {
+  it('loads authoritative collection values before editing and confirms the attested update once', () => {
+    const version=signal(1), approved=signal(true);
+    TestBed.configureTestingModule({imports:[SupplierProfileComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{sessionVersion:version,isApprovedSupplier:approved}}]});
+    const fixture=TestBed.createComponent(SupplierProfileComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl);fixture.detectChanges();
+    http.expectOne(urls.resolve('supplier/profile')).flush({}, {headers:{ETag:'"AAAAAAAAAAA="'}});http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[]});http.expectOne(urls.resolve('categories')).flush([]);
+    const c=fixture.componentInstance as any;c.loadCollection();const get=http.expectOne(urls.resolve('supplier/collection-information'));expect(get.request.method).toBe('GET');get.flush({collectionAddress:'Existing address',collectionDistrict:'Colombo',collectionInstructions:'Gate 2',collectionDetailsAttestedAtUtc:'2026-01-01T00:00:00Z',rowVersion:'AAAAAAAAAAA='},{headers:{ETag:'"AAAAAAAAAAA="'}});
+    expect(c.collectionForm.collectionAddress).toBe('Existing address');c.collectionForm.collectionAddress='Updated address';c.collectionAttestation=true;c.prepareCollection();c.saveCollection();c.saveCollection();
+    const put=http.expectOne(urls.resolve('supplier/collection-information'));expect(put.request.method).toBe('PUT');expect(put.request.headers.get('If-Match')).toBe('"AAAAAAAAAAA="');expect(put.request.body).toEqual({collectionAddress:'Updated address',collectionDistrict:'Colombo',collectionInstructions:'Gate 2',confirmsActualCollectionLocation:true});
+    put.flush({collectionAddress:'Updated address',collectionDistrict:'Colombo',collectionInstructions:'Gate 2',collectionDetailsAttestedAtUtc:'2026-01-02T00:00:00Z',rowVersion:'AAAAAAABAAA='},{headers:{ETag:'"AAAAAAABAAA="'}});http.expectOne(urls.resolve('supplier/collection-information')).flush({collectionAddress:'Updated address',collectionDistrict:'Colombo',collectionInstructions:'Gate 2',collectionDetailsAttestedAtUtc:'2026-01-02T00:00:00Z',rowVersion:'AAAAAAABAAA='},{headers:{ETag:'"AAAAAAABAAA="'}});http.verify();fixture.destroy();
+  });
   it('does not dispatch old profile or category confirmations after a same-role switch before effects', () => {
     const version = signal(1), approved = signal(true);
     TestBed.configureTestingModule({ imports: [SupplierProfileComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });

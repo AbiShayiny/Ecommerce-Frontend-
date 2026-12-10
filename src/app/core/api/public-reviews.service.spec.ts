@@ -11,7 +11,7 @@ describe('public reviews API', () => {
     TestBed.configureTestingModule({providers: [provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting()]});
     TestBed.inject(ApiAccessToken).set('synthetic-token');
     const api = TestBed.inject(PublicReviewsService), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl);
-    const response = {items:[{id:12,rating:4,comment:'Good',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'}],page:2,pageSize:20,totalReviewCount:21,totalPages:2,averageRating:4.5};
+    const response = {items:[{id:'12',rating:4,comment:'Good',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'}],page:2,pageSize:20,totalReviewCount:21,totalPages:2,averageRating:4.5};
     let actual: unknown; api.list(42,2).subscribe(value => actual = value);
     const req = http.expectOne(r => r.url === urls.resolve('products/42/reviews'));
     expect(req.request.method).toBe('GET'); expect(req.request.params.get('page')).toBe('2'); expect(req.request.params.get('pageSize')).toBe('20'); expect(req.request.headers.has('Authorization')).toBe(false);

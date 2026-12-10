@@ -7,7 +7,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   <div><button type="button" [disabled]="!authorized()" (click)="open()">Load private preview</button>
   @if (loading()) { <p role="status">Loading image...</p> }
   @if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="open()">Retry</button></p> }
-  @if (visibleUrl(); as image) { <img [src]="image" alt="Product image awaiting review" /><button type="button" (click)="close()">Close preview</button> }</div>
+  @if (visibleUrl(); as image) { <img [src]="image" alt="Privately stored product image preview" /><button type="button" (click)="close()">Close preview</button> }</div>
 `, styles: ['img { display: block; max-width: 100%; max-height: 25rem; object-fit: contain; }'] })
 export class AdminImagePreviewComponent {
   readonly productId = input.required<number>(); readonly imageId = input.required<number>(); readonly authorityVersion = input<number | null>(null);
