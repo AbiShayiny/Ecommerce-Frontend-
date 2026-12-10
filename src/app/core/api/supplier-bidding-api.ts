@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ApiUrl } from './api-url';
+import { validOperationId } from '../services/operation-recovery';
 
 export interface SupplierOpportunitySummary { id:string; title:string; startAtUtc:string|null; endAtUtc:string|null; itemCount:number; applicableItemCount:number; }
 export interface SupplierOpportunityDetail { request:SupplierOpportunitySummary; targetBudget:number|null; items:{id:string;categoryId:number;referenceProductId:number|null;productName:string;quantity:number;specifications:string;targetBudget:number|null;canQuote:boolean}[]; ownBid:SupplierBid|null; }
@@ -20,7 +21,7 @@ export class SupplierBiddingApi {
   offers(page=1,status?:string){let params=new HttpParams().set('page',page).set('pageSize',25);if(status)params=params.set('status',status);return this.http.get<SupplierBiddingPage<SupplierBid>>(this.urls.resolve('supplier/bidding/bids/v2'),{params});}
   offer(id:string){return this.http.get<SupplierBid>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(id)}`));}
   rankingFeedback(id:string){return this.http.get<SupplierRankingFeedback>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(id)}/ranking-feedback`));}
-  submit(requestId:string,input:SaveSupplierBid){return this.http.post<SupplierBid>(this.urls.resolve(`supplier/bidding/requests/v2/${encodeURIComponent(requestId)}/bids`),input);}
-  revise(bidId:string,input:SaveSupplierBid){return this.http.put<SupplierBid>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(bidId)}`),input);}
-  withdraw(bidId:string,input:WithdrawSupplierBid){return this.http.post<SupplierBid>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(bidId)}/withdraw`),input);}
+  submit(requestId:string,input:SaveSupplierBid,operationId:string){if(!validOperationId(operationId))throw new Error('A valid operation ID is required');return this.http.post<SupplierBid>(this.urls.resolve(`supplier/bidding/requests/v2/${encodeURIComponent(requestId)}/bids`),{...input,operationId});}
+  revise(bidId:string,input:SaveSupplierBid,operationId:string){if(!validOperationId(operationId))throw new Error('A valid operation ID is required');return this.http.put<SupplierBid>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(bidId)}`),{...input,operationId});}
+  withdraw(bidId:string,input:WithdrawSupplierBid,operationId:string){if(!validOperationId(operationId))throw new Error('A valid operation ID is required');return this.http.post<SupplierBid>(this.urls.resolve(`supplier/bidding/bids/v2/${encodeURIComponent(bidId)}/withdraw`),{...input,operationId});}
 }

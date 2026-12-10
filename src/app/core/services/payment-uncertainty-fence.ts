@@ -1,6 +1,9 @@
 ﻿import { Injectable } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { PAYMENT_SUBMISSION_LOCK } from './payment-submission-lock';
+export { PAYMENT_SUBMISSION_LOCK } from './payment-submission-lock';
+
 /** Browser-wide, non-identifying marker. It never stores a reference or order identity. */
 export const PAYMENT_PENDING_MARKER = 'bidlify-payment-submission-pending-v1';
 export type PaymentCoordinationResult = 'success' | 'rejected' | 'uncertain' | 'unavailable' | 'busy' | 'stale';
@@ -18,7 +21,7 @@ export class PaymentUncertaintyFence {
  async run(valid:()=>boolean, submit:()=>Promise<boolean>):Promise<PaymentCoordinationResult> {
   if (typeof navigator === 'undefined' || !navigator.locks || typeof navigator.locks.request !== 'function' || typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function' || this.failed) return 'unavailable';
   try {
-   return await navigator.locks.request('bidlify-payment-submission-v1',{mode:'exclusive',ifAvailable:true},async lock=>{
+   return await navigator.locks.request(PAYMENT_SUBMISSION_LOCK,{mode:'exclusive',ifAvailable:true},async lock=>{
     if (!lock) return 'busy';
     if (!valid()) return 'stale';
     if (this.isBlocked()) return 'uncertain';

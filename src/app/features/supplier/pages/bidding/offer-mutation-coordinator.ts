@@ -1,4 +1,5 @@
 import { SaveSupplierBid, SupplierBid, SupplierOpportunityDetail, WithdrawSupplierBid } from '../../../../core/api/supplier-bidding-api';
+import { clearPending, CommittedOperationReceipt, operationFingerprint, PendingOperation, readPending, receiptMatches, validOperationId, writePending } from '../../../../core/services/operation-recovery';
 
 // Internal contract only: no production component constructs this coordinator.
 // The adapter must obtain the opportunity or offer through an authorized current-session read.
@@ -10,7 +11,9 @@ export type OfferSnapshot = { opportunity:SupplierOpportunityDetail; bid:Supplie
 export interface OfferMutationAdapter {
   session(): { userId:string; version:number; approved:boolean } | null;
   readOwned(intent:OfferIntent):Promise<OfferSnapshot>;
-  dispatch(intent:OfferIntent):Promise<SupplierBid>;
+  // Synthetic adapter contract: return only after the offer mutation and receipt commit atomically.
+  dispatch(intent:OfferIntent,operation:PendingOperation):Promise<CommittedOperationReceipt<SupplierBid>>;
+  receipt(operationId:string,marker:PendingOperation,intent:OfferIntent):Promise<CommittedOperationReceipt<SupplierBid>|null>;
   storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
   locks:Pick<LockManager,'request'>;
   operationId():string;
@@ -35,10 +38,24 @@ export class OfferMutationCoordinator {
     if(!session?.approved||!session.userId||!id(intent.requestId)||(intent.kind!=='submit'&&!id(intent.bidId)))return 'rejected';
     const current=()=>{const now=this.adapter.session();return !!now&&now.approved&&now.userId===session.userId&&now.version===session.version;};
     const key=`bidlify-offer-pending:${session.userId}:${intent.requestId}`;
-    try { return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
+    const expectedVersion=intent.kind==='submit'?null:(intent.input.rowVersion??null);
+    try {
+      const binding={actorId:session.userId,sessionVersion:session.version,targetId:intent.requestId,action:intent.kind,
+        fingerprint:await operationFingerprint(intent)};
+      const committed=(receipt:unknown,marker:PendingOperation):boolean=>receiptMatches<SupplierBid>(receipt,marker)&&
+        !!receipt.result&&id(receipt.result.id)&&receipt.result.biddingRequestId===intent.requestId&&
+        (intent.kind==='submit'||receipt.result.id===intent.bidId)&&rowVersion(receipt.result.rowVersion)&&
+        (intent.kind==='withdraw'?receipt.result.status==='Withdrawn':receipt.result.status==='Active');
+      return await this.adapter.locks.request(key,{mode:'exclusive',ifAvailable:true},async lock=>{
       if(!lock)return 'busy';
       if(!current())return 'session-changed';
-      if(this.adapter.storage.getItem(key)!==null)return 'unresolved';
+      const pending=readPending(this.adapter.storage,key,{...binding,expectedVersion});
+      if(pending.kind==='invalid'||pending.kind==='mismatch')return 'unresolved';
+      if(pending.kind==='match'){
+        const receipt=await this.adapter.receipt(pending.marker.operationId,pending.marker,intent);if(!current())return 'session-changed';
+        if(!committed(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
+        return 'committed';
+      }
       const snapshot=await this.adapter.readOwned(intent);
       if(!current())return 'session-changed';
       if(!snapshot?.opportunity||snapshot.opportunity.request?.id!==intent.requestId||!Array.isArray(snapshot.opportunity.items))return 'rejected';
@@ -50,16 +67,15 @@ export class OfferMutationCoordinator {
         if(intent.kind==='revise'&&!validItems(intent.input,snapshot))return 'rejected';
         if(intent.kind==='withdraw'&&(!intent.input.reason||!intent.input.reason.trim()))return 'rejected';
       }
-      const marker=this.adapter.operationId();if(!/^[0-9a-f-]{36}$/i.test(marker))return 'rejected';
-      this.adapter.storage.setItem(key,marker);
+      const operationId=this.adapter.operationId();if(!validOperationId(operationId))return 'rejected';
+      const marker:PendingOperation={...binding,expectedVersion,operationId};
+      const raw=writePending(this.adapter.storage,key,marker);
       if(!current())return 'session-changed';
-      const result=await this.adapter.dispatch(intent);
+      const receipt=await this.adapter.dispatch(intent,marker);
       if(!current())return 'session-changed';
-      if(!result||!id(result.id)||result.biddingRequestId!==intent.requestId||(intent.kind!=='submit'&&result.id!==intent.bidId)||!rowVersion(result.rowVersion)||
-        (intent.kind==='withdraw'?result.status!=='Withdrawn':result.status!=='Active'))return 'unresolved';
-      if(this.adapter.storage.getItem(key)!==marker)return 'unresolved';
-      this.adapter.storage.removeItem(key);
+      if(!committed(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
       return 'committed';
-    }); } catch { return current()?'unresolved':'session-changed'; }
+      });
+    } catch { return current()?'unresolved':'session-changed'; }
   }
 }

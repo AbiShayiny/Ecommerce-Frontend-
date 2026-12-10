@@ -2,6 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ApiUrl } from './api-url';
 import { BuyerOrderDetail } from './buyer-orders-api';
+import { validOperationId } from '../services/operation-recovery';
+import { map } from 'rxjs';
+import { parseLegacyAwardResponse } from './legacy-award-response';
+
+const exactLong = (value:string) => typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n;
+const requireOperation = (operationId:string) => { if (!validOperationId(operationId)) throw new Error('A valid operation ID is required'); };
+export interface ConfirmBuyerAward { requestRowVersion:string; paymentMethod:1|2; allocations:{biddingRequestItemId:string;supplierBidId:string;supplierBidItemId:string;latestRevisionNumber:number;quotationRowVersion:string}[]; }
 
 export interface BuyerBiddingSummary { id:string; title:string; status:number|string; itemCount:number; createdAtUtc:string; updatedAtUtc:string; startAtUtc:string|null; endAtUtc:string|null; }
 export interface BuyerBiddingPage { items:BuyerBiddingSummary[]; page:number; pageSize:number; totalCount:number; }
@@ -32,9 +39,17 @@ export class BuyerBiddingApi {
   create(body:SaveBuyerBiddingDraft) { return this.http.post<BuyerBiddingDetail>(this.urls.resolve('buyer/bidding/requests/v2'),body); }
   edit(id:string,body:SaveBuyerBiddingDraft) { return this.http.put<BuyerBiddingDetail>(this.urls.resolve(`buyer/bidding/requests/v2/${id}`),body); }
   deleteDraft(id:string,rowVersion:string) { return this.http.delete<void>(this.urls.resolve(`buyer/bidding/requests/v2/${id}`),{params:new HttpParams().set('rowVersion',rowVersion)}); }
-  publish(id:string,rowVersion:string) { return this.http.post<BuyerBiddingDetail>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/publish`),{rowVersion}); }
-  cancel(id:string,rowVersion:string,reason:string) { return this.http.post<BuyerBiddingDetail>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/cancel`),{rowVersion,reason}); }
-  extend(id:string,rowVersion:string,extensionMinutes:number,reason:string) { return this.http.post<BuyerBiddingExtension>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/extend`),{rowVersion,extensionMinutes,reason}); }
+  publish(id:string,rowVersion:string,operationId:string) { requireOperation(operationId); return this.http.post<BuyerBiddingDetail>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/publish`),{operationId,rowVersion}); }
+  cancel(id:string,rowVersion:string,reason:string,operationId:string) { requireOperation(operationId); return this.http.post<BuyerBiddingDetail>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/cancel`),{operationId,rowVersion,reason}); }
+  extend(id:string,rowVersion:string,extensionMinutes:number,reason:string,operationId:string) { requireOperation(operationId); return this.http.post<BuyerBiddingExtension>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/extend`),{operationId,rowVersion,extensionMinutes,reason}); }
+  // The legacy award POST accepts numeric Int64 tokens and returns numeric Int64s.
+  confirmAward(id:string,input:ConfirmBuyerAward,operationId:string) {
+    requireOperation(operationId);
+    if (!exactLong(id) || !input.allocations.length || input.allocations.some(a=>![a.biddingRequestItemId,a.supplierBidId,a.supplierBidItemId].every(exactLong))) throw new Error('Invalid award identifier');
+    const allocations=input.allocations.map(a=>`{"biddingRequestItemId":${a.biddingRequestItemId},"supplierBidId":${a.supplierBidId},"supplierBidItemId":${a.supplierBidItemId},"latestRevisionNumber":${JSON.stringify(a.latestRevisionNumber)},"quotationRowVersion":${JSON.stringify(a.quotationRowVersion)}}`).join(',');
+    const body=`{"operationId":${JSON.stringify(operationId)},"requestRowVersion":${JSON.stringify(input.requestRowVersion)},"paymentMethod":${JSON.stringify(input.paymentMethod)},"allocations":[${allocations}]}`;
+    return this.http.post(this.urls.resolve(`buyer/bidding/requests/${id}/award`),body,{headers:{'Content-Type':'application/json'},responseType:'text'}).pipe(map(text=>parseLegacyAwardResponse(text,id)));
+  }
   comparison(id:string,page=1,pageSize=25) { return this.http.get<BuyerOfferComparison>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/comparison`),{params:new HttpParams().set('page',page).set('pageSize',pageSize)}); }
   award(id:string) { return this.http.get<BuyerBiddingAward>(this.urls.resolve(`buyer/bidding/requests/v2/${id}/award`)); }
 }
