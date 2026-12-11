@@ -6,6 +6,23 @@ import { ApiUrl } from './api-url';
 import { BiddingReceiptApi } from './bidding-receipt-api';
 import { operationFingerprint, PendingOperation } from '../services/operation-recovery';
 
+it('uses .NET whitespace trimming and rejects noncanonical row versions',async()=>{
+ TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
+ const api=TestBed.inject(BiddingReceiptApi),http=TestBed.inject(HttpTestingController),id='1',row='AQIDBAUGBwg=',operationId='11111111-1111-4111-8111-111111111111';
+ const intent={action:'cancel' as const,rowVersion:row,reason:'\u0085\uFEFFsynthetic\uFEFF\u0085'};
+ const marker:PendingOperation={actorId:'buyer',sessionVersion:1,targetId:id,action:'cancel',fingerprint:await operationFingerprint(intent),expectedVersion:row,operationId};
+ const pending=api.lookupLifecycle(marker,intent);let request:any;
+ await vi.waitFor(()=>{request=http.expectOne(r=>r.url.includes(`bidding/operations/${operationId}`));});
+ const json='{"action":"cancel","id":1,"rowVersion":"AQIDBAUGBwg=","reason":"\\uFEFFsynthetic\\uFEFF"}';
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(json))),x=>x.toString(16).padStart(2,'0')).join('');
+ expect(request.request.headers.get('Bidding-Intent-Hash')).toBe(hash);
+ request.flush({status:'committed',operationId,requestId:id,action:'cancel',result:{id,rowVersion:'AQIDBAUGBwh='}});
+ expect(await pending).toBeNull();
+ const invalid={...intent,rowVersion:'AQIDBAUGBwh='};
+ expect(await api.lookupLifecycle({...marker,expectedVersion:invalid.rowVersion,fingerprint:await operationFingerprint(invalid)},invalid)).toBeNull();
+ http.verify();
+});
+
 describe('synthetic authoritative bidding receipt lookup',()=>{
   it('sends the backend intent digest and confirms only the matching committed publish result',async()=>{
     TestBed.configureTestingModule({providers:[provideHttpClient(),provideHttpClientTesting()]});
