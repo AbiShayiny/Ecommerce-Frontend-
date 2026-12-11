@@ -1,14 +1,20 @@
 ﻿import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, firstValueFrom, of } from 'rxjs';
+import { catchError, firstValueFrom, of, throwError } from 'rxjs';
 import { ApiUrl } from './api-url';
 import { CommittedOperationReceipt, operationFingerprint, PendingOperation, validOperationId } from '../services/operation-recovery';
 import type { LifecycleIntent, PreparedAward } from '../../features/buyer/pages/bidding-settings/bidding-mutation-preparation';
 import type { OfferIntent } from '../../features/supplier/pages/bidding/offer-mutation-coordinator';
 import type { SupplierBid, SupplierBidItemInput } from './supplier-bidding-api';
 
+export type BiddingReceiptAction = 'publish'|'cancel'|'extend'|'award'|'offer-submit'|'offer-revise'|'offer-withdraw';
+/** requestId is an exact positive Int64 decimal string, never a JavaScript number. */
+export interface BiddingReceiptLookupRequest { operationId:string; requestId:string; action:BiddingReceiptAction; intentHash:string; }
+/** The payload is untrusted until the action-specific decoder checks it. */
+export interface BiddingReceiptLookupResponse<T=unknown> { status:'committed'; operationId:string; requestId:string; action:BiddingReceiptAction; result:T; }
+
 const validLong=(id:string)=>typeof id==='string'&&/^[1-9][0-9]{0,18}$/.test(id)&&BigInt(id)<=9223372036854775807n;
-const safeText=(value:string|null)=>value===null||typeof value==='string'&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
+export const safeText=(value:string|null)=>value===null||typeof value==='string'&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
 // System.Text.Json's default encoder escapes non-ASCII and HTML-sensitive characters.
 const quoted=(value:string|null):string=>{
   if(value===null)return 'null';
@@ -34,9 +40,9 @@ const decimalText=(value:number):string|null=>{
 // Byte arrays are Base64-encoded by System.Text.Json without the string encoder.
 const binary=(value:string)=>JSON.stringify(value);
 // Eight bytes encode to eleven Base64 characters; the final character has two zero pad bits.
-const safeVersion=(value:string)=>typeof value==='string'&&/^[A-Za-z0-9+/]{10}[AEIMQUYcgkosw048]=$/.test(value);
+export const safeVersion=(value:string)=>typeof value==='string'&&/^[A-Za-z0-9+/]{10}[AEIMQUYcgkosw048]=$/.test(value);
 // String.Trim() in .NET uses Unicode whitespace, which differs from JavaScript trim().
-const trimDotNet=(value:string)=>value.replace(/^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+|[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+$/g,'');
+export const trimDotNet=(value:string)=>value.replace(/^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+|[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+$/g,'');
 function supplierItems(items:SupplierBidItemInput[]):string|null {
   if(!Array.isArray(items)||items.length===0||items.some(i=>!validLong(i.biddingRequestItemId)||
     ![i.productId,i.quantity,i.warrantyMonths,i.deliveryDays].every(Number.isSafeInteger)||decimalText(i.unitPrice)===null||
@@ -48,6 +54,25 @@ function supplierItems(items:SupplierBidItemInput[]):string|null {
 @Injectable({providedIn:'root'})
 export class BiddingReceiptApi {
   private readonly http=inject(HttpClient); private readonly urls=inject(ApiUrl);
+
+  // A 404 is intentionally indistinguishable from a missing or foreign receipt.
+  // Conflicts, authentication failures and unavailable responses propagate to the
+  // coordinators, which retain the marker as unresolved and never replay dispatch.
+  private async lookup(request:Omit<BiddingReceiptLookupRequest,'intentHash'>,serialized:string):Promise<BiddingReceiptLookupResponse|null> {
+    const intentHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized))),x=>x.toString(16).padStart(2,'0')).join('');
+    const query:BiddingReceiptLookupRequest={...request,intentHash};
+    const params=new HttpParams().set('requestId',query.requestId).set('action',query.action);
+    const value=await firstValueFrom(this.http.get<unknown>(this.urls.resolve(`bidding/operations/${query.operationId}`),{
+      params,headers:{'Bidding-Intent-Hash':query.intentHash}
+    }).pipe(catchError(error=>error?.status===404?of(null):throwError(()=>error))));
+    if(!value||typeof value!=='object')return null;
+    const receipt=value as Partial<BiddingReceiptLookupResponse>;
+    if(receipt.status!=='committed'||typeof receipt.operationId!=='string'||!validOperationId(receipt.operationId)||
+      receipt.operationId.toLowerCase()!==query.operationId.toLowerCase()||receipt.requestId!==query.requestId||receipt.action!==query.action||
+      !('result' in receipt))return null;
+    return receipt as BiddingReceiptLookupResponse;
+  }
+
   async lookupPublish(marker:PendingOperation, intent:{action:'publish';rowVersion:string}):Promise<CommittedOperationReceipt<{requestId:string;rowVersion:string}>|null> {
     return this.lookupLifecycle(marker,intent);
   }
@@ -55,25 +80,23 @@ export class BiddingReceiptApi {
     const id=marker.targetId;
     if(!validOperationId(marker.operationId)||marker.action!==intent.action||marker.expectedVersion!==intent.rowVersion||
       !safeVersion(intent.rowVersion)||
-      !/^[1-9][0-9]{0,18}$/.test(id)||BigInt(id)>9223372036854775807n||
+      !validLong(id)||
       marker.fingerprint!==await operationFingerprint(intent))return null;
     if(intent.action!=='publish'&&(typeof intent.reason!=='string'||!safeText(trimDotNet(intent.reason))))return null;
     if(intent.action==='extend'&&(!Number.isSafeInteger(intent.extensionMinutes)||intent.extensionMinutes<1||intent.extensionMinutes>2147483647))return null;
     const serialized=intent.action==='publish'?`{"action":"publish","id":${id},"rowVersion":${binary(intent.rowVersion)}}`:
       intent.action==='cancel'?`{"action":"cancel","id":${id},"rowVersion":${binary(intent.rowVersion)},"reason":${quoted(trimDotNet(intent.reason))}}`:
       `{"action":"extend","id":${id},"RowVersion":${binary(intent.rowVersion)},"ExtensionMinutes":${intent.extensionMinutes},"reason":${quoted(trimDotNet(intent.reason))}}`;
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized))),x=>x.toString(16).padStart(2,'0')).join('');
-    const params=new HttpParams().set('requestId',id).set('action',intent.action);
-    const value=await firstValueFrom(this.http.get<unknown>(this.urls.resolve(`bidding/operations/${marker.operationId}`),{params,headers:{'Bidding-Intent-Hash':hash}}).pipe(catchError(e=>e.status===404?of(null):(()=>{throw e;})())));
-    if(!value||typeof value!=='object')return null;
-    const r=value as {status?:unknown;operationId?:unknown;requestId?:unknown;action?:unknown;result?:{id?:unknown;biddingRequestId?:unknown;rowVersion?:unknown}};
+    const value=await this.lookup({operationId:marker.operationId,requestId:id,action:intent.action},serialized);
+    if(!value||!value.result||typeof value.result!=='object')return null;
+    const r=value as BiddingReceiptLookupResponse<{id?:unknown;biddingRequestId?:unknown;rowVersion?:unknown}>;
     const resultId=intent.action==='extend'?r.result?.biddingRequestId:r.result?.id;
-    if(r.status!=='committed'||r.operationId!==marker.operationId||r.requestId!==id||r.action!==intent.action||resultId!==id||typeof r.result?.rowVersion!=='string'||!safeVersion(r.result.rowVersion))return null;
+    if(resultId!==id||typeof r.result.rowVersion!=='string'||!safeVersion(r.result.rowVersion))return null;
     return {...marker,status:'committed',result:{requestId:id,rowVersion:r.result.rowVersion}};
   }
 
   async lookupOffer(marker:PendingOperation,intent:OfferIntent):Promise<CommittedOperationReceipt<SupplierBid>|null> {
-    const requestId=intent.requestId,action=`offer-${intent.kind}`;
+    const requestId=intent.requestId,action:BiddingReceiptAction=intent.kind==='submit'?'offer-submit':intent.kind==='revise'?'offer-revise':'offer-withdraw';
     if(!validOperationId(marker.operationId)||!validLong(requestId)||marker.targetId!==requestId||marker.action!==intent.kind||
       marker.fingerprint!==await operationFingerprint(intent)||(intent.kind!=='submit'&&!validLong(intent.bidId)))return null;
     let serialized:string;
@@ -91,13 +114,10 @@ export class BiddingReceiptApi {
         serialized=`{"action":"offer-revise","id":${intent.bidId},"RowVersion":${binary(input.rowVersion)},"Items":${items},"Terms":${quoted(input.terms)},"RevisionReason":${quoted(input.revisionReason)}}`;
       }
     }
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized))),x=>x.toString(16).padStart(2,'0')).join('');
-    const params=new HttpParams().set('requestId',requestId).set('action',action);
-    const value=await firstValueFrom(this.http.get<unknown>(this.urls.resolve(`bidding/operations/${marker.operationId}`),{params,headers:{'Bidding-Intent-Hash':hash}}).pipe(catchError(e=>e.status===404?of(null):(()=>{throw e;})())));
-    if(!value||typeof value!=='object')return null;
-    const r=value as {status?:unknown;operationId?:unknown;requestId?:unknown;action?:unknown;result?:SupplierBid};
-    if(r.status!=='committed'||r.operationId!==marker.operationId||r.requestId!==requestId||r.action!==action||
-      !r.result||!validLong(r.result.id)||r.result.biddingRequestId!==requestId||
+    const value=await this.lookup({operationId:marker.operationId,requestId,action},serialized);
+    if(!value||!value.result||typeof value.result!=='object')return null;
+    const r=value as BiddingReceiptLookupResponse<SupplierBid>;
+    if(!validLong(r.result.id)||r.result.biddingRequestId!==requestId||
       (intent.kind!=='submit'&&r.result.id!==intent.bidId)||!safeVersion(r.result.rowVersion)||
       (intent.kind==='withdraw'?r.result.status!=='Withdrawn':r.result.status!=='Active'))return null;
     return {...marker,status:'committed',result:r.result};
@@ -117,13 +137,10 @@ export class BiddingReceiptApi {
       allocations.push(`{"BiddingRequestItemId":${a.biddingRequestItemId},"SupplierBidId":${a.supplierBidId},"SupplierBidItemId":${a.supplierBidItemId},"LatestRevisionNumber":${a.latestRevisionNumber},"QuotationRowVersion":${binary(a.quotationRowVersion)}}`);
     }
     const serialized=`{"OperationId":${quoted(marker.operationId.toLowerCase())},"RequestRowVersion":${binary(prepared.requestRowVersion)},"PaymentMethod":${paymentMethod},"Allocations":[${allocations.join(',')}]}`;
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized))),x=>x.toString(16).padStart(2,'0')).join('');
-    const params=new HttpParams().set('requestId',marker.targetId).set('action','award');
-    const value=await firstValueFrom(this.http.get<unknown>(this.urls.resolve(`bidding/operations/${marker.operationId}`),{params,headers:{'Bidding-Intent-Hash':hash}}).pipe(catchError(e=>e.status===404?of(null):(()=>{throw e;})())));
-    if(!value||typeof value!=='object')return null;
-    const r=value as {status?:unknown;operationId?:unknown;requestId?:unknown;action?:unknown;result?:{awardId?:unknown;biddingRequestId?:unknown}};
-    if(r.status!=='committed'||r.operationId!==marker.operationId||r.requestId!==marker.targetId||r.action!=='award'||
-      r.result?.biddingRequestId!==marker.targetId||typeof r.result.awardId!=='string'||!validOperationId(r.result.awardId))return null;
+    const value=await this.lookup({operationId:marker.operationId,requestId:marker.targetId,action:'award'},serialized);
+    if(!value||!value.result||typeof value.result!=='object')return null;
+    const r=value as BiddingReceiptLookupResponse<{awardId?:unknown;biddingRequestId?:unknown}>;
+    if(r.result.biddingRequestId!==marker.targetId||typeof r.result.awardId!=='string'||!validOperationId(r.result.awardId))return null;
     return {...marker,status:'committed',result:{awardId:r.result.awardId,biddingRequestId:marker.targetId}};
   }
 }

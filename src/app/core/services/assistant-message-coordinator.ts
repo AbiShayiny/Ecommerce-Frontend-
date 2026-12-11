@@ -6,7 +6,7 @@ export interface AssistantMessageAdapter {
  session():{userId:string;version:number;buyer:boolean}|null;
  readOwnedConversation(id:string):Promise<{conversationId:string}|null>;
  submit(id:string,message:string,operation:PendingOperation):Promise<void>;
- receipt(operationId:string):Promise<CommittedOperationReceipt<AssistantSubmission>|null>;
+ receipt(operationId:string,marker:PendingOperation,message:string):Promise<CommittedOperationReceipt<AssistantSubmission>|null>;
  locks:Pick<LockManager,'request'>;
  storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
  operationId():string;
@@ -42,10 +42,10 @@ export class AssistantMessageCoordinator {
     const pending=readPending(this.adapter.storage,key,binding);
     if(pending.kind==='invalid'||pending.kind==='mismatch')return 'unresolved';
     const validResult=(value:unknown,marker:PendingOperation):value is CommittedOperationReceipt<AssistantSubmission>=>
-     receiptMatches<AssistantSubmission>(value,marker)&&this.validSubmission(value.result,targetId);
+     receiptMatches<AssistantSubmission>(value,marker)&&this.validSubmission(value.result,targetId,message.trim());
 
     if(pending.kind==='match'){
-     const receipt=await this.adapter.receipt(pending.marker.operationId);
+     const receipt=await this.adapter.receipt(pending.marker.operationId,pending.marker,message.trim());
      if(!current())return 'session-changed';
      if(!validResult(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
      return 'confirmed';
@@ -60,7 +60,7 @@ export class AssistantMessageCoordinator {
     try {
      await Promise.race([this.adapter.submit(conversationId,message.trim(),marker),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),this.adapter.timeoutMs);})]);
      if(!current())return 'session-changed';
-     const receipt=await this.adapter.receipt(operationId);
+     const receipt=await this.adapter.receipt(operationId,marker,message.trim());
      if(!current())return 'session-changed';
      if(!validResult(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
      return 'confirmed';
@@ -69,11 +69,11 @@ export class AssistantMessageCoordinator {
   } catch {return current()?'unresolved':'session-changed';}
  }
 
- private validSubmission(value:AssistantSubmission,targetId:string):boolean {
+ private validSubmission(value:AssistantSubmission,targetId:string,message:string):boolean {
   const buyer=value?.buyerMessage,assistant=value?.assistantMessage;
   return !!value&&guid(value.conversationId)&&value.conversationId.toLowerCase()===targetId&&!!buyer&&!!assistant&&
    guid(buyer.messageId)&&guid(assistant.messageId)&&buyer.messageId!==assistant.messageId&&buyer.role==='Buyer'&&assistant.role==='Assistant'&&
    Number.isSafeInteger(buyer.sequenceNumber)&&Number.isSafeInteger(assistant.sequenceNumber)&&buyer.sequenceNumber>0&&assistant.sequenceNumber===buyer.sequenceNumber+1&&
-   typeof buyer.content==='string'&&typeof assistant.content==='string'&&Array.isArray(value.recommendations);
+   buyer.content===message&&typeof assistant.content==='string'&&!!assistant.content.trim()&&Array.isArray(value.recommendations);
  }
 }

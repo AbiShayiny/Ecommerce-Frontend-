@@ -24,10 +24,13 @@ export function prepareAward(evidence:AwardEligibilityEvidence, buyerId:string, 
 }
 
 export type LifecycleIntent = {action:'publish';rowVersion:string}|{action:'cancel';rowVersion:string;reason:string}|{action:'extend';rowVersion:string;reason:string;extensionMinutes:number};
+export type BuyerLifecycleSnapshot = {id:string;buyerId:string;sessionVersion:number;rowVersion:string;status:'Draft'|'Scheduled'|'Open'};
 export function prepareLifecycle(requestId:string,buyerId:string,sessionVersion:number,
-  snapshot:{id:string;buyerId:string;sessionVersion:number;rowVersion:string;status:'Draft'|'Open'}, intent:LifecycleIntent):LifecycleIntent|null {
+  snapshot:BuyerLifecycleSnapshot, intent:LifecycleIntent):LifecycleIntent|null {
   if(!longId(requestId)||snapshot?.id!==requestId||snapshot.buyerId!==buyerId||snapshot.sessionVersion!==sessionVersion||!version(snapshot.rowVersion)||intent.rowVersion!==snapshot.rowVersion)return null;
-  if((intent.action==='publish'&&snapshot.status!=='Draft')||(intent.action!=='publish'&&snapshot.status!=='Open'))return null;
+  if((intent.action==='publish'&&snapshot.status!=='Draft')||
+    (intent.action==='cancel'&&snapshot.status!=='Open'&&snapshot.status!=='Scheduled')||
+    (intent.action==='extend'&&snapshot.status!=='Open'))return null;
   if(intent.action!=='publish'&&(!intent.reason||!intent.reason.trim()))return null;
   if(intent.action==='extend'&&(!Number.isSafeInteger(intent.extensionMinutes)||intent.extensionMinutes<=0))return null;
   return intent;
@@ -35,7 +38,8 @@ export function prepareLifecycle(requestId:string,buyerId:string,sessionVersion:
 
 export interface BuyerLifecycleAdapter {
   session():{userId:string;version:number;buyer:boolean}|null;
-  readOwned(requestId:string):Promise<{id:string;buyerId:string;sessionVersion:number;rowVersion:string;status:'Draft'|'Open'}>;
+  readOwned(requestId:string):Promise<BuyerLifecycleSnapshot>;
+  canPrepare?(snapshot:BuyerLifecycleSnapshot,intent:LifecycleIntent):boolean;
   // Synthetic adapter contract: dispatch returns only after mutation and receipt commit atomically.
   dispatch(requestId:string,intent:LifecycleIntent,operation:PendingOperation):Promise<CommittedOperationReceipt<{requestId:string;rowVersion:string}>>;
   receipt(operationId:string,marker:PendingOperation,intent:LifecycleIntent):Promise<CommittedOperationReceipt<{requestId:string;rowVersion:string}>|null>;
@@ -110,7 +114,7 @@ export class BuyerLifecycleCoordinator {
         return 'confirmed';
       }
       const snapshot=await this.adapter.readOwned(requestId);if(!current())return 'session-changed';
-      const prepared=prepareLifecycle(requestId,session.userId,session.version,snapshot,intent);if(!prepared)return 'rejected';
+      const prepared=prepareLifecycle(requestId,session.userId,session.version,snapshot,intent);if(!prepared||this.adapter.canPrepare?.(snapshot,prepared)===false)return 'rejected';
       const operationId=this.adapter.operationId();if(!validOperationId(operationId))return 'rejected';
       const marker:PendingOperation={...binding,expectedVersion:prepared.rowVersion,operationId};
       const raw=writePending(this.adapter.storage,key,marker);
