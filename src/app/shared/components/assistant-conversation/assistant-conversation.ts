@@ -1,10 +1,14 @@
 ﻿import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { AssistantConversationStore } from '../../../core/services/assistant-conversation.store';
-@Component({selector:'app-assistant-conversation',standalone:true,imports:[DatePipe],template:`
+import { DevelopmentAssistantIntegration } from '../../../core/services/development-assistant-integration';
+import { environment } from '../../../environments/environment';
+@Component({selector:'app-assistant-conversation',standalone:true,imports:[DatePipe,FormsModule],template:`
 <section aria-label="Assistant conversation">
 <p>AI replies are currently unavailable while the provider is unconfigured.</p>
+@if (syntheticDevelopmentEnabled) { <section aria-label="Synthetic Assistant development integration"><h2>Development-only Assistant flow</h2><p>Conversation {{syntheticConversationId}} is fixture-owned. Provider calls and production history are disabled.</p><form (ngSubmit)="runSyntheticMessage()"><label for="synthetic-assistant-message">Synthetic message</label><input id="synthetic-assistant-message" name="syntheticAssistantMessage" [ngModel]="syntheticMessage()" (ngModelChange)="syntheticMessage.set($event)" maxlength="2000"><button type="submit" [disabled]="syntheticLoading()">{{syntheticLoading()?'Sending...':'Send synthetic message'}}</button></form>@if(syntheticStatus()){<p role="status">{{syntheticStatus()}}</p>}</section> }
 @if (!auth.isBuyerSignedIn()) { <p>Sign in as a Buyer to start a conversation.</p> }
 @else {
  @if (store.status()==='uncertain') { <p role="alert">{{ store.error() }}</p> }
@@ -24,4 +28,8 @@ import { AssistantConversationStore } from '../../../core/services/assistant-con
  }
 }
 </section>`})
-export class AssistantConversationComponent {protected readonly auth=inject(AuthService);protected readonly store=inject(AssistantConversationStore);}
+export class AssistantConversationComponent {
+ protected readonly auth=inject(AuthService);protected readonly store=inject(AssistantConversationStore);private readonly developmentAssistant=inject(DevelopmentAssistantIntegration);
+ protected readonly syntheticDevelopmentEnabled=environment.syntheticBiddingPreparation;protected readonly syntheticConversationId=this.developmentAssistant.conversationId;protected readonly syntheticMessage=signal(this.developmentAssistant.defaultMessage);protected readonly syntheticLoading=signal(false);protected readonly syntheticStatus=signal('');
+ protected runSyntheticMessage():void{if(!this.syntheticDevelopmentEnabled||this.syntheticLoading())return;this.syntheticLoading.set(true);this.syntheticStatus.set('Sending synthetic Assistant message...');void this.developmentAssistant.send(this.syntheticMessage()).then(message=>{this.syntheticLoading.set(false);this.syntheticStatus.set(message);});}
+}

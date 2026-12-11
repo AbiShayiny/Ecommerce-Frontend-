@@ -73,6 +73,8 @@
             @if (registering()) { <p>Create an account to shop with BIDLIFY.</p> }
           </div>
 
+          @if (syntheticDevelopmentEnabled) { <section aria-label="Synthetic Google development integration"><h3>Development-only Google flow</h3><p>Mock challenge and identity only. No Google provider call or application session is created.</p><button type="button" [disabled]="loading()" (click)="prepareSyntheticGoogleChallenge()">Prepare synthetic challenge</button><button type="button" [disabled]="loading()" (click)="completeSyntheticGoogleSignIn()">Complete synthetic sign-in</button>@if(syntheticGoogleStatus()){<p role="status">{{syntheticGoogleStatus()}}</p>}</section> }
+
           @if (registering()) { <app-buyer-registration (back)="showSignIn()" (registered)="showSignIn(true)" (busyChange)="registrationBusy.set($event)" /> } @else {
           <div class="modal-body">
             @if (registrationComplete()) { <p class="form-status" role="status">Account created. Sign in with your email and password.</p> }

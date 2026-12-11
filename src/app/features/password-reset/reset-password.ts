@@ -9,10 +9,13 @@ import { AuthService } from '../../core/services/auth.service';
 import { NEW_PASSWORD_MAX_LENGTH, NEW_PASSWORD_MIN_LENGTH, validPassword } from '../../core/services/registration-validation';
 import { takeResetLink, validResetEmail } from './reset-link';
 import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
+import { DevelopmentPasswordResetIntegration } from '../../core/services/development-password-reset-integration';
+import { environment } from '../../environments/environment';
 
 @Component({ selector: 'app-reset-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">
     <h1>Choose a new password</h1>
+    @if (syntheticDevelopmentEnabled) { <section aria-label="Synthetic password reset confirmation development integration"><h2>Development-only reset flow</h2><p>Uses the mocked reset token for {{syntheticEmail}}; no account password is changed.</p><button type="button" [disabled]="loading()" (click)="runSyntheticConfirmation()">Confirm synthetic reset</button>@if(syntheticStatus()){<p role="status">{{syntheticStatus()}}</p>}</section> }
     @if (success()) { <p role="status">{{ synthetic ? 'Synthetic confirmation completed; no account password was changed.' : 'Your password was reset. Sign in again using your new password.' }}</p><a routerLink="/">Return to storefront</a> }
     @else if (!linkValid()) { <p role="alert">{{ error() || 'This reset link is invalid or incomplete. Request a new link.' }}</p><a routerLink="/forgot-password">Request a reset</a> }
     @else {
@@ -38,6 +41,10 @@ export class ResetPasswordComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly synthetic = inject(SYNTHETIC_PASSWORD_RESET, { optional: true });
+  private readonly developmentReset = inject(DevelopmentPasswordResetIntegration);
+  protected readonly syntheticDevelopmentEnabled = environment.syntheticBiddingPreparation;
+  protected readonly syntheticEmail = 'buyer-api14@integration.test';
+  protected readonly syntheticStatus = signal('');
   private destroyed = false;
   private email = '';
   private token = '';
@@ -68,6 +75,7 @@ export class ResetPasswordComponent {
     }
   }
   private clearSecrets(): void { this.email = ''; this.token = ''; this.newPassword = ''; this.confirmPassword = ''; }
+  protected runSyntheticConfirmation(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticStatus.set('Confirming synthetic reset...'); void this.developmentReset.confirm().then(message => this.syntheticStatus.set(message)); }
   ngOnDestroy(): void { this.destroyed = true; this.synthetic?.dispose(); this.clearSecrets(); }
   protected submit(): void {
     if (this.loading() || this.uncertain() || this.success() || !this.linkValid()) return;
