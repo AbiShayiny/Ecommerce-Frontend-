@@ -6,6 +6,8 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { loginError } from '../../../core/services/login-message';
 import { safeReturnUrl } from '../../../core/guards/auth.guards';
+import { DevelopmentGoogleIntegration } from '../../../core/services/development-google-integration';
+import { environment } from '../../../environments/environment';
 
 @Component({ selector: 'app-google-signin-modal', standalone: true, imports: [FormsModule, BuyerRegistrationComponent], templateUrl: './google-signin-modal.html', styleUrl: './google-signin-modal.scss' })
 export class GoogleSignInModalComponent {
@@ -19,6 +21,9 @@ export class GoogleSignInModalComponent {
   protected readonly registrationComplete = signal(false);
   protected readonly registrationBusy = signal(false);
   protected readonly error = signal('');
+  protected readonly syntheticDevelopmentEnabled = environment.syntheticBiddingPreparation;
+  protected readonly syntheticGoogleStatus = signal('');
+  private readonly developmentGoogle = inject(DevelopmentGoogleIntegration);
   @HostListener('document:keydown.escape') protected onEscape(): void { if (this.auth.googleModalOpen() && !this.loading()) this.close(); }
   protected async signIn(): Promise<void> {
     if (this.loading()) return;
@@ -37,8 +42,10 @@ export class GoogleSignInModalComponent {
     } finally { this.loading.set(false); }
   }
   protected forgotPassword(): void { if (!this.loading()) { this.close(); void this.router.navigateByUrl('/forgot-password'); } }
+  protected prepareSyntheticGoogleChallenge(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticGoogleStatus.set('Preparing synthetic Google challenge...'); void this.developmentGoogle.prepareChallenge().then(message => this.syntheticGoogleStatus.set(message)); }
+  protected completeSyntheticGoogleSignIn(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticGoogleStatus.set('Completing synthetic Google sign-in...'); void this.developmentGoogle.signIn().then(message => this.syntheticGoogleStatus.set(message)); }
   private resetScroll(): void { const card = this.modalCard()?.nativeElement; if (card) card.scrollTop = 0; }
   protected showRegistration(): void { if (!this.loading()) { this.error.set(''); this.registrationComplete.set(false); this.password.set(''); this.registering.set(true); this.resetScroll(); } }
   protected showSignIn(completed = false): void { if (!this.registrationBusy()) { this.error.set(''); this.registrationComplete.set(completed); this.registering.set(false); this.resetScroll(); } }
-  protected close(): void { if (!this.loading() && !this.registrationBusy()) { this.password.set(''); this.error.set(''); this.registrationComplete.set(false); this.registering.set(true); this.auth.closeGoogleSignIn(); } }
+  protected close(): void { if (!this.loading() && !this.registrationBusy()) { this.password.set(''); this.error.set(''); this.registrationComplete.set(false); this.registering.set(true); this.syntheticGoogleStatus.set(''); this.developmentGoogle.clear(); this.auth.closeGoogleSignIn(); } }
 }

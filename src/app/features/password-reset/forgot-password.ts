@@ -6,10 +6,13 @@ import { RouterLink } from '@angular/router';
 import { AuthenticationApi } from '../../core/api/authentication-api';
 import { validResetEmail } from './reset-link';
 import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
+import { DevelopmentPasswordResetIntegration } from '../../core/services/development-password-reset-integration';
+import { environment } from '../../environments/environment';
 
 @Component({ selector: 'app-forgot-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">
     <h1>Request a password reset</h1>
+    @if (syntheticDevelopmentEnabled) { <section aria-label="Synthetic password reset request development integration"><h2>Development-only reset flow</h2><p>Mock email delivery for {{syntheticEmail}}; no email is sent.</p><button type="button" [disabled]="loading()" (click)="runSyntheticRequest()">Request synthetic reset</button>@if(syntheticStatus()){<p role="status">{{syntheticStatus()}}</p>}</section> }
     @if (success()) { <p role="status">{{ synthetic ? 'Synthetic request accepted; no email delivery is implied.' : 'If an eligible account exists and email delivery is configured, reset instructions may be sent.' }}</p><a routerLink="/">Return to storefront</a> }
     @else {
       @if (error()) { <p role="alert">{{ error() }}</p> }
@@ -26,6 +29,10 @@ export class ForgotPasswordComponent {
   private readonly api = inject(AuthenticationApi);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly synthetic = inject(SYNTHETIC_PASSWORD_RESET, { optional: true });
+  private readonly developmentReset = inject(DevelopmentPasswordResetIntegration);
+  protected readonly syntheticDevelopmentEnabled = environment.syntheticBiddingPreparation;
+  protected readonly syntheticEmail = 'buyer-api14@integration.test';
+  protected readonly syntheticStatus = signal('');
   private destroyed = false;
   protected email = '';
   protected readonly loading = signal(false);
@@ -35,6 +42,7 @@ export class ForgotPasswordComponent {
     this.synthetic?.onInvalidated(() => { this.email = ''; this.loading.set(false); this.success.set(false); this.error.set(''); });
   }
   ngOnDestroy(): void { this.destroyed = true; this.synthetic?.dispose(); this.email = ''; }
+  protected runSyntheticRequest(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticStatus.set('Requesting synthetic reset delivery...'); void this.developmentReset.request().then(message => this.syntheticStatus.set(message)); }
   protected submit(): void {
     if (this.loading() || this.success()) return;
     const email = this.email.trim();
