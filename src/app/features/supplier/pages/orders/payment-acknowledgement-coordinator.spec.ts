@@ -77,6 +77,16 @@ describe('mock Supplier payment acknowledgement recovery',()=>{
   expect(f.calls.acknowledge).toHaveLength(1);
  });
 
+ it('keeps a pending acknowledgement unresolved if the current amount due changes',async()=>{
+  f.onAcknowledge(()=>{throw new Error('uncertain');});
+  expect(await f.coordinator.execute(id,25)).toBe('unresolved');
+  const marker=JSON.parse([...f.values.values()][0]) as PendingOperation;
+  f.setReceipt(committed(marker));
+  f.order.total=26; f.order.payment!.amountDue=26;
+  expect(await f.coordinator.execute(id,25)).toBe('unresolved');
+  expect(f.values.size).toBe(1); expect(f.calls.acknowledge).toHaveLength(1);
+ });
+
  it('blocks concurrent duplicate dispatches while the first acknowledgement is in flight',async()=>{
   let entered!:()=>void;
   let release!:()=>void;

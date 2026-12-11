@@ -33,7 +33,10 @@ const decimalText=(value:number):string|null=>{
 };
 // Byte arrays are Base64-encoded by System.Text.Json without the string encoder.
 const binary=(value:string)=>JSON.stringify(value);
-const safeVersion=(value:string)=>/^[A-Za-z0-9+/]{11}=$/.test(value);
+// Eight bytes encode to eleven Base64 characters; the final character has two zero pad bits.
+const safeVersion=(value:string)=>typeof value==='string'&&/^[A-Za-z0-9+/]{10}[AEIMQUYcgkosw048]=$/.test(value);
+// String.Trim() in .NET uses Unicode whitespace, which differs from JavaScript trim().
+const trimDotNet=(value:string)=>value.replace(/^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+|[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]+$/g,'');
 function supplierItems(items:SupplierBidItemInput[]):string|null {
   if(!Array.isArray(items)||items.length===0||items.some(i=>!validLong(i.biddingRequestItemId)||
     ![i.productId,i.quantity,i.warrantyMonths,i.deliveryDays].every(Number.isSafeInteger)||decimalText(i.unitPrice)===null||
@@ -54,18 +57,18 @@ export class BiddingReceiptApi {
       !safeVersion(intent.rowVersion)||
       !/^[1-9][0-9]{0,18}$/.test(id)||BigInt(id)>9223372036854775807n||
       marker.fingerprint!==await operationFingerprint(intent))return null;
-    if(intent.action!=='publish'&&!safeText(intent.reason.trim()))return null;
+    if(intent.action!=='publish'&&(typeof intent.reason!=='string'||!safeText(trimDotNet(intent.reason))))return null;
     if(intent.action==='extend'&&(!Number.isSafeInteger(intent.extensionMinutes)||intent.extensionMinutes<1||intent.extensionMinutes>2147483647))return null;
     const serialized=intent.action==='publish'?`{"action":"publish","id":${id},"rowVersion":${binary(intent.rowVersion)}}`:
-      intent.action==='cancel'?`{"action":"cancel","id":${id},"rowVersion":${binary(intent.rowVersion)},"reason":${quoted(intent.reason.trim())}}`:
-      `{"action":"extend","id":${id},"RowVersion":${binary(intent.rowVersion)},"ExtensionMinutes":${intent.extensionMinutes},"reason":${quoted(intent.reason.trim())}}`;
+      intent.action==='cancel'?`{"action":"cancel","id":${id},"rowVersion":${binary(intent.rowVersion)},"reason":${quoted(trimDotNet(intent.reason))}}`:
+      `{"action":"extend","id":${id},"RowVersion":${binary(intent.rowVersion)},"ExtensionMinutes":${intent.extensionMinutes},"reason":${quoted(trimDotNet(intent.reason))}}`;
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(serialized))),x=>x.toString(16).padStart(2,'0')).join('');
     const params=new HttpParams().set('requestId',id).set('action',intent.action);
     const value=await firstValueFrom(this.http.get<unknown>(this.urls.resolve(`bidding/operations/${marker.operationId}`),{params,headers:{'Bidding-Intent-Hash':hash}}).pipe(catchError(e=>e.status===404?of(null):(()=>{throw e;})())));
     if(!value||typeof value!=='object')return null;
     const r=value as {status?:unknown;operationId?:unknown;requestId?:unknown;action?:unknown;result?:{id?:unknown;biddingRequestId?:unknown;rowVersion?:unknown}};
     const resultId=intent.action==='extend'?r.result?.biddingRequestId:r.result?.id;
-    if(r.status!=='committed'||r.operationId!==marker.operationId||r.requestId!==id||r.action!==intent.action||resultId!==id||typeof r.result?.rowVersion!=='string'||!/^[A-Za-z0-9+/]{11}=$/.test(r.result.rowVersion))return null;
+    if(r.status!=='committed'||r.operationId!==marker.operationId||r.requestId!==id||r.action!==intent.action||resultId!==id||typeof r.result?.rowVersion!=='string'||!safeVersion(r.result.rowVersion))return null;
     return {...marker,status:'committed',result:{requestId:id,rowVersion:r.result.rowVersion}};
   }
 
@@ -75,8 +78,8 @@ export class BiddingReceiptApi {
       marker.fingerprint!==await operationFingerprint(intent)||(intent.kind!=='submit'&&!validLong(intent.bidId)))return null;
     let serialized:string;
     if(intent.kind==='withdraw'){
-      if(marker.expectedVersion!==intent.input.rowVersion||!safeVersion(intent.input.rowVersion)||!safeText(intent.input.reason.trim()))return null;
-      serialized=`{"action":"offer-withdraw","id":${intent.bidId},"RowVersion":${binary(intent.input.rowVersion)},"reason":${quoted(intent.input.reason.trim())}}`;
+      if(marker.expectedVersion!==intent.input.rowVersion||!safeVersion(intent.input.rowVersion)||typeof intent.input.reason!=='string'||!safeText(trimDotNet(intent.input.reason)))return null;
+      serialized=`{"action":"offer-withdraw","id":${intent.bidId},"RowVersion":${binary(intent.input.rowVersion)},"reason":${quoted(trimDotNet(intent.input.reason))}}`;
     }else{
       const input=intent.input,items=supplierItems(input.items);
       if(!items||!safeText(input.terms)||!safeText(input.revisionReason))return null;

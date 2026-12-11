@@ -53,6 +53,8 @@ export class PaymentAcknowledgementCoordinator {
      value.result.receivedAmount===amount&&value.result.currency===order.currency;
 
     if(pending.kind==='match'){
+     // A receipt for the old intent cannot reconcile a different current amount due.
+     if(amount!==order.total)return 'unresolved';
      const receipt=await this.adapter.receipt(pending.marker.operationId);
      if(!current())return 'session-changed';
      if(!confirmsAcknowledgement(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
