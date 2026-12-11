@@ -11,6 +11,7 @@ export type OfferSnapshot = { opportunity:SupplierOpportunityDetail; bid:Supplie
 export interface OfferMutationAdapter {
   session(): { userId:string; version:number; approved:boolean } | null;
   readOwned(intent:OfferIntent):Promise<OfferSnapshot>;
+  canPrepare?(snapshot:OfferSnapshot,intent:OfferIntent):boolean;
   // Synthetic adapter contract: return only after the offer mutation and receipt commit atomically.
   dispatch(intent:OfferIntent,operation:PendingOperation):Promise<CommittedOperationReceipt<SupplierBid>>;
   receipt(operationId:string,marker:PendingOperation,intent:OfferIntent):Promise<CommittedOperationReceipt<SupplierBid>|null>;
@@ -59,6 +60,7 @@ export class OfferMutationCoordinator {
       const snapshot=await this.adapter.readOwned(intent);
       if(!current())return 'session-changed';
       if(!snapshot?.opportunity||snapshot.opportunity.request?.id!==intent.requestId||!Array.isArray(snapshot.opportunity.items))return 'rejected';
+      if(this.adapter.canPrepare?.(snapshot,intent)===false)return 'rejected';
       const bid=snapshot.bid;
       if(intent.kind==='submit') {
         if(bid||snapshot.opportunity.ownBid||!validItems(intent.input,snapshot)||intent.input.rowVersion)return 'rejected';

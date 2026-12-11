@@ -8,12 +8,13 @@ import { AuthenticationApi } from '../../core/api/authentication-api';
 import { AuthService } from '../../core/services/auth.service';
 import { NEW_PASSWORD_MAX_LENGTH, NEW_PASSWORD_MIN_LENGTH, validPassword } from '../../core/services/registration-validation';
 import { takeResetLink, validResetEmail } from './reset-link';
+import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
 
 @Component({ selector: 'app-reset-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">
     <h1>Choose a new password</h1>
-    @if (success()) { <p role="status">Your password was reset. Sign in again using your new password.</p><a routerLink="/">Return to storefront</a> }
-    @else if (!linkValid()) { <p role="alert">This reset link is invalid or incomplete. Request a new link.</p><a routerLink="/forgot-password">Request a reset</a> }
+    @if (success()) { <p role="status">{{ synthetic ? 'Synthetic confirmation completed; no account password was changed.' : 'Your password was reset. Sign in again using your new password.' }}</p><a routerLink="/">Return to storefront</a> }
+    @else if (!linkValid()) { <p role="alert">{{ error() || 'This reset link is invalid or incomplete. Request a new link.' }}</p><a routerLink="/forgot-password">Request a reset</a> }
     @else {
       @if (error()) { <p role="alert">{{ error() }}</p> }
       <form (ngSubmit)="submit()">
@@ -36,6 +37,8 @@ export class ResetPasswordComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  protected readonly synthetic = inject(SYNTHETIC_PASSWORD_RESET, { optional: true });
+  private destroyed = false;
   private email = '';
   private token = '';
   protected newPassword = '';
@@ -47,6 +50,9 @@ export class ResetPasswordComponent {
   protected readonly linkValid = signal(false);
   protected readonly error = signal('');
   constructor() {
+    this.synthetic?.onInvalidated(() => {
+      this.clearSecrets(); this.loading.set(false); this.success.set(false); this.linkValid.set(false); this.error.set('');
+    });
     const params = this.route.snapshot.queryParamMap;
     const emailValues = params.getAll('email'), tokenValues = params.getAll('token');
     const link = takeResetLink() ?? (emailValues.length === 1 && tokenValues.length === 1 ? { email: emailValues[0], token: tokenValues[0] } : null);
@@ -62,13 +68,26 @@ export class ResetPasswordComponent {
     }
   }
   private clearSecrets(): void { this.email = ''; this.token = ''; this.newPassword = ''; this.confirmPassword = ''; }
-  ngOnDestroy(): void { this.clearSecrets(); }
+  ngOnDestroy(): void { this.destroyed = true; this.synthetic?.dispose(); this.clearSecrets(); }
   protected submit(): void {
     if (this.loading() || this.uncertain() || this.success() || !this.linkValid()) return;
     if (!validPassword(this.newPassword) || !this.newPassword.trim() || this.newPassword !== this.confirmPassword) { this.error.set(`Passwords must match and contain ${this.passwordMin} to ${this.passwordMax} characters.`); return; }
     const version = this.auth.sessionVersion();
     const before = this.auth.session();
     this.loading.set(true); this.error.set('');
+    if (this.synthetic) {
+      void this.synthetic.confirm({ email: this.email, token: this.token, newPassword: this.newPassword, confirmPassword: this.confirmPassword }).then(status => {
+        if (this.destroyed) return;
+        this.loading.set(false); this.clearSecrets(); this.linkValid.set(false);
+        if (status === 'stale') return;
+        if (status === 'completed-synthetic') { this.success.set(true); return; }
+        if (status === 'expired' || status === 'invalid') this.error.set('The synthetic reset link is invalid or expired.');
+        else if (status === 'rejected') this.error.set('The synthetic confirmation was rejected.');
+        else if (status === 'busy') this.error.set('A synthetic request is already in progress.');
+        else this.error.set('Synthetic confirmation is unavailable.');
+      });
+      return;
+    }
     this.api.confirmPasswordReset({ email: this.email, token: this.token, newPassword: this.newPassword, confirmPassword: this.confirmPassword }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         this.loading.set(false); this.newPassword = ''; this.confirmPassword = '';

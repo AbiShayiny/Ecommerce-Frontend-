@@ -9,13 +9,15 @@ export interface PaymentAcknowledgementResult {
  receivedAmount:number;
  currency:string;
 }
+export interface PaymentAcknowledgementReceiptIntent { amount:number; currency:string; }
+export interface SupplierPaymentAcknowledgementRequest { fundsReceived:true; receivedAmount:number; }
 
 // Mock-adapter boundary only. This records a Supplier acknowledgement for review; it never verifies funds.
 export interface PaymentAcknowledgementAdapter {
  session():{userId:string;version:number;supplier:boolean}|null;
  readOwned(orderId:string):Promise<SupplierOrderDetails|null>;
- acknowledge(orderId:string,input:{fundsReceived:true;receivedAmount:number},operation:PendingOperation):Promise<void>;
- receipt(operationId:string):Promise<CommittedOperationReceipt<PaymentAcknowledgementResult>|null>;
+ acknowledge(orderId:string,input:SupplierPaymentAcknowledgementRequest,operation:PendingOperation,intent:PaymentAcknowledgementReceiptIntent):Promise<void>;
+ receipt(operationId:string,marker:PendingOperation,intent:PaymentAcknowledgementReceiptIntent):Promise<CommittedOperationReceipt<PaymentAcknowledgementResult>|null>;
  locks:Pick<LockManager,'request'>;
  storage:Pick<Storage,'getItem'|'setItem'|'removeItem'>;
  operationId():string;
@@ -36,9 +38,10 @@ export class PaymentAcknowledgementCoordinator {
     if(!current())return 'session-changed';
     const order=await this.adapter.readOwned(orderId);
     if(!current())return 'session-changed';
+    const hasPending=this.adapter.storage.getItem(key)!==null;
     if(!order||!order.orderId||order.orderId.toLowerCase()!==orderId.toLowerCase()||!order.payment||
        !Number.isFinite(order.total)||order.total<0||order.payment.amountDue!==order.total||
-       typeof order.currency!=='string'||!order.currency.trim())return 'rejected';
+       typeof order.currency!=='string'||!order.currency.trim())return hasPending?'unresolved':'rejected';
 
     const binding={actorId:session.userId,sessionVersion:session.version,targetId:orderId.toLowerCase(),action:'supplier-payment-acknowledgement',
      fingerprint:await operationFingerprint({amount,currency:order.currency.trim()}),expectedVersion:null};
@@ -55,7 +58,7 @@ export class PaymentAcknowledgementCoordinator {
     if(pending.kind==='match'){
      // A receipt for the old intent cannot reconcile a different current amount due.
      if(amount!==order.total)return 'unresolved';
-     const receipt=await this.adapter.receipt(pending.marker.operationId);
+     const receipt=await this.adapter.receipt(pending.marker.operationId,pending.marker,{amount,currency:order.currency.trim()});
      if(!current())return 'session-changed';
      if(!confirmsAcknowledgement(receipt,pending.marker)||!clearPending(this.adapter.storage,key,pending.raw))return 'unresolved';
      return 'acknowledged';
@@ -74,9 +77,9 @@ export class PaymentAcknowledgementCoordinator {
     const marker:PendingOperation={...binding,operationId};
     const raw=writePending(this.adapter.storage,key,marker);
     if(!current())return 'session-changed';
-    await this.adapter.acknowledge(orderId,{fundsReceived:true,receivedAmount:amount},marker);
+    await this.adapter.acknowledge(orderId,{fundsReceived:true,receivedAmount:amount},marker,{amount,currency:order.currency.trim()});
     if(!current())return 'session-changed';
-    const receipt=await this.adapter.receipt(operationId);
+    const receipt=await this.adapter.receipt(operationId,marker,{amount,currency:order.currency.trim()});
     if(!current())return 'session-changed';
     if(!confirmsAcknowledgement(receipt,marker)||!clearPending(this.adapter.storage,key,raw))return 'unresolved';
     return 'acknowledged';

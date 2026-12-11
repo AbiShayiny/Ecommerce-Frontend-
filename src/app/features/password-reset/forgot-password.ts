@@ -5,11 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthenticationApi } from '../../core/api/authentication-api';
 import { validResetEmail } from './reset-link';
+import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
 
 @Component({ selector: 'app-forgot-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">
     <h1>Request a password reset</h1>
-    @if (success()) { <p role="status">If an eligible account exists and email delivery is configured, reset instructions may be sent.</p><a routerLink="/">Return to storefront</a> }
+    @if (success()) { <p role="status">{{ synthetic ? 'Synthetic request accepted; no email delivery is implied.' : 'If an eligible account exists and email delivery is configured, reset instructions may be sent.' }}</p><a routerLink="/">Return to storefront</a> }
     @else {
       @if (error()) { <p role="alert">{{ error() }}</p> }
       <form (ngSubmit)="submit()">
@@ -24,16 +25,33 @@ import { validResetEmail } from './reset-link';
 export class ForgotPasswordComponent {
   private readonly api = inject(AuthenticationApi);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly synthetic = inject(SYNTHETIC_PASSWORD_RESET, { optional: true });
+  private destroyed = false;
   protected email = '';
   protected readonly loading = signal(false);
   protected readonly success = signal(false);
   protected readonly error = signal('');
-  ngOnDestroy(): void { this.email = ''; }
+  constructor() {
+    this.synthetic?.onInvalidated(() => { this.email = ''; this.loading.set(false); this.success.set(false); this.error.set(''); });
+  }
+  ngOnDestroy(): void { this.destroyed = true; this.synthetic?.dispose(); this.email = ''; }
   protected submit(): void {
     if (this.loading() || this.success()) return;
     const email = this.email.trim();
     if (!validResetEmail(email)) { this.error.set('Enter a valid email address.'); return; }
     this.loading.set(true); this.error.set('');
+    if (this.synthetic) {
+      void this.synthetic.request(email).then(status => {
+        if (this.destroyed) return;
+        if (status === 'stale') { this.loading.set(false); this.email = ''; return; }
+        this.loading.set(false); this.email = '';
+        if (status === 'accepted-synthetic') this.success.set(true);
+        else if (status === 'busy') this.error.set('A synthetic request is already in progress.');
+        else if (status === 'rejected') this.error.set('The synthetic request was rejected.');
+        else this.error.set('Synthetic request preparation is unavailable.');
+      });
+      return;
+    }
     this.api.requestPasswordReset(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.loading.set(false); this.email = '';
