@@ -2,7 +2,7 @@ import { Component, DestroyRef, InjectionToken, effect, inject, signal, untracke
 import { SupplierBiddingApi, SupplierBid, SupplierRankingFeedback, SupplierBiddingPage, SupplierOpportunityDetail, SupplierOpportunitySummary } from '../../../../core/api/supplier-bidding-api';
 import { AuthService } from '../../../../core/services/auth.service';
 import { DevelopmentBiddingIntegration } from '../../../../core/services/development-bidding-integration';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../../environments/environment';
 
 export const SUPPLIER_BIDDING_MUTATIONS_ENABLED = new InjectionToken<boolean>(
   'supplier-bidding-mutations-enabled', { providedIn:'root', factory:()=>false });

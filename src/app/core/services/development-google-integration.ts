@@ -19,7 +19,7 @@ export class DevelopmentGoogleIntegration {
   private readonly unauthenticated:SessionState={status:'unauthenticated'};
   private readonly listeners=new Set<()=>void>();
   private readonly challenge:SyntheticGoogleChallengePreparation;
-  private readonly signIn:SyntheticGoogleSignInPreparation;
+  private readonly signInPreparation:SyntheticGoogleSignInPreparation;
 
   constructor(){
     const ports={
@@ -32,7 +32,7 @@ export class DevelopmentGoogleIntegration {
       })
     };
     this.challenge=new SyntheticGoogleChallengePreparation(ports);
-    this.signIn=new SyntheticGoogleSignInPreparation(this.challenge,{
+    this.signInPreparation=new SyntheticGoogleSignInPreparation(this.challenge,{
       ...ports,
       credentialMock:async (nonce:string)=>`synthetic-google|${SYNTHETIC_SUBJECT}|${SYNTHETIC_EMAIL}|${nonce}|Synthetic Buyer`,
       signInMock:async (request:GoogleSignInRequest)=>{
@@ -44,6 +44,6 @@ export class DevelopmentGoogleIntegration {
   }
 
   async prepareChallenge():Promise<string>{await this.challenge.prepare();return this.challenge.state.message;}
-  async signIn():Promise<string>{await this.signIn.signIn();return this.signIn.state.message;}
-  clear():void{this.signIn.clear();for(const listener of this.listeners)listener();}
+  async signIn():Promise<string>{await this.signInPreparation.signIn();return this.signInPreparation.state.message;}
+  clear():void{this.signInPreparation.clear();for(const listener of this.listeners)listener();}
 }

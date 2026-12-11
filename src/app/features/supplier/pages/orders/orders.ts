@@ -7,7 +7,7 @@ import { PickupApi } from '../../../../core/api/pickup-api';
 import { SupplierOrderSummary, SupplierOrderPage, SupplierOrdersApi } from '../../../../core/api/supplier-orders-api';
 import { AuthService } from '../../../../core/services/auth.service';
 import { DevelopmentPaymentIntegration } from '../../../../core/services/development-payment-integration';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../../environments/environment';
 /** Remains disabled until the backend provides secure handover verification. */
 export const COLLECTION_CONFIRMATION_ENABLED = new InjectionToken<boolean>('collection confirmation enabled', {providedIn:'root', factory:()=>false});
 @Component({selector:'app-supplier-orders',standalone:true,imports:[FormsModule,DatePipe,DecimalPipe,RouterLink],templateUrl:'./orders.html',styleUrl:'./orders.scss'})

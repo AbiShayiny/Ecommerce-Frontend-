@@ -7,7 +7,7 @@ import { AuthenticationApi } from '../../core/api/authentication-api';
 import { validResetEmail } from './reset-link';
 import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
 import { DevelopmentPasswordResetIntegration } from '../../core/services/development-password-reset-integration';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 
 @Component({ selector: 'app-forgot-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">

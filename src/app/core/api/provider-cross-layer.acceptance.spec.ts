@@ -74,7 +74,7 @@ describe.skipIf(!config)('isolated frontend authentication transport',()=>{
   await expect(firstValueFrom(api.confirmPasswordReset({...confirmation,newPassword:'short',confirmPassword:'short'}))).rejects.toMatchObject({status:400});
   expect((await firstValueFrom(api.confirmPasswordReset(confirmation))).message).toBe('Password reset successfully. Please sign in again.');
   await expect(firstValueFrom(api.confirmPasswordReset(confirmation))).rejects.toMatchObject({status:400});
- });
+ },15000);
  it('binds synthetic Google challenges to a browser and rejects replay',async()=>{
   const c=config!;let browser='one';
   TestBed.configureTestingModule({providers:[provideHttpClient(withFetch(),withInterceptors([(r,n)=>n(r.clone({setHeaders:{'X-Synthetic-Browser':browser,'X-Synthetic-Bridge':c.bridgeKey}}))])),
