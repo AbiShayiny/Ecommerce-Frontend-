@@ -7,7 +7,7 @@ import { BuyerBiddingApi, BuyerBiddingDetail, BuyerBiddingPage, BuyerBiddingAwar
 import { PublicCategoriesService, PublicCategory } from '../../../../core/api/public-categories.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { DevelopmentBiddingIntegration } from '../../../../core/services/development-bidding-integration';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../../environments/environment';
 import { Observable } from 'rxjs';
 import { BuyerBiddingExtension } from '../../../../core/api/buyer-bidding-api';
 

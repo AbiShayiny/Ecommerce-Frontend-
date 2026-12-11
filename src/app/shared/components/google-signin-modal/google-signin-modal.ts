@@ -7,7 +7,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { loginError } from '../../../core/services/login-message';
 import { safeReturnUrl } from '../../../core/guards/auth.guards';
 import { DevelopmentGoogleIntegration } from '../../../core/services/development-google-integration';
-import { environment } from '../../../environments/environment';
+import { environment } from '../../../../environments/environment';
 
 @Component({ selector: 'app-google-signin-modal', standalone: true, imports: [FormsModule, BuyerRegistrationComponent], templateUrl: './google-signin-modal.html', styleUrl: './google-signin-modal.scss' })
 export class GoogleSignInModalComponent {

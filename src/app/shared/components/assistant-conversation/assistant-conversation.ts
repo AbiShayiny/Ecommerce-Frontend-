@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
 import { AssistantConversationStore } from '../../../core/services/assistant-conversation.store';
 import { DevelopmentAssistantIntegration } from '../../../core/services/development-assistant-integration';
-import { environment } from '../../../environments/environment';
+import { environment } from '../../../../environments/environment';
 @Component({selector:'app-assistant-conversation',standalone:true,imports:[DatePipe,FormsModule],template:`
 <section aria-label="Assistant conversation">
 <p>AI replies are currently unavailable while the provider is unconfigured.</p>

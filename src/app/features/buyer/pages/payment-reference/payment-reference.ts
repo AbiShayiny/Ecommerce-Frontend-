@@ -6,7 +6,7 @@ import { PaymentApi } from '../../../../core/api/payment-api';
 import { AuthService } from '../../../../core/services/auth.service';
 import { PaymentUncertaintyFence } from '../../../../core/services/payment-uncertainty-fence';
 import { DevelopmentPaymentIntegration } from '../../../../core/services/development-payment-integration';
-import { environment } from '../../../../environments/environment';
+import { environment } from '../../../../../environments/environment';
 import { SYNTHETIC_PAYMENT_REFERENCE } from './payment-reference-synthetic-adapter';
 /** Production remains disabled until its operation-bound receipt contract is accepted. */
 export const PAYMENT_REFERENCE_ENABLED = new InjectionToken<boolean>('payment reference enabled', {providedIn:'root', factory:()=>false});
