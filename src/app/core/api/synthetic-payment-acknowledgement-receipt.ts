@@ -47,7 +47,7 @@ export class SyntheticDurableAcknowledgementReceiptTransport implements Syntheti
   private readonly origin:string;
   constructor(private readonly http:HttpClient,origin:string) { this.origin=syntheticPaymentFixtureOrigin(origin); }
   async lookup(request:SyntheticAcknowledgementLookupRequest):Promise<unknown|null> {
-    return syntheticPaymentFixtureLookup(this.http,this.origin,'acknowledgement',request);
+    return syntheticPaymentFixtureLookup(this.http,this.origin,'durable-acknowledgement',request);
   }
   async record(request:SyntheticAcknowledgementRecordRequest):Promise<void> {
     return syntheticAcknowledgementFixtureRecord(this.http,this.origin,request);
