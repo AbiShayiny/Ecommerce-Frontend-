@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { CartActionComponent } from '../../../../shared/components/cart-action/cart-action';
+import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -34,9 +34,9 @@ describe('public product catalogue', () => {
     const fixture = setup(); expect(fixture.nativeElement.textContent).toContain('Loading products');
     const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); req.flush(page()); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Actual product');
-    expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
+    expect(fixture.debugElement.query(By.directive(ProductCardComponent)).componentInstance.product().id).toBe(42);
     expect(fixture.nativeElement.querySelector('.public-product-card img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8');
-    expect(fixture.nativeElement.querySelector('.public-product-card a').getAttribute('href')).toBe('/products/42');
+    expect(fixture.nativeElement.querySelector('.public-product-card .product-title').getAttribute('href')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Image unavailable');
   });
   it('uses the category ID from a category route and cancels stale results', () => {
@@ -46,6 +46,15 @@ describe('public product catalogue', () => {
     expect(first.cancelled).toBe(true); const next = listRequest(); expect(next.request.params.get('search')).toBe('camera');
     next.flush(page([{ ...product, name: 'Camera' }])); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Camera');
+  });
+  it('renders supported active chips and maps preset price ranges to API parameters', () => {
+    const fixture = setup(); const first = listRequest();
+    expect(fixture.nativeElement.querySelector('.active-chips-bar')).toBeNull();
+    const price = fixture.nativeElement.querySelector('#filter-price') as HTMLSelectElement;
+    price.value = 'under-100k'; price.dispatchEvent(new Event('change')); fixture.detectChanges();
+    expect(first.cancelled).toBe(true);
+    const filtered = listRequest(); expect(filtered.request.params.get('maxPrice')).toBe('99999'); expect(filtered.request.params.get('minPrice')).toBeNull(); filtered.flush(page()); fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.active-chips-bar')?.textContent).toContain('Under LKR 100,000');
   });
   it('ignores a response arriving after search changes but before the next render', () => {
     const fixture = setup(); const first = listRequest();

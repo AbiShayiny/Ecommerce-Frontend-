@@ -39,7 +39,6 @@ export class AdminShellComponent {
       { label: 'Product Approvals', route: '/admin/products' },
       { label: 'Product Moderation Discovery', route: '/admin/products/discovery' },
       { label: 'Image Moderation Discovery', route: '/admin/products/images' },
-      { label: 'Image Moderation Discovery', route: '/admin/products/images' },
       { label: 'Sponsored Products', route: '/admin/sponsored-products' },
       { label: 'Categories', route: '/admin/categories' },
       { label: 'Orders', route: '/admin/orders' },

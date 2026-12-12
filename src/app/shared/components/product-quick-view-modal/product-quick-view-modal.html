@@ -1,147 +1,23 @@
-@if (product(); as p) {
-  <div
-    class="qv-backdrop"
-    role="dialog"
-    aria-modal="true"
-    [attr.aria-label]="p.name + ' Quick View'"
-    (click)="close()"
-  >
+@if (product()) {
+  <div class="qv-backdrop" role="dialog" aria-modal="true" [attr.aria-label]="product()!.name + ' Quick View'" (click)="close()">
     <div class="qv-modal card" (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="qv-close-btn"
-        aria-label="Close quick view"
-        (click)="close()"
-      >
-        ✕
-      </button>
-
-      <div class="qv-grid">
-        <div class="qv-gallery">
-          <div class="qv-main-image">
-            <img [src]="selectedImage() || p.imageUrl" [alt]="p.name" />
-            @if (sponsored()) {
-              <span class="qv-sponsored-badge">Sponsored</span>
-            }
+      <button type="button" class="qv-close-btn" aria-label="Close quick view" (click)="close()">&times;</button>
+      @if (state().status === 'loading') { <p role="status">Loading product details...</p> }
+      @else if (state().status === 'error') { <p role="alert">Product details are unavailable. <button type="button" (click)="close()">Close</button></p> }
+      @else if (detail(); as p) {
+        <div class="qv-grid">
+          <div class="qv-gallery"><div class="qv-main-image">
+            @if (selectedImage() !== null && !imageFailed()) { <img [src]="imageUrl(p.id, selectedImage()!)" [alt]="p.name" (error)="imageFailed.set(true)" /> } @else if (p.imageUrl && !imageFailed()) { <img [src]="p.imageUrl" [alt]="p.name" (error)="imageFailed.set(true)" /> } @else { <p role="status">Product image unavailable.</p> }
           </div>
-
-          @if (galleryImages().length > 1) {
-            <div class="qv-thumbs">
-              @for (img of galleryImages(); track img) {
-                <button
-                  type="button"
-                  class="qv-thumb-btn"
-                  [class.active]="(selectedImage() || p.imageUrl) === img"
-                  (click)="selectImage(img)"
-                >
-                  <img [src]="img" [alt]="p.name + ' thumbnail'" />
-                </button>
-              }
-            </div>
-          }
-        </div>
-
-        <div class="qv-info">
-          <div class="qv-meta">
-            <span class="qv-brand">{{ p.brand }}</span>
-            <span class="qv-category">{{ p.categoryName }}</span>
-            @if (p.sku) {
-              <span class="qv-sku">Model: {{ p.sku }}</span>
-            }
+          @if (p.images.length > 1) { <div class="qv-thumbs" aria-label="Product images">@for (image of p.images; track image.id; let i = $index) { <button type="button" class="qv-thumb-btn" [class.active]="selectedImage() === image.id" [attr.aria-label]="'Show product image ' + (i + 1)" (click)="selectImage(image.id)"><img [src]="imageUrl(p.id, image.id)" [alt]="p.name + ' thumbnail'" /></button> }</div> }
           </div>
-
-          <h2>{{ p.name }}</h2>
-
-          <div class="qv-rating-row">
-            <app-rating-stars [rating]="p.rating" [reviewCount]="p.reviewCount" />
-            <span class="qv-stock" [class.in-stock]="p.stock > 0">
-              {{ p.stock > 0 ? p.stock + ' in stock (Click & Collect)' : 'Out of Stock' }}
-            </span>
-            @if (p.supplierName) {
-              <span class="qv-supplier">Store: {{ p.supplierName }}</span>
-            }
-          </div>
-
-          <div class="qv-price-row">
-            <span class="qv-price">LKR {{ p.price | number }}</span>
-            @if (p.originalPrice) {
-              <span class="qv-old-price">LKR {{ p.originalPrice | number }}</span>
-            }
-          </div>
-
-          <p class="qv-desc">{{ p.shortDescription }}</p>
-
-          @if (specEntries().length > 0) {
-            <div class="qv-specs">
-              <h3>Key Specifications</h3>
-              <dl>
-                @for (spec of specEntries(); track spec[0]) {
-                  <div class="qv-spec-row">
-                    <dt>{{ spec[0] }}</dt>
-                    <dd>{{ spec[1] }}</dd>
-                  </div>
-                }
-              </dl>
-            </div>
-          }
-
-          @if (addedFeedback()) {
-            <div class="qv-feedback" role="status" aria-live="polite">{{ addedFeedback() }}</div>
-          }
-
-          <div class="qv-actions">
-            <div class="qv-qty">
-              <span class="qv-qty-label">Qty</span>
-              <div class="qv-qty-box">
-                <button
-                  type="button"
-                  aria-label="Decrease quantity"
-                  [disabled]="quantity() <= 1 || p.stock === 0"
-                  (click)="decrementQty()"
-                >
-                  −
-                </button>
-                <span>{{ quantity() }}</span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  [disabled]="quantity() >= p.stock || p.stock === 0"
-                  (click)="incrementQty()"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="btn btn-outline qv-btn"
-              [disabled]="p.stock === 0"
-              (click)="onAddToCart()"
-            >
-              Add to Cart
-            </button>
-
-            <button
-              type="button"
-              class="btn btn-primary qv-btn"
-              [disabled]="p.stock === 0"
-              (click)="onBuyNow()"
-            >
-              Buy Now
-            </button>
-
-            <button
-              type="button"
-              class="btn btn-navy qv-btn qv-view-details-btn"
-              (click)="onViewDetails()"
-            >
-              View Details
-            </button>
+          <div class="qv-info"><div class="qv-meta"><span class="qv-brand">{{ p.category.name }}</span><span class="qv-supplier">Supplier: {{ p.supplier.businessName }}</span></div><h2>{{ p.name }}</h2><div class="qv-rating-row"><span class="qv-stock" [class.in-stock]="p.isInStock">{{ p.isInStock ? 'In stock (Click & Collect)' : 'Out of stock' }}</span></div><div class="qv-price-row"><span class="qv-price">LKR {{ p.price | number:'1.2-2' }}</span></div><p class="qv-desc">{{ p.description }}</p><p class="qv-sku">Warranty: {{ p.warrantyDurationMonths }} months</p>
+            @if (p.specifications.length) { <div class="qv-specs"><h3>Key Specifications</h3><dl>@for (spec of p.specifications.slice(0, 4); track spec.key) { <div class="qv-spec-row"><dt>{{ spec.key }}</dt><dd>{{ spec.value }}</dd></div> }</dl></div> }
+            @if (addedFeedback()) { <div class="qv-feedback" role="status" aria-live="polite">{{ addedFeedback() }}</div> }
+            <div class="qv-actions"><div class="qv-qty"><span class="qv-qty-label">Qty</span><div class="qv-qty-box"><button type="button" aria-label="Decrease quantity" [disabled]="quantity() <= 1 || !p.isInStock" (click)="decrementQty()">&minus;</button><span>{{ quantity() }}</span><button type="button" aria-label="Increase quantity" [disabled]="!p.isInStock" (click)="incrementQty()">+</button></div></div><button type="button" class="btn btn-outline qv-btn" [disabled]="!p.isInStock" (click)="onAddToCart()">Add to Cart</button><button type="button" class="btn btn-primary qv-btn" [disabled]="!p.isInStock" (click)="onBuyNow()">Buy Now</button><button type="button" class="btn btn-navy qv-btn qv-view-details-btn" (click)="onViewDetails()">View Details</button></div>
           </div>
         </div>
-      </div>
+      }
     </div>
   </div>
 }
-

@@ -27,6 +27,7 @@ describe('home public catalogue', () => {
     expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
     expect(el.querySelector('a[href="/products/42"]')).toBeTruthy(); expect(el.querySelector('a[href="/categories/phones"]')).toBeTruthy();
     expect(el.querySelector('.showcase-media img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8'); expect(el.textContent).not.toContain('Image unavailable'); expect(el.textContent).toContain('Sponsored promotions are not yet available');
+    expect(el.querySelector('#hero-heading')?.textContent).toContain('Upgrade Your Tech'); expect(el.querySelector('#why-bidlify-heading')).toBeTruthy(); expect(el.querySelector('#click-collect-heading')).toBeTruthy(); expect(el.querySelector('.hero-stats')?.textContent).toContain('1');
   });
   it('renders empty results and retries errors independently', () => {
     const fixture = TestBed.createComponent(HomeComponent); fixture.detectChanges();

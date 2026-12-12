@@ -1,19 +1,4 @@
-@if (recommendations().length > 0) {
-  <section class="ai-rec-section">
-    <div class="rec-header">
-      <span class="ai-pill">AI Product Recommendations</span>
-      <h2>{{ heading() }}</h2>
-    </div>
-
-    <div class="product-grid">
-      @for (item of recommendations(); track item.product.id) {
-        <app-product-card
-          [product]="item.product"
-          [recommendationReason]="item.reason"
-          (addToCart)="onAddToCart($event)"
-        />
-      }
-    </div>
-  </section>
-}
-
+<section class="ai-rec-section" aria-label="AI product recommendations">
+  <div class="rec-header"><span class="ai-pill">AI Product Recommendations</span><h2>{{ heading() }}</h2></div>
+  <p role="status">AI product recommendations are not currently available from the connected services.</p>
+</section>

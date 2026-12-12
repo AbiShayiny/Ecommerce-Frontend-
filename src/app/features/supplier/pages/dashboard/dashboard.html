@@ -1,11 +1,15 @@
 <div class="sup-page">
-  <div class="page-head"><div><h1>Supplier Dashboard</h1><p>Overview of your supplier account and products.</p></div><a routerLink="/supplier/products/new" class="btn-sup-primary">Add product</a></div>
-  <section aria-labelledby="product-summary"><div class="panel-head"><h2 id="product-summary">Products</h2><a routerLink="/supplier/products">View products</a></div>
+  <div class="page-head">
+    <div><h1>Supplier Dashboard</h1><p>Overview of your supplier account and products.</p></div>
+    <a routerLink="/supplier/products/new" class="btn-sup-primary">Add product</a>
+  </div>
+  <section class="panel card" aria-labelledby="product-summary">
+    <div class="panel-head"><h2 id="product-summary">Products</h2><a routerLink="/supplier/products">View products</a></div>
     <p class="muted">Counts are retrieved separately and may reflect different moments.</p>
     <div class="kpi-grid">@for (metric of metrics(); track metric.label) { <div class="kpi-card card"><span>{{ metric.label }}</span>@if (metric.state === 'loading') { <strong>Loading...</strong> } @else if (metric.state === 'error') { <strong>Unavailable</strong> } @else { <strong>{{ metric.count }}</strong> }</div> }</div>
     <button type="button" (click)="loadCounts()">Refresh counts</button>
   </section>
-  <section class="panel card"><div class="panel-head"><h2>Orders</h2><a routerLink="/supplier/orders">View orders</a></div>@if (orderState() === 'loading') { <p role="status">Loading order count...</p> } @else if (orderState() === 'error') { <p role="alert">Order count unavailable. <button type="button" (click)="loadOrders()">Retry</button></p> } @else { <p>Total orders: {{ orderCount() }}</p> } <p>Counts are independent snapshots.</p></section>
+  <section class="panel card"><div class="panel-head"><h2>Orders</h2><a routerLink="/supplier/orders">View orders</a></div>@if (orderState() === 'loading') { <p role="status">Loading order count...</p> } @else if (orderState() === 'error') { <p role="alert">Order count unavailable. <button type="button" (click)="loadOrders()">Retry</button></p> } @else { <p>Total orders: {{ orderCount() }}</p> } <p class="muted">Counts are independent snapshots.</p></section>
   <div class="panels-grid">
     <section class="panel card"><div class="panel-head"><h2>Supplier profile</h2><a routerLink="/supplier/profile">View profile</a></div>
       @if (account.status() === 'loading') { <p role="status">Loading profile...</p> } @else if (account.profile(); as profile) { <p>Business: {{ profile.name || 'Unavailable' }}</p><p>Owner: {{ profile.subtitle || 'Unavailable' }}</p><p>Business email: {{ profile.email || 'Unavailable' }}</p> } @else { <p role="alert">Profile unavailable. <button type="button" (click)="reloadAccount()">Retry</button></p> }

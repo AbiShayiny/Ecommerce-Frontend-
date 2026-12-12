@@ -10,6 +10,8 @@
   &.accent { background: #fff0e5; border-color: #f47721; strong { color: #f47721; } }
 }
 
+.dashboard-actions { display: flex; justify-content: flex-end; }
+
 .grid-2 { display: grid; gap: 1.25rem; @media (min-width: 1024px) { grid-template-columns: 1fr 1fr; } }
 .panel { padding: 1.25rem; border-color: #eaeaea; display: flex; flex-direction: column; gap: 1rem; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; h2 { font-size: 1.0625rem; color: #242424; margin: 0; } a { font-size: 0.8125rem; font-weight: 700; color: #f47721; } }
