@@ -56,11 +56,12 @@ export function syntheticPaymentFixtureOrigin(origin:string):string {
   return parsed.origin;
 }
 
-export async function syntheticPaymentFixtureLookup(http:HttpClient,origin:string,kind:'reference'|'durable-reference'|'acknowledgement'|'collection'|'durable-collection',request:SyntheticPaymentReferenceLookupRequest):Promise<unknown|null> {
+export async function syntheticPaymentFixtureLookup(http:HttpClient,origin:string,kind:'reference'|'durable-reference'|'acknowledgement'|'durable-acknowledgement'|'collection'|'durable-collection',request:SyntheticPaymentReferenceLookupRequest):Promise<unknown|null> {
   if(!validOrderId(request.orderId)||!validOperationId(request.operationId)||!/^[a-f0-9]{64}$/.test(request.intentHash))return null;
   const root=syntheticPaymentFixtureOrigin(origin),order=encodeURIComponent(request.orderId),operation=encodeURIComponent(request.operationId);
   const path=kind==='reference'?`/__synthetic/api/orders/${order}/payment/reference-operations/${operation}`:
     kind==='durable-reference'?`/__synthetic/api/orders/${order}/payment/durable-reference-operations/${operation}`:
+    kind==='durable-acknowledgement'?`/__synthetic/api/supplier/orders/${order}/payment/durable-acknowledgement-operations/${operation}`:
     kind==='acknowledgement'?`/__synthetic/api/supplier/orders/${order}/payment/acknowledgement-operations/${operation}`:
     kind==='durable-collection'?`/__synthetic/api/supplier/orders/${order}/pickup/durable-collection-operations/${operation}`:
     `/__synthetic/api/supplier/orders/${order}/pickup/collection-operations/${operation}`;
