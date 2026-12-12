@@ -7,6 +7,8 @@ export interface AssistantHistory { conversationId:string; createdAtUtc:string; 
 export interface AssistantConversationListItem { conversationId:string; createdAtUtc:string; }
 export interface AssistantConversationList { items:AssistantConversationListItem[]; page:number; pageSize:number; totalCount:number; totalPages:number; }
 export interface AssistantSubmission { conversationId:string; buyerMessage:AssistantHistoryMessage; assistantMessage:AssistantHistoryMessage; recommendations:{productId:number;name:string;category:string;price:number;isInStock:boolean;warrantyDurationMonths:number;imageUrl:string|null}[]; }
+export interface AssistantRecommendation { productId:number; name:string; category:string; price:number; isInStock:boolean; warrantyDurationMonths:number; imageUrl:string|null; }
+export interface AssistantRecommendationResponse { content:string; recommendations:AssistantRecommendation[]; }
 export interface AssistantMessageRequest { message:string; }
 @Injectable({providedIn:'root'})
 export class AssistantApi {
@@ -15,4 +17,5 @@ export class AssistantApi {
  list(page=1,pageSize=20){return this.http.get<AssistantConversationList>(this.urls.resolve('assistant/conversations'),{params:new HttpParams().set('page',page).set('pageSize',pageSize)});}
  history(id:string,beforeSequence:number|null=null){let params=new HttpParams().set('pageSize',20);if(beforeSequence!==null)params=params.set('beforeSequence',beforeSequence);return this.http.get<AssistantHistory>(this.urls.resolve(`assistant/conversations/${id}`),{params});}
  submit(id:string,message:string){const body:AssistantMessageRequest={message};return this.http.post<AssistantSubmission>(this.urls.resolve(`assistant/conversations/${id}/messages`),body);}
+ recommend(message:string){return this.http.post<AssistantRecommendationResponse>(this.urls.resolve('assistant/recommendations'),{message});}
 }

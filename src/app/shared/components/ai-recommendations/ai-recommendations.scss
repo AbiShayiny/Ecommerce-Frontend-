@@ -20,3 +20,8 @@
   font-weight: 700;
 }
 
+.recommendation-form { display: grid; gap: .5rem; }
+.recommendation-input { display: flex; gap: .5rem; }
+.recommendation-input input { flex: 1; min-width: 0; }
+.recommendation-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+
