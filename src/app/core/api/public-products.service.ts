@@ -1,5 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { map } from 'rxjs';
 import { ANONYMOUS_API_REQUEST } from './api-auth.interceptor';
 import { ApiUrl } from './api-url';
 
@@ -10,7 +11,7 @@ export interface PublicProductQuery {
 }
 export interface PublicProductSummary {
   id: number; name: string; categoryId: number; price: number; isInStock: boolean;
-  warrantyDurationMonths: number; createdAt: string;
+  warrantyDurationMonths: number; createdAt: string; imageUrl?: string | null;
 }
 export interface PublicProductPage {
   items: PublicProductSummary[]; page: number; pageSize: number; totalCount: number; totalPages: number;
@@ -36,7 +37,15 @@ export class PublicProductsService {
       const value = query[key];
       if (value !== undefined && value !== null) params = params.set(key, String(value));
     }
-    return this.http.get<PublicProductPage>(this.urls.resolve('products'), { params, context: this.anonymous() });
+    return this.http.get<PublicProductPage>(this.urls.resolve('products'), { params, context: this.anonymous() }).pipe(
+      map(page => ({
+        ...page,
+        items: page.items.map(item => ({
+          ...item,
+          imageUrl: item.imageUrl ? this.urls.resolve(item.imageUrl) : null,
+        })),
+      })),
+    );
   }
 
   detail(id: number) {

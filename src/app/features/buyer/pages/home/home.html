@@ -26,7 +26,7 @@
     @else if (productsStatus() === 'error') { <p role="alert">Products are unavailable. <button type="button" (click)="loadProducts()">Retry</button></p> }
     @else if (!products().length) { <p role="status">No products are available.</p> }
     @else { <div class="showcase-grid">@for (product of products(); track product.id) {
-      <article class="showcase-card card"><a [routerLink]="['/products', product.id]" class="showcase-media" style="display:grid;place-items:center"><span>Image unavailable</span></a>
+      <article class="showcase-card card"><a [routerLink]="['/products', product.id]" class="showcase-media" style="display:grid;place-items:center">@if (product.imageUrl) { <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" /> } @else { <span>Image unavailable</span> }</a>
         <div class="showcase-body"><a [routerLink]="['/products', product.id]" class="showcase-title">{{ product.name }}</a><p class="showcase-price">LKR {{ product.price | number:'1.2-2' }}</p><p>{{ product.isInStock ? 'In stock' : 'Out of stock' }}</p><app-cart-action [productId]="product.id" [inStock]="product.isInStock" /></div>
       </article>
     }</div> }

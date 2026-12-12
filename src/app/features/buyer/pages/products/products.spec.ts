@@ -16,7 +16,7 @@ describe('public product catalogue', () => {
   let urls: ApiUrl;
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   const categories = [{ id: 1, code: 'electronics', name: 'Electronics', description: null, parentId: null, parentCategoryId: null, isActive: true }, { id: 17, code: 'phones', name: 'Phones', description: null, parentId: 1, parentCategoryId: 1, isActive: true }];
-  const product = { id: 42, name: 'Actual product', categoryId: 17, price: 99, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z' };
+  const product = { id: 42, name: 'Actual product', categoryId: 17, price: 99, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z', imageUrl: 'https://localhost:7279/api/products/42/images/8' };
   beforeEach(() => {
     params = new BehaviorSubject(convertToParamMap({}));
     TestBed.configureTestingModule({ imports: [ProductsComponent], providers: [provideRouter([]), provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { paramMap: params } }] });
@@ -30,14 +30,14 @@ describe('public product catalogue', () => {
   }
   const listRequest = () => http.expectOne(req => req.url === urls.resolve('products'));
   const page = (items = [product], current = 1, totalPages = 2) => ({ items, page: current, pageSize: 20, totalCount: items.length, totalPages });
-  it('renders real products for guests and links to numeric detail with a placeholder', () => {
+  it('renders real products for guests with their cover image and numeric detail link', () => {
     const fixture = setup(); expect(fixture.nativeElement.textContent).toContain('Loading products');
     const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); req.flush(page()); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Actual product');
     expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
-    expect(fixture.nativeElement.textContent).toContain('Image unavailable');
+    expect(fixture.nativeElement.querySelector('.public-product-card img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8');
     expect(fixture.nativeElement.querySelector('.public-product-card a').getAttribute('href')).toBe('/products/42');
-    expect(fixture.nativeElement.querySelector('.public-product-card img')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Image unavailable');
   });
   it('uses the category ID from a category route and cancels stale results', () => {
     params.next(convertToParamMap({ slug: 'phones' }));
