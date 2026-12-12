@@ -1,8 +1,7 @@
 <div class="buyer-shell">
   <app-navbar />
   <main class="buyer-main">
-    <p role="note">Payment management is not yet connected.</p>
-    @if (accountDataUnavailable()) { <p role="status">Order confirmation is unavailable until backend integration is complete.</p> } @else { <router-outlet /> }
+    <router-outlet />
   </main>
   <app-footer />
   <app-google-signin-modal />

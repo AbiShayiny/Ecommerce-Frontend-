@@ -1,0 +1,34 @@
+<section class="assistant-conversation" aria-label="Assistant conversation">
+  <div class="assistant-provider-note" role="note">AI replies are currently unavailable while the provider is unconfigured. Conversation history remains limited to the authenticated Buyer account.</div>
+
+  @if (!auth.isBuyerSignedIn()) {
+    <div class="assistant-state"><p>Sign in as a Buyer to start a conversation.</p></div>
+  } @else {
+    @if (store.status() === 'uncertain') { <p class="assistant-error" role="alert">{{ store.error() }}</p> }
+    @if (store.listStatus() === 'loading') { <p class="assistant-status" role="status">Loading conversations...</p> }
+    @if (store.listStatus() === 'error') { <p class="assistant-error" role="alert">{{ store.listError() }} <button type="button" (click)="store.retryConversations()">Retry discovery</button></p> }
+
+    @if (store.conversations(); as conversations) {
+      <nav class="conversation-history" aria-label="Your conversations"><h2>Your conversations</h2>@if (!conversations.items.length) { <p>No conversations found.</p> } @else { <ul>@for (item of conversations.items; track item.conversationId) { <li><button type="button" (click)="store.select(item.conversationId)">{{ item.createdAtUtc | date:'medium' }}</button></li> }</ul> }<p>Page {{ conversations.page }} of {{ conversations.totalPages }}</p><div class="history-actions"><button type="button" [disabled]="conversations.page <= 1 || store.listStatus() === 'loading'" (click)="store.newerConversations()">Previous conversations</button><button type="button" [disabled]="conversations.page >= conversations.totalPages || store.listStatus() === 'loading'" (click)="store.olderConversations()">More conversations</button></div></nav>
+    }
+
+    @if (!store.conversation()) {
+      @if (store.status() !== 'error' && store.error()) { <p class="assistant-error" role="alert">{{ store.error() }}</p> }
+      <div class="assistant-state"><p>No conversation is selected.</p><button type="button" class="btn btn-primary" [disabled]="store.status() === 'creating' || store.listStatus() === 'loading' || store.status() === 'uncertain'" (click)="store.start()">{{ store.status() === 'creating' ? 'Starting...' : 'Start conversation' }}</button></div>
+    } @else {
+      @if (store.status() === 'loading') { <p class="assistant-status" role="status">Loading conversation...</p> }
+      @else if (store.status() === 'error') { <p class="assistant-error" role="alert">{{ store.error() }} <button type="button" (click)="store.refresh()">Retry history</button></p> }
+      @else if (store.conversation(); as conversation) {
+        <div class="chat-messages" aria-live="polite">
+          @if (!conversation.messages.length) { <div class="assistant-state"><p>No messages in this conversation.</p></div> }
+          @else { @for (message of conversation.messages; track message.messageId) { <div class="msg-row" [class.user]="message.role === 'Buyer'"><div class="msg-bubble"><p>{{ message.content }}</p><time class="msg-time">{{ message.createdAtUtc | date:'medium' }}</time></div></div> } }
+        </div>
+        @if (conversation.next) { <button type="button" class="history-more" (click)="store.older()">Load older messages</button> }
+        <div class="conversation-actions"><button type="button" (click)="store.refresh()">Refresh history</button></div>
+      }
+    }
+
+    <div class="suggestions-bar" aria-label="Suggested questions">@for (question of suggestedQuestions; track question) { <button type="button" class="suggestion-card" [disabled]="!store.conversation() || store.status() === 'loading'" (click)="send(question)">{{ question }}</button> }</div>
+    <form class="chat-input-row" (ngSubmit)="send()"><label for="assistant-message-input" class="sr-only">Message BIDLIFY AI Assistant</label><input id="assistant-message-input" type="text" name="assistantMessage" maxlength="2000" placeholder="Ask about electronics, cart, checkout..." [disabled]="!store.conversation() || store.status() === 'loading'" [ngModel]="draft()" (ngModelChange)="draft.set($event)" /><button type="submit" class="send-btn" [disabled]="!store.conversation() || !draft().trim() || store.status() === 'loading'">Send</button></form>
+  }
+</section>

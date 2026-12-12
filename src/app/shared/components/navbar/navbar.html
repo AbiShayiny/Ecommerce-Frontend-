@@ -15,33 +15,12 @@
       <a routerLink="/products" routerLinkActive="active">Products</a>
       <a routerLink="/categories" routerLinkActive="active">Categories</a>
       <button type="button" class="nav-trigger" [attr.aria-expanded]="categoriesOpen()" (click)="toggleCategories()">Browse categories</button>
-      <button
-        type="button"
-        class="nav-trigger portal-link"
-        (click)="openSupplierModal()"
-      >
-        Supplier
-      </button>
+      <button type="button" class="nav-trigger portal-link" (click)="openSupplierModal()">Supplier</button>
     </nav>
 
     <div class="nav-actions">
-      <button
-        type="button"
-        class="ai-assistant-btn"
-        aria-label="Open AI Assistant"
-        title="AI Assistant"
-        (click)="openAiAssistant()"
-      >
-        <svg
-          class="ai-bot-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+      <button type="button" class="ai-assistant-btn" aria-label="Open AI Assistant" title="AI Assistant" (click)="openAiAssistant()">
+        <svg class="ai-bot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 8V4H8" />
           <rect width="16" height="12" x="4" y="8" rx="2" />
           <path d="M2 14h2" />
@@ -59,18 +38,10 @@
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
           <a routerLink="/bidding">Reverse bidding</a>
           <a routerLink="/profile" class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</a>
-          <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">
-            Sign out
-          </button>
+          <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">Sign out</button>
         </div>
       } @else {
-        <button
-          type="button"
-          class="profile-icon-btn"
-          aria-label="Buyer account"
-          title="Buyer account"
-          (click)="openBuyerProfileLogin()"
-        >
+        <button type="button" class="profile-icon-btn" aria-label="Buyer account" title="Buyer account" (click)="openBuyerProfileLogin()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
@@ -78,14 +49,8 @@
         </button>
       }
 
-      <button
-        type="button"
-        class="mobile-toggle"
-        [attr.aria-expanded]="mobileMenuOpen()"
-        aria-label="Toggle navigation menu"
-        (click)="toggleMobileMenu()"
-      >
-        {{ mobileMenuOpen() ? 'Ã¢Å“â€¢' : 'Ã¢ËœÂ°' }}
+      <button type="button" class="mobile-toggle" [attr.aria-expanded]="mobileMenuOpen()" aria-label="Toggle navigation menu" (click)="toggleMobileMenu()">
+        {{ mobileMenuOpen() ? '✕' : '☰' }}
       </button>
     </div>
   </div>
@@ -101,11 +66,7 @@
 
   @if (mobileMenuOpen()) {
     <div class="mobile-drawer">
-      <app-catalog-search-bar
-        class="navbar-search-mobile"
-        variant="navbar"
-        (submitted)="closeMobileMenu()"
-      />
+      <app-catalog-search-bar class="navbar-search-mobile" variant="navbar" (submitted)="closeMobileMenu()" />
       <a routerLink="/products" (click)="closeMobileMenu()">Products</a>
       <a routerLink="/categories" (click)="closeMobileMenu()">Categories</a>
       <button type="button" class="mobile-nav-btn" [attr.aria-expanded]="categoriesOpen()" (click)="toggleCategories()">Browse categories</button>
@@ -117,13 +78,9 @@
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
         <a routerLink="/bidding" (click)="closeMobileMenu()">Reverse bidding</a>
         <a routerLink="/notifications" (click)="closeMobileMenu()">Notifications</a>
-        <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">
-          Sign out
-        </button>
+        <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">Sign out</button>
       } @else {
-        <button type="button" class="mobile-nav-btn" (click)="openBuyerProfileLogin()">
-          Buyer Account
-        </button>
+        <button type="button" class="mobile-nav-btn" (click)="openBuyerProfileLogin()">Buyer Account</button>
       }
     </div>
   }
@@ -131,21 +88,8 @@
 
 @if (supplierModalOpen()) {
   <div class="supplier-modal-backdrop" (click)="closeSupplierModal()">
-    <div
-      class="supplier-modal-frame"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Supplier Registration"
-      (click)="$event.stopPropagation()"
-    >
-      <button
-        type="button"
-        class="supplier-modal-close"
-        aria-label="Close Supplier registration"
-        (click)="closeSupplierModal()"
-      >
-        Ã¢Å“â€¢
-      </button>
+    <div class="supplier-modal-frame" role="dialog" aria-modal="true" aria-label="Supplier Registration" (click)="$event.stopPropagation()">
+      <button type="button" class="supplier-modal-close" aria-label="Close Supplier registration" (click)="closeSupplierModal()">✕</button>
       <app-supplier-register
         (busyChange)="supplierBusy.set($event)"
         [modalMode]="true"

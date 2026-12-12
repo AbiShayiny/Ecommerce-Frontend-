@@ -1,39 +1,31 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Product } from '../../../core/models';
+import { PublicProductSummary } from '../../../core/api/public-products.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { CartService } from '../../../core/services/cart.service';
-import { RatingStarsComponent } from '../rating-stars/rating-stars';
+import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
 
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, RatingStarsComponent],
+  imports: [RouterLink, DecimalPipe],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
 })
 export class ProductCardComponent {
-  private readonly cart = inject(CartService);
   private readonly auth = inject(AuthService);
+  private readonly cart = inject(BuyerCartStore);
   private readonly router = inject(Router);
 
-  readonly product = input.required<Product>();
+  readonly product = input.required<PublicProductSummary>();
+  readonly categoryName = input<string>('Electronics');
   readonly recommendationReason = input<string>('');
   readonly sponsored = input<boolean>(false);
   readonly quickViewMode = input<boolean>(false);
   readonly landscape = input<boolean>(false);
-  readonly addToCart = output<Product>();
-  readonly buyNow = output<Product>();
-  readonly cardSelect = output<Product>();
-  readonly wishlistToggle = output<Product>();
-
-  protected readonly wishlisted = signal(false);
-
-  protected readonly hasRating = computed(() => {
-    const rating = this.product().rating;
-    return typeof rating === 'number' && Number.isFinite(rating) && rating > 0;
-  });
+  readonly addToCart = output<PublicProductSummary>();
+  readonly buyNow = output<PublicProductSummary>();
+  readonly cardSelect = output<PublicProductSummary>();
 
   protected onCardContainerClick(event: Event): void {
     if (this.quickViewMode()) {
@@ -50,40 +42,28 @@ export class ProductCardComponent {
     }
   }
 
-  protected onAddToCart(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.addToCart.emit(this.product());
-  }
-
-  protected onToggleWishlist(event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.wishlisted.update((v) => !v);
-    this.wishlistToggle.emit(this.product());
-  }
-
   protected onBuyNow(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    const prod = this.product();
-    if (prod.stock === 0) return;
-
-    this.buyNow.emit(prod);
-
-    const proceed = () => {
-      const existing = this.cart.items().find((i) => i.productId === prod.id);
-      if (!existing) {
-        this.cart.addItem(prod, 1);
-      }
-      void this.router.navigate(['/checkout']);
-    };
-
     if (!this.auth.isBuyerSignedIn()) {
-      this.auth.openGoogleSignIn(proceed);
+      this.auth.openGoogleSignIn();
       return;
     }
+    if (!this.product().isInStock || this.cart.busy() || this.cart.status() !== 'ready' || !this.cart.cart()) return;
+    this.cart.add(this.product().id, 1);
+    this.buyNow.emit(this.product());
+    void this.router.navigate(['/cart']);
+  }
 
-    proceed();
+  protected onAddToCart(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.auth.isBuyerSignedIn()) {
+      if (this.auth.session().status !== 'authenticated') this.auth.openGoogleSignIn();
+      return;
+    }
+    if (!this.product().isInStock || this.cart.busy() || this.cart.status() !== 'ready' || !this.cart.cart()) return;
+    this.cart.add(this.product().id, 1);
+    this.addToCart.emit(this.product());
   }
 }

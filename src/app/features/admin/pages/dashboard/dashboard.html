@@ -1,8 +1,32 @@
 <div class="adm-page">
-  <div class="page-head"><h1>Admin Dashboard</h1><p>Current account and review queue counts.</p></div>
-  <div class="kpi-grid">
-    @for (metric of metrics(); track metric.label) { <div class="kpi-card card"><span>{{ metric.label }}</span>@if (metric.status === 'loading') { <strong>Loading...</strong> } @else if (metric.status === 'error') { <strong>Unavailable</strong> } @else { <strong>{{ metric.value }}</strong> }<a [routerLink]="metric.link">View</a></div> }
+  <div class="page-head">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p>Platform-wide account and moderation overview for BIDLIFY operations.</p>
+    </div>
   </div>
-  <button type="button" (click)="load()">Refresh counts</button>
-  <section class="panel card"><h2>Other dashboard metrics</h2><p>Revenue, sales, total products, orders and recent activity are unavailable in this dashboard.</p></section>
+  <div class="kpi-grid">
+    @for (metric of metrics(); track metric.label) {
+      <div class="kpi-card card" [class.accent]="metric.label.includes('Pending')">
+        <span>{{ metric.label }}</span>
+        @if (metric.status === 'loading') { <strong>Loading...</strong> }
+        @else if (metric.status === 'error') { <strong>Unavailable</strong> }
+        @else { <strong>{{ metric.value }}</strong> }
+        <a [routerLink]="metric.link">View</a>
+      </div>
+    }
+  </div>
+  <div class="dashboard-actions">
+    <button type="button" (click)="load()">Refresh counts</button>
+  </div>
+  <div class="grid-2">
+    <section class="panel card">
+      <div class="panel-head"><h2>Live review queues</h2><a routerLink="/admin/products">Open moderation</a></div>
+      <p>Counts above are loaded from the current admin APIs and remain unavailable when the API cannot be reached.</p>
+    </section>
+    <section class="panel card">
+      <div class="panel-head"><h2>Reports &amp; activity</h2><a routerLink="/admin/reports">Open reports</a></div>
+      <p>Revenue, sales, total products, orders and recent activity are unavailable in this dashboard.</p>
+    </section>
+  </div>
 </div>

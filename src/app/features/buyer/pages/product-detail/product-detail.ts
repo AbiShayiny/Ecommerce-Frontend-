@@ -8,7 +8,6 @@ import { CatalogService } from '../../../../core/services/catalog.service';
 import { AiProductAssistantComponent } from '../../../../shared/components/ai-product-assistant/ai-product-assistant';
 import { BackButtonComponent } from '../../../../shared/components/back-button/back-button';
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
-import { ProductCardComponent } from '../../../../shared/components/product-card/product-card';
 import { RatingStarsComponent } from '../../../../shared/components/rating-stars/rating-stars';
 
 @Component({
@@ -19,7 +18,6 @@ import { RatingStarsComponent } from '../../../../shared/components/rating-stars
     DecimalPipe,
     BackButtonComponent,
     RatingStarsComponent,
-    ProductCardComponent,
     EmptyStateComponent,
     AiProductAssistantComponent,
   ],

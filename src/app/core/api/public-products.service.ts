@@ -50,7 +50,16 @@ export class PublicProductsService {
 
   detail(id: number) {
     if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) throw new Error('Invalid product ID');
-    return this.http.get<PublicProductDetail>(this.urls.resolve(`products/${id}`), { context: this.anonymous() });
+    return this.http.get<PublicProductDetail>(this.urls.resolve(`products/${id}`), { context: this.anonymous() }).pipe(
+      map(product => ({
+        ...product,
+        imageUrl: product.imageUrl ? this.urls.resolve(product.imageUrl) : null,
+        images: product.images.map(image => ({
+          ...image,
+          imageUrl: image.imageUrl ? this.urls.resolve(image.imageUrl) : null,
+        })),
+      })),
+    );
   }
 
   imageUrl(productId: number, imageId: number): string {

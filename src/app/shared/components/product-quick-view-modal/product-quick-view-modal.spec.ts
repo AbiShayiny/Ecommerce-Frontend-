@@ -1,99 +1,46 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
-import { MOCK_PRODUCTS } from '../../../core/data/mock-data';
-import { AuthService } from '../../../core/services/auth.service';
+import { ApiUrl } from '../../../core/api/api-url';
+import { PublicProductSummary } from '../../../core/api/public-products.service';
 import { ProductQuickViewModalComponent } from './product-quick-view-modal';
 
 describe('ProductQuickViewModalComponent', () => {
-  beforeEach(async () => {
-    document.body.style.overflow = '';
-    document.documentElement.style.overflow = '';
+  const summary: PublicProductSummary = { id: 42, name: 'Backend product', categoryId: 17, price: 100, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z', imageUrl: 'https://localhost:7279/api/products/42/images/8' };
+  const detail = { ...summary, description: 'Live product description', category: { id: 17, code: 'phones', name: 'Phones' }, supplier: { businessName: 'Approved supplier' }, specifications: [{ key: 'Memory', value: '8 GB' }], images: [{ id: 8, imageUrl: 'https://localhost:7279/api/products/42/images/8', displayOrder: 0, isCoverImage: true }] };
+  let http: HttpTestingController;
+  let urls: ApiUrl;
 
-    await TestBed.configureTestingModule({
-      imports: [ProductQuickViewModalComponent],
-      providers: [provideRouter([])],
-    }).compileComponents();
-  });
+  beforeEach(() => { TestBed.configureTestingModule({ imports: [ProductQuickViewModalComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }); http = TestBed.inject(HttpTestingController); urls = TestBed.inject(ApiUrl); });
+  afterEach(() => http.verify({ ignoreCancelled: true }));
 
-  it('locks background scroll when open and restores it when closed or destroyed', () => {
+  it('loads current product detail data and hides unsupported legacy metadata', () => {
     const fixture = TestBed.createComponent(ProductQuickViewModalComponent);
-    fixture.componentRef.setInput('product', MOCK_PRODUCTS[0]);
+    fixture.componentRef.setInput('product', summary);
     fixture.detectChanges();
-
-    expect(document.body.style.overflow).toBe('hidden');
-    expect(document.documentElement.style.overflow).toBe('hidden');
-
-    fixture.componentRef.setInput('product', null);
+    http.expectOne(urls.resolve('products/42')).flush(detail);
     fixture.detectChanges();
-
-    expect(document.body.style.overflow).toBe('');
-    expect(document.documentElement.style.overflow).toBe('');
-
-    fixture.componentRef.setInput('product', MOCK_PRODUCTS[0]);
-    fixture.detectChanges();
-    expect(document.body.style.overflow).toBe('hidden');
-
-    fixture.destroy();
-    expect(document.body.style.overflow).toBe('');
-  });
-
-  it('displays all product details and action buttons cleanly even with a very long description', () => {
-    const longProduct = {
-      ...MOCK_PRODUCTS[0],
-      shortDescription:
-        'Ultra-long product description '.repeat(25) + 'with detailed hardware specifications.',
-    };
-
-    const fixture = TestBed.createComponent(ProductQuickViewModalComponent);
-    fixture.componentRef.setInput('product', longProduct);
-    fixture.componentRef.setInput('sponsored', true);
-    fixture.detectChanges();
-
     const el = fixture.nativeElement as HTMLElement;
-    const modal = el.querySelector('.qv-modal') as HTMLElement;
-    expect(modal).toBeTruthy();
-    expect(modal.textContent).toContain(longProduct.name);
-    expect(modal.textContent).toContain(longProduct.brand);
-    expect(modal.textContent).toContain(longProduct.sku);
-    expect(modal.textContent).toContain(longProduct.supplierName);
-    expect(modal.textContent).toContain('Add to Cart');
-    expect(modal.textContent).toContain('Buy Now');
-    expect(modal.textContent).toContain('View Details');
-    expect(el.querySelector('.qv-close-btn')).toBeTruthy();
+    expect(el.querySelector('.qv-modal')).toBeTruthy();
+    expect(el.textContent).toContain('Backend product');
+    expect(el.textContent).toContain('Phones');
+    expect(el.textContent).toContain('Approved supplier');
+    expect(el.textContent).toContain('Memory');
+    expect(el.textContent).not.toContain('No ratings yet');
+    expect(el.textContent).not.toContain('Discount');
   });
 
-  it('emits addToCart (keeping modal open with feedback), buyNow, closed, and navigates on View Details', () => {
+  it('closes and navigates to the API-backed product detail route', async () => {
     const router = TestBed.inject(Router);
-    const auth = TestBed.inject(AuthService);
-    vi.spyOn(auth, 'isBuyerSignedIn').mockReturnValue(true);
-    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(ProductQuickViewModalComponent);
-    const addSpy = vi.fn();
-    const buySpy = vi.fn();
-    const closeSpy = vi.fn();
-    fixture.componentInstance.addToCart.subscribe(addSpy);
-    fixture.componentInstance.buyNow.subscribe(buySpy);
-    fixture.componentInstance.closed.subscribe(closeSpy);
-
-    fixture.componentRef.setInput('product', MOCK_PRODUCTS[0]);
+    fixture.componentRef.setInput('product', summary);
     fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const buttons = Array.from(el.querySelectorAll('.qv-actions button.qv-btn')) as HTMLButtonElement[];
-    buttons.find((b) => b.textContent?.includes('Add to Cart'))!.click();
+    http.expectOne(urls.resolve('products/42')).flush(detail);
     fixture.detectChanges();
-    expect(addSpy).toHaveBeenCalledTimes(1);
-    expect(closeSpy).not.toHaveBeenCalled();
-    expect(el.querySelector('.qv-feedback')?.textContent).toContain('Added 1 ×');
-
-    buttons.find((b) => b.textContent?.includes('Buy Now'))!.click();
-    expect(buySpy).toHaveBeenCalledTimes(1);
-
-    (el.querySelector('.qv-view-details-btn') as HTMLButtonElement).click();
-    expect(closeSpy).toHaveBeenCalledTimes(1);
-    expect(navSpy).toHaveBeenCalledWith(['/products', MOCK_PRODUCTS[0].id]);
+    (fixture.nativeElement.querySelector('.qv-view-details-btn') as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith(['/products', 42]);
   });
 });
-

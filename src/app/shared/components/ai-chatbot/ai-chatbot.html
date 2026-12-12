@@ -1,4 +1,4 @@
 ﻿<div class="chatbot-root" (click)="$event.stopPropagation()">
- @if (isOpen()) { <section class="chat-window card" role="dialog" aria-label="BIDLIFY AI Assistant"><header class="chat-header"><strong>BIDLIFY AI Assistant</strong><button type="button" class="close-btn" aria-label="Close chat" (click)="toggle()">Close</button></header><app-assistant-conversation /></section> }
+ @if (isOpen()) { <section class="chat-window card" role="dialog" aria-label="BIDLIFY AI Customer Support"><header class="chat-header"><div><strong>BIDLIFY AI Assistant</strong><span>Electronics &amp; Click &amp; Collect Help</span></div><button type="button" class="close-btn" aria-label="Close chat" (click)="toggle()">&times;</button></header><app-assistant-conversation /></section> }
  <button type="button" class="fab-btn" (click)="toggle()" [attr.aria-expanded]="isOpen()"><svg class="fab-bot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /></svg><span>{{ isOpen() ? 'Close AI' : 'AI Agent' }}</span></button>
 </div>
