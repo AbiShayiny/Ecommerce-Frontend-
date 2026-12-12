@@ -1,1 +1,1 @@
-export const environment = { apiBaseUrl: '/api', syntheticBiddingPreparation: false } as const;
+export const environment = { apiBaseUrl: '/api', googleClientId: '', syntheticBiddingPreparation: false } as const;

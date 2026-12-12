@@ -2,7 +2,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ApiUrl } from '../api/api-url';
 import { firstValueFrom } from 'rxjs';
-import { AuthenticationApi, LoginRequest, LoginResponse } from '../api/authentication-api';
+import { AuthenticationApi, GoogleChallengeResponse, LoginRequest, LoginResponse } from '../api/authentication-api';
 import { ApiAccessToken } from '../api/api-auth.interceptor';
 import { CartService } from './cart.service';
 import { AdminUser, BuyerUser, SupplierUser } from '../models';
@@ -34,6 +34,7 @@ export class AuthService {
   private queue: Promise<unknown> = Promise.resolve();
   private initialization?: Promise<void>;
   private refreshInFlight?: Promise<boolean>;
+  private googleAfterSignIn?: () => void;
   private uncertain = false;
   private crossTabInvalidated = false;
   private readonly channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('bidlify-session-v1');
@@ -177,6 +178,45 @@ export class AuthService {
   loginAdminSession(request: LoginRequest) { return this.login('Admin', request); }
   loginBuyerSession(request: LoginRequest) { return this.login('Buyer', request); }
   loginSupplierSession(request: LoginRequest) { return this.login('Supplier', request); }
+  prepareGoogleChallenge(): Promise<GoogleChallengeResponse> {
+    return firstValueFrom(this.api.googleChallenge());
+  }
+  async completeGoogleSignIn(credential: string): Promise<LoginResult> {
+    this.crossTabInvalidated = false;
+    let failure: LoginResult = { ok: false, reason: 'unavailable' };
+    const generation = ++this.generation;
+    this.logoutNotice.set('none');
+    this.clear('unauthenticated'); this.announce();
+    const success = await this.serialized(async () => {
+      if (generation !== this.generation || this.uncertain || !credential.trim()) return false;
+      try {
+        await firstValueFrom(this.api.logout());
+        if (generation !== this.generation) return false;
+        const response = await firstValueFrom(this.api.googleSignIn(credential));
+        if (generation !== this.generation) { await this.clearStaleCookie(); return false; }
+        if (this.accept(response, 'Buyer')) return true;
+        try { await firstValueFrom(this.api.logout()); failure = { ok: false, reason: 'mismatch' }; }
+        catch { this.uncertain = true; failure = { ok: false, reason: 'unavailable' }; }
+        this.clear('invalidated');
+        return false;
+      } catch (error) {
+        if (this.isUncertain(error)) this.uncertain = true;
+        if (generation === this.generation) this.clear('invalidated');
+        if (error instanceof HttpErrorResponse) {
+          if (error.status === 401) failure = { ok: false, reason: 'credentials' };
+          else if (error.status === 403) failure = { ok: false, reason: 'forbidden' };
+          else if (error.status === 429) failure = { ok: false, reason: 'rate-limit' };
+        }
+        return false;
+      }
+    });
+    if (success) {
+      const afterSignIn = this.googleAfterSignIn;
+      this.googleAfterSignIn = undefined;
+      afterSignIn?.();
+    }
+    return success ? { ok: true } : failure;
+  }
   logout(): Promise<boolean> {
     const generation = ++this.generation; this.clear('unauthenticated'); this.announce(); this.logoutNotice.set('pending');
     return this.serialized(async () => {
@@ -185,7 +225,7 @@ export class AuthService {
       catch { this.uncertain = true; return false; }
     }).then(ok => { if (this.generation === generation) this.logoutNotice.set(ok ? 'sent' : 'uncertain'); return ok; });
   }
-  openGoogleSignIn(_afterSignIn?: () => void): void { this.googleModalOpen.set(true); }
+  openGoogleSignIn(afterSignIn?: () => void): void { this.googleAfterSignIn = afterSignIn; this.googleModalOpen.set(true); }
   closeGoogleSignIn(): void { this.googleModalOpen.set(false); }
   signInBuyerWithGoogle(_email?: string, _name?: string): void { /* Unavailable until Google is configured. */ }
   signOutBuyer(): void { void this.logout(); }
