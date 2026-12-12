@@ -14,6 +14,7 @@ import { AdminUnavailableComponent } from './admin-unavailable';
 import { AdminBiddingComponent } from './pages/bidding/admin-bidding';
 import { AdminProductDiscoveryComponent } from './pages/product-discovery/admin-product-discovery';
 import { AdminImageModerationDiscoveryComponent } from './pages/product-discovery/admin-image-moderation-discovery';
+import { AdminSponsoredProductsApiComponent } from './pages/sponsored-products/admin-sponsored-products-api';
 
 export const ADMIN_ROUTES: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -33,7 +34,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'products/discovery', component: AdminProductDiscoveryComponent, title: 'Product Moderation Discovery' },
       { path: 'products/images', component: AdminImageModerationDiscoveryComponent, title: 'Image Moderation Discovery' },
       { path: 'products/images', component: AdminImageModerationDiscoveryComponent, title: 'Image Moderation Discovery' },
-      { path: 'sponsored-products', component: AdminUnavailableComponent, title: 'Sponsored Product Management — BIDLIFY' },
+      { path: 'sponsored-products', component: AdminSponsoredProductsApiComponent, title: 'Sponsored Product Management — BIDLIFY' },
       { path: 'categories', component: AdminCategoriesComponent, title: 'Category Management — BIDLIFY' },
       { path: 'orders', component: AdminOrdersComponent, title: 'Order Management — BIDLIFY' },
       { path: 'bidding', component: AdminBiddingComponent, title: 'Reverse Bidding Oversight' },

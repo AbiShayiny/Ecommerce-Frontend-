@@ -7,11 +7,11 @@ import { ApiUrl } from './api-url';
 export type PublicProductSort = 'newest' | 'priceAsc' | 'priceDesc' | 'nameAsc';
 export interface PublicProductQuery {
   page?: number; pageSize?: number; categoryId?: number; minPrice?: number; maxPrice?: number;
-  search?: string; sort?: PublicProductSort;
+  search?: string; brand?: string; minimumRating?: number; sort?: PublicProductSort;
 }
 export interface PublicProductSummary {
-  id: number; name: string; categoryId: number; price: number; isInStock: boolean;
-  warrantyDurationMonths: number; createdAt: string; imageUrl?: string | null;
+  id: number; name: string; brand?: string | null; categoryId: number; price: number; isInStock: boolean;
+  warrantyDurationMonths: number; createdAt: string; imageUrl?: string | null; averageRating?: number | null; reviewCount?: number;
 }
 export interface PublicProductPage {
   items: PublicProductSummary[]; page: number; pageSize: number; totalCount: number; totalPages: number;
@@ -33,7 +33,7 @@ export class PublicProductsService {
 
   list(query: PublicProductQuery = {}) {
     let params = new HttpParams();
-    for (const key of ['page', 'pageSize', 'categoryId', 'minPrice', 'maxPrice', 'search', 'sort'] as const) {
+    for (const key of ['page', 'pageSize', 'categoryId', 'minPrice', 'maxPrice', 'search', 'brand', 'minimumRating', 'sort'] as const) {
       const value = query[key];
       if (value !== undefined && value !== null) params = params.set(key, String(value));
     }

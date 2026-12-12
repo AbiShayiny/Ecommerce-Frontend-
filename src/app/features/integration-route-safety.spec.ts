@@ -11,9 +11,9 @@ describe('business route safety', () => {
       .toBe(SupplierProductsComponent);
   });
 
-  it('does not expose simulated reports, review moderation or promotions', () => {
+  it('does not expose simulated reports or review moderation', () => {
     const children = ADMIN_ROUTES.find(route => route.children)?.children;
-    for (const path of ['reports', 'reviews', 'sponsored-products']) {
+    for (const path of ['reports', 'reviews']) {
       expect(children?.find(route => route.path === path)?.component).toBe(AdminUnavailableComponent);
     }
   });

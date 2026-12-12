@@ -13,7 +13,7 @@ import { AiRecommendationsComponent } from '../../../../shared/components/ai-rec
 import { EmptyStateComponent } from '../../../../shared/components/empty-state/empty-state';
 
 type PriceRangeOption = 'all' | 'under-100k' | '100k-300k' | 'above-300k';
-export interface ActiveFilterChip { key: 'search' | 'category' | 'price'; label: string; }
+export interface ActiveFilterChip { key: 'search' | 'category' | 'price' | 'brand' | 'rating'; label: string; }
 
 @Component({ selector: 'app-products', standalone: true, imports: [FormsModule, RouterLink, BackButtonComponent, ProductCardComponent, ProductQuickViewModalComponent, AiRecommendationsComponent, EmptyStateComponent], templateUrl: './products.html', styleUrl: './products.scss' })
 export class ProductsComponent {
@@ -30,6 +30,8 @@ export class ProductsComponent {
   protected readonly selectedPriceRange = signal<PriceRangeOption>('all');
   protected readonly minPrice = signal<number | undefined>(undefined);
   protected readonly maxPrice = signal<number | undefined>(undefined);
+  protected readonly brand = signal('');
+  protected readonly minimumRating = signal<number | undefined>(undefined);
   protected readonly result = signal<PublicProductPage | null>(null);
   protected readonly status = signal<'loading' | 'loaded' | 'error' | 'invalid'>('loading');
   protected readonly error = signal('');
@@ -48,6 +50,8 @@ export class ProductsComponent {
     const price = this.selectedPriceRange();
     if (price !== 'all') chips.push({ key: 'price', label: price === 'under-100k' ? 'Under LKR 100,000' : price === '100k-300k' ? 'LKR 100,000 – 300,000' : 'Above LKR 300,000' });
     if (price === 'all' && (this.minPrice() !== undefined || this.maxPrice() !== undefined)) chips.push({ key: 'price', label: `LKR ${this.minPrice() ?? 0} – ${this.maxPrice() ?? 'up'}` });
+    if (this.brand()) chips.push({ key: 'brand', label: `Brand: ${this.brand()}` });
+    if (this.minimumRating() !== undefined) chips.push({ key: 'rating', label: `${this.minimumRating()}★ and up` });
     return chips;
   });
   protected minInput = '';
@@ -66,7 +70,7 @@ export class ProductsComponent {
       const search = this.searchState.query().trim();
       if (search !== this.previousSearch) { this.previousSearch = search; this.page.set(1); }
       const code = this.category();
-      const page = this.page(), sort = this.sort(), minPrice = this.minPrice(), maxPrice = this.maxPrice();
+      const page = this.page(), sort = this.sort(), minPrice = this.minPrice(), maxPrice = this.maxPrice(), brand = this.brand(), minimumRating = this.minimumRating();
       this.retryVersion();
       const priceError = this.priceError();
       if (priceError) { this.result.set(null); this.error.set(priceError); this.status.set('invalid'); return; }
@@ -76,9 +80,9 @@ export class ProductsComponent {
       if (categoryStatus === 'error') { this.result.set(null); this.error.set('Categories are unavailable.'); this.status.set('error'); return; }
       const selected = code === 'all' ? undefined : this.categories().find(item => item.code === code);
       if (code !== 'all' && !selected) { this.result.set(null); this.error.set('This category is not available.'); this.status.set('invalid'); return; }
-      const query: PublicProductQuery = { page, pageSize: 20, sort, ...(selected ? { categoryId: selected.id } : {}), ...(search ? { search } : {}), ...(minPrice !== undefined ? { minPrice } : {}), ...(maxPrice !== undefined ? { maxPrice } : {}) };
+      const query: PublicProductQuery = { page, pageSize: 20, sort, ...(selected ? { categoryId: selected.id } : {}), ...(search ? { search } : {}), ...(minPrice !== undefined ? { minPrice } : {}), ...(maxPrice !== undefined ? { maxPrice } : {}), ...(brand ? { brand } : {}), ...(minimumRating !== undefined ? { minimumRating } : {}) };
       this.status.set('loading'); this.result.set(null); this.error.set('');
-      const current = () => this.category() === code && this.page() === page && this.sort() === sort && this.minPrice() === minPrice && this.maxPrice() === maxPrice && this.searchState.query().trim() === search && !this.priceError();
+      const current = () => this.category() === code && this.page() === page && this.sort() === sort && this.minPrice() === minPrice && this.maxPrice() === maxPrice && this.brand() === brand && this.minimumRating() === minimumRating && this.searchState.query().trim() === search && !this.priceError();
       const request = this.api.list(query).subscribe({ next: value => { if (current()) { this.result.set(value); this.status.set('loaded'); } }, error: () => { if (current()) { this.error.set('Products are currently unavailable.'); this.status.set('error'); } } });
       this.activeRequest = request;
       onCleanup(() => request.unsubscribe());
@@ -97,6 +101,8 @@ export class ProductsComponent {
     this.maxPrice.set(value === 'under-100k' ? 99999 : value === '100k-300k' ? 300000 : undefined);
     this.page.set(1);
   }
+  protected setBrand(value: string): void { this.brand.set(value.trim().slice(0, 100)); this.page.set(1); }
+  protected setMinimumRating(value: string | number): void { const parsed = Number(value); this.minimumRating.set(Number.isInteger(parsed) && parsed >= 1 && parsed <= 5 ? parsed : undefined); this.page.set(1); }
   protected applyPrice(): void {
     const valid = (v: string) => !v || (/^\d{1,16}(?:\.\d{1,2})?$/.test(v) && Number(v) <= Number.MAX_SAFE_INTEGER);
     const min = this.minInput.trim(), max = this.maxInput.trim();
@@ -104,11 +110,13 @@ export class ProductsComponent {
     this.priceError.set(''); this.selectedPriceRange.set('all');
     this.minPrice.set(min ? Number(min) : undefined); this.maxPrice.set(max ? Number(max) : undefined); this.page.set(1); this.retryVersion.update(n => n + 1);
   }
-  protected clearFilters(): void { this.searchState.query.set(''); this.category.set('all'); this.minInput = ''; this.maxInput = ''; this.selectedPriceRange.set('all'); this.priceError.set(''); this.minPrice.set(undefined); this.maxPrice.set(undefined); this.sort.set('newest'); this.page.set(1); this.retryVersion.update(n => n + 1); }
+  protected clearFilters(): void { this.searchState.query.set(''); this.category.set('all'); this.minInput = ''; this.maxInput = ''; this.selectedPriceRange.set('all'); this.priceError.set(''); this.minPrice.set(undefined); this.maxPrice.set(undefined); this.brand.set(''); this.minimumRating.set(undefined); this.sort.set('newest'); this.page.set(1); this.retryVersion.update(n => n + 1); }
   protected removeChip(key: ActiveFilterChip['key']): void {
     if (key === 'search') this.searchState.query.set('');
     if (key === 'category') this.setCategory('all');
     if (key === 'price') { this.selectedPriceRange.set('all'); this.minInput = ''; this.maxInput = ''; this.minPrice.set(undefined); this.maxPrice.set(undefined); this.page.set(1); }
+    if (key === 'brand') this.brand.set('');
+    if (key === 'rating') this.minimumRating.set(undefined);
   }
   protected toggleMobileFilters(): void { this.mobileFiltersOpen.update(value => !value); }
   protected retry(): void { if (this.categoryStatus() === 'error') this.loadCategories(); this.retryVersion.update(n => n + 1); }

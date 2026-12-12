@@ -13,6 +13,7 @@ import { PublicProductDetailComponent } from './pages/product-detail/public-prod
 import { ProductsComponent } from './pages/products/products';
 import { BuyerProfileComponent } from './pages/profile/profile';
 import { BiddingSettingsComponent } from './pages/bidding-settings/bidding-settings';
+import { SavedProductsComponent } from './pages/saved-products/saved-products';
 
 export const BUYER_ROUTES: Routes = [
   { path: 'bidding', component: BiddingSettingsComponent, canActivate: [buyerAuthGuard], title: 'Reverse bidding' },
@@ -42,6 +43,7 @@ export const BUYER_ROUTES: Routes = [
     title: 'Electronics Category â€” BIDLIFY',
   },
   { path: 'notifications', component: NotificationInboxComponent, canActivate: [buyerAuthGuard], title: 'Notifications' },
+  { path: 'saved-products', component: SavedProductsComponent, canActivate: [buyerAuthGuard], title: 'Saved Products' },
   { path: 'profile', component: BuyerProfileComponent, canActivate: [buyerAuthGuard], title: 'Buyer Profile' },
   {
     path: 'cart',

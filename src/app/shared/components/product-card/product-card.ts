@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { PublicProductSummary } from '../../../core/api/public-products.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
+import { SavedProductsStore } from '../../../core/services/saved-products.store';
 
 @Component({
   selector: 'app-product-card',
@@ -16,6 +17,7 @@ export class ProductCardComponent {
   private readonly auth = inject(AuthService);
   private readonly cart = inject(BuyerCartStore);
   private readonly router = inject(Router);
+  protected readonly saved = inject(SavedProductsStore);
 
   readonly product = input.required<PublicProductSummary>();
   readonly categoryName = input<string>('Electronics');
@@ -65,5 +67,10 @@ export class ProductCardComponent {
     if (!this.product().isInStock || this.cart.busy() || this.cart.status() !== 'ready' || !this.cart.cart()) return;
     this.cart.add(this.product().id, 1);
     this.addToCart.emit(this.product());
+  }
+  protected toggleSaved(event: Event): void {
+    event.preventDefault(); event.stopPropagation();
+    if (!this.auth.isBuyerSignedIn()) { this.auth.openGoogleSignIn(); return; }
+    this.saved.toggle(this.product().id);
   }
 }

@@ -22,6 +22,7 @@ describe('home public catalogue', () => {
     const products = http.expectOne(req => req.url === urls.resolve('products'));
     expect(products.request.params.get('pageSize')).toBe('8'); expect(products.request.params.get('sort')).toBe('newest');
     products.flush({ items: [item], page: 1, pageSize: 8, totalCount: 1, totalPages: 1 }); fixture.detectChanges();
+    http.expectOne(urls.resolve('promotions/public')).flush([]); fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Backend product'); expect(el.textContent).toContain('Phones');
     expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
@@ -31,6 +32,7 @@ describe('home public catalogue', () => {
   });
   it('renders empty results and retries errors independently', () => {
     const fixture = TestBed.createComponent(HomeComponent); fixture.detectChanges();
+    http.expectOne(urls.resolve('promotions/public')).flush([]);
     http.expectOne(urls.resolve('categories')).flush([]);
     http.expectOne(req => req.url === urls.resolve('products')).flush({}, { status: 503, statusText: 'Unavailable' }); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No categories are available');

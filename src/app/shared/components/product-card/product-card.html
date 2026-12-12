@@ -1,13 +1,13 @@
 <article class="product-card card public-product-card" [class.is-landscape]="landscape()" [class.is-clickable]="quickViewMode()" (click)="onCardContainerClick($event)">
   <a [routerLink]="quickViewMode() ? null : ['/products', product().id]" class="product-media" (click)="onCardSelect($event)">
-    @if (product().imageUrl) { <img [src]="product().imageUrl" [alt]="product().name" loading="lazy" /> } @else { <span role="status">Image unavailable</span> }
+    @if (product().imageUrl) { <img [src]="product().imageUrl" [alt]="product().name" loading="lazy" /> } @else { <span role="status">Image unavailable</span> }<button type="button" class="wishlist-btn" [class.is-wishlisted]="saved.isSaved(product().id)" [attr.aria-label]="saved.isSaved(product().id) ? 'Remove from saved products' : 'Save product'" (click)="toggleSaved($event)">{{ saved.isSaved(product().id) ? '♥' : '♡' }}</button>
     <span class="pickup-tag">Click &amp; Collect</span>
   </a>
 
   <div class="product-body">
     <a [routerLink]="quickViewMode() ? null : ['/products', product().id]" class="product-title" [title]="product().name" (click)="onCardSelect($event)">{{ product().name }}</a>
-    <div class="product-meta"><span class="brand">{{ categoryName() }}</span><span class="model-sku">Warranty {{ product().warrantyDurationMonths }} months</span></div>
-    <div class="product-rating"><span class="rating-placeholder">Ratings unavailable</span></div>
+    <div class="product-meta"><span class="brand">{{ product().brand || categoryName() }}</span><span class="model-sku">Warranty {{ product().warrantyDurationMonths }} months</span></div>
+    <div class="product-rating">@if (product().averageRating !== null && product().averageRating !== undefined) { <span>{{ product().averageRating | number:'1.1-1' }} ★ ({{ product().reviewCount ?? 0 }})</span> } @else { <span class="rating-placeholder">Ratings unavailable — no reviews yet</span> }</div>
     <div class="product-footer">
       <div class="price-block"><span class="price">LKR {{ product().price | number:'1.2-2' }}</span><span class="old-price is-empty" aria-hidden="true">&nbsp;</span></div>
       <span class="stock-label" [class.out]="!product().isInStock">{{ product().isInStock ? 'In Stock' : 'Out of Stock' }}</span>

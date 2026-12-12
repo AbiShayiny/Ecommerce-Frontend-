@@ -1,4 +1,8 @@
 <section class="ai-rec-section" aria-label="AI product recommendations">
   <div class="rec-header"><span class="ai-pill">AI Product Recommendations</span><h2>{{ heading() }}</h2></div>
-  <p role="status">AI product recommendations are not currently available from the connected services.</p>
+  <form class="recommendation-form" (ngSubmit)="request()"><label for="recommendation-prompt">What are you looking for?</label><div class="recommendation-input"><input id="recommendation-prompt" name="prompt" [ngModel]="prompt()" (ngModelChange)="prompt.set($event)" maxlength="2000" /><button type="submit" class="btn btn-buyer-primary" [disabled]="status() === 'loading'">{{ status() === 'loading' ? 'Thinking...' : 'Recommend' }}</button></div></form>
+  @if (status() === 'idle') { <p role="status">AI product recommendations are not currently available until an approved provider is configured.</p> }
+  @if (status() === 'error') { <p role="alert">{{ error() }}</p> }
+  @if (status() === 'ready' && !cards().length) { <p role="status">No eligible products matched that request.</p> }
+  @if (cards().length) { <div class="recommendation-grid">@for (product of cards(); track product.id) { <app-product-card [product]="product" [categoryName]="'Electronics'" /> }</div> }
 </section>

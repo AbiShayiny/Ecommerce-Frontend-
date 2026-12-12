@@ -15,6 +15,7 @@ import { SupplierProductsComponent } from './pages/products/products';
 import { SupplierProfileComponent } from './pages/profile/profile';
 import { SupplierBiddingComponent } from './pages/bidding/supplier-bidding';
 import { SupplierRegisterComponent } from './pages/register/register';
+import { SupplierPromotionsApiComponent } from './pages/promote-product/supplier-promotions-api';
 
 export const SUPPLIER_ROUTES: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -39,8 +40,8 @@ export const SUPPLIER_ROUTES: Routes = [
       { path: 'orders', component: SupplierOrdersComponent, title: 'Supplier Orders Ã¢â‚¬â€ BIDLIFY' },
       { path: 'orders/:id', component: SupplierOrderDetailComponent, title: 'Order Details Ã¢â‚¬â€ BIDLIFY' },
       { path: 'bidding', component: SupplierBiddingComponent, title: 'Reverse Bidding' },
+      { path: 'promotions', component: SupplierPromotionsApiComponent, title: 'Promote My Product — BIDLIFY' },
       { path: 'payments', component: SupplierUnavailableComponent, title: 'Payment & Settlement Ã¢â‚¬â€ BIDLIFY' },
-      { path: 'promotions', component: SupplierUnavailableComponent, title: 'Promote My Product Ã¢â‚¬â€ BIDLIFY' },
     ],
   },
 ];
