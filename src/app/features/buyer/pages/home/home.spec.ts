@@ -12,7 +12,7 @@ describe('home public catalogue', () => {
   let http: HttpTestingController;
   let urls: ApiUrl;
   const category = { id: 17, code: 'phones', name: 'Phones', description: null, parentId: 1, parentCategoryId: 1, isActive: true };
-  const item = { id: 42, name: 'Backend product', categoryId: 17, price: 100, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z' };
+  const item = { id: 42, name: 'Backend product', categoryId: 17, price: 100, isInStock: true, warrantyDurationMonths: 12, createdAt: '2026-01-01T00:00:00Z', imageUrl: 'https://localhost:7279/api/products/42/images/8' };
   beforeEach(() => { TestBed.configureTestingModule({ imports: [HomeComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }); http = TestBed.inject(HttpTestingController); urls = TestBed.inject(ApiUrl); });
   afterEach(() => http.verify({ ignoreCancelled: true }));
   it('renders backend categories and bounded products with real navigation', () => {
@@ -26,7 +26,7 @@ describe('home public catalogue', () => {
     expect(el.textContent).toContain('Backend product'); expect(el.textContent).toContain('Phones');
     expect(fixture.debugElement.query(By.directive(CartActionComponent)).componentInstance.productId()).toBe(42);
     expect(el.querySelector('a[href="/products/42"]')).toBeTruthy(); expect(el.querySelector('a[href="/categories/phones"]')).toBeTruthy();
-    expect(el.textContent).toContain('Image unavailable'); expect(el.textContent).toContain('Sponsored promotions are not yet available');
+    expect(el.querySelector('.showcase-media img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8'); expect(el.textContent).not.toContain('Image unavailable'); expect(el.textContent).toContain('Sponsored promotions are not yet available');
   });
   it('renders empty results and retries errors independently', () => {
     const fixture = TestBed.createComponent(HomeComponent); fixture.detectChanges();
