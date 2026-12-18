@@ -14,6 +14,20 @@ const all = [{ id: 1, code: 'electronics', name: 'Electronics', description: nul
 function setup(component: any, version = signal(1), approved = signal(true)) { TestBed.configureTestingModule({ imports: [component], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '7' } } } }] }); const fixture = TestBed.createComponent(component); const http = TestBed.inject(HttpTestingController); const urls = TestBed.inject(ApiUrl); fixture.detectChanges(); return { fixture, http, urls, version, approved }; }
 
 describe('supplier product integration', () => {
+  it('shows assigned active main categories and excludes unassigned or inactive categories', () => {
+    const { fixture, http, urls } = setup(SupplierProductCreateComponent);
+    const main = { id: 5, code: 'laptops', name: 'Laptops & Computers', description: null, parentId: 1, parentCategoryId: 1, isActive: true };
+    const inactive = { ...main, id: 6, code: 'inactive', name: 'Inactive category', isActive: false };
+    const outsideRoot = { ...main, id: 7, code: 'outside', name: 'Outside root', parentId: null, parentCategoryId: null };
+    const outsideChild = { ...main, id: 8, code: 'outside-child', name: 'Outside category', parentId: 7, parentCategoryId: 7 };
+    http.expectOne(urls.resolve('supplier/categories')).flush({ categoryIds: [5, 6, 8] });
+    http.expectOne(urls.resolve('categories')).flush([...all, main, inactive, outsideRoot, outsideChild]); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Laptops & Computers');
+    expect(fixture.nativeElement.textContent).not.toContain('Inactive category');
+    expect(fixture.nativeElement.textContent).not.toContain('Outside category');
+    expect(fixture.nativeElement.textContent).not.toContain('Parts');
+    fixture.destroy(); http.verify();
+  });
   it('does not start creation after a same-role switch before reset effects', () => {
     const {fixture,http,urls,version}=setup(SupplierProductCreateComponent); const c=fixture.componentInstance as any;
     http.expectOne(urls.resolve('supplier/categories')).flush({categoryIds:[3]}); http.expectOne(urls.resolve('categories')).flush(all);

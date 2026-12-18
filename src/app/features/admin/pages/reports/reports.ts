@@ -1,49 +1,31 @@
 import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CatalogService } from '../../../../core/services/catalog.service';
-import { OrderService } from '../../../../core/services/order.service';
-import { PortalService } from '../../../../core/services/portal.service';
+import { AdminReportResponse, AdminReportsApi } from '../../../../core/api/admin-reports-api';
 
-@Component({
-  selector: 'app-admin-reports',
-  standalone: true,
-  imports: [DecimalPipe, FormsModule],
-  templateUrl: './reports.html',
-  styleUrl: './reports.scss',
-})
+@Component({ selector: 'app-admin-reports', standalone: true, imports: [DecimalPipe, FormsModule], templateUrl: './reports.html', styleUrl: './reports.scss' })
 export class AdminReportsComponent {
-  private readonly orderService = inject(OrderService);
-  private readonly catalog = inject(CatalogService);
-  private readonly portal = inject(PortalService);
-
+  private readonly api = inject(AdminReportsApi);
   protected readonly dateRange = signal('30d');
+  protected readonly report = signal<AdminReportResponse | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal('');
+  protected readonly maxMonthlyRevenue = computed(() => Math.max(0, ...(this.report()?.monthlySales ?? []).map(item => item.revenue)));
 
-  protected readonly totalRevenue = computed(() =>
-    this.orderService.orders().reduce((sum, o) => sum + o.totalAmount, 0),
-  );
+  constructor() { this.load(); }
 
-  protected readonly totalOrders = computed(() => this.orderService.orders().length);
+  protected load(): void {
+    const days = Number.parseInt(this.dateRange().replace('d', ''), 10);
+    const to = new Date(); const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
+    this.loading.set(true); this.error.set('');
+    this.api.get(from.toISOString(), to.toISOString()).subscribe({
+      next: value => { this.loading.set(false); if (!this.validReport(value)) { this.report.set(null); this.error.set('Report data could not be verified.'); return; } this.report.set(value); },
+      error: error => { this.loading.set(false); this.report.set(null); this.error.set(error instanceof HttpErrorResponse && error.status === 403 ? 'You are not authorized to view reports.' : 'Reports are unavailable. Please retry.'); },
+    });
+  }
 
-  protected readonly supplierPerformance = computed(() =>
-    this.portal.suppliers().map((s) => {
-      const orders = this.orderService.orders().filter((o) => o.supplierId === s.id);
-      const revenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
-      return { name: s.businessName, orders: orders.length, revenue };
-    }),
-  );
-
-  protected readonly topProducts = computed(() =>
-    [...this.catalog.products()]
-      .sort((a, b) => b.reviewCount - a.reviewCount)
-      .slice(0, 5),
-  );
-
-  protected readonly monthlyTrends = [
-    { month: 'Aug 2026', sales: 420000, pct: 49 },
-    { month: 'Sep 2026', sales: 580000, pct: 67 },
-    { month: 'Oct 2026', sales: 710000, pct: 82 },
-    { month: 'Nov 2026', sales: 865000, pct: 100 },
-  ];
+  protected barWidth(revenue: number): number { const max = this.maxMonthlyRevenue(); return max > 0 ? Math.round((revenue / max) * 100) : 0; }
+  protected statusLabel(status: string): string { return status === 'PaymentConfirmed' ? 'Payment Confirmed' : status === 'AwaitingPayment' ? 'Awaiting Payment' : status; }
+  private validReport(value: AdminReportResponse): boolean { return !!value && !!value.summary && Array.isArray(value.orderStatusBreakdown) && Array.isArray(value.monthlySales) && Array.isArray(value.supplierPerformance) && Array.isArray(value.productPerformance) && Array.isArray(value.categoryPerformance) && Object.entries(value.summary).every(([key, item]) => key === 'cancelledOrders' ? item === null || (typeof item === 'number' && Number.isFinite(item)) : typeof item === 'number' && Number.isFinite(item)); }
 }
-

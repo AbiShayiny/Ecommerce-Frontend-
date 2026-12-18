@@ -1,5 +1,9 @@
-import { Product } from '../../../core/models';
-
+export interface ArcGalleryProduct {
+  id: string | number;
+  name: string;
+  brand?: string | null;
+  imageUrl?: string | null;
+}
 export interface ArcCardFrame {
   index: number;
   delta: number;
@@ -128,7 +132,7 @@ export class ArcGalleryWebGL {
   private program: WebGLProgram | null = null;
   private vao: WebGLVertexArrayObject | null = null;
   private vbo: WebGLBuffer | null = null;
-  private textures = new Map<string, WebGLTexture>();
+private textures = new Map<string | number, WebGLTexture>();
 
   private uResolution: WebGLUniformLocation | null = null;
   private uCardSize: WebGLUniformLocation | null = null;
@@ -213,7 +217,7 @@ export class ArcGalleryWebGL {
     }
   }
 
-  syncProducts(products: Product[]): void {
+  syncProducts(products: ArcGalleryProduct[]): void {
     const gl = this.gl;
     if (!gl) return;
 
@@ -234,15 +238,15 @@ export class ArcGalleryWebGL {
     }
   }
 
-  render(
-    width: number,
-    height: number,
-    dpr: number,
-    products: Product[],
-    frames: ArcCardFrame[],
-    cardW: number,
-    mediaH: number,
-  ): void {
+ render(
+  width: number,
+  height: number,
+  dpr: number,
+  products: ArcGalleryProduct[],
+  frames: ArcCardFrame[],
+  cardW: number,
+  mediaH: number,
+): void {
     const gl = this.gl;
     if (!gl || !this.program || !this.vao || products.length === 0 || width <= 0 || height <= 0) {
       return;
@@ -320,7 +324,7 @@ export class ArcGalleryWebGL {
     return shader;
   }
 
-  private createPlaceholderTexture(gl: WebGL2RenderingContext, product: Product): WebGLTexture {
+  private createPlaceholderTexture(gl: WebGL2RenderingContext, product:ArcGalleryProduct): WebGLTexture {
     const tex = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -340,8 +344,7 @@ export class ArcGalleryWebGL {
         ctx.fillRect(0, 0, c.width, 10);
         ctx.fillStyle = '#ffffff';
         ctx.font = 'bold 24px sans-serif';
-        ctx.fillText(product.brand.toUpperCase(), 28, 72);
-        ctx.fillStyle = '#f4ede4';
+        ctx.fillText((product.brand ?? '').toUpperCase(), 28, 72);        ctx.fillStyle = '#f4ede4';
         ctx.font = '600 22px sans-serif';
         ctx.fillText(product.name.slice(0, 28), 28, 120);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
@@ -363,7 +366,7 @@ export class ArcGalleryWebGL {
     return tex;
   }
 
-  private loadProductImage(gl: WebGL2RenderingContext, product: Product, tex: WebGLTexture): void {
+  private loadProductImage(gl: WebGL2RenderingContext, product: ArcGalleryProduct, tex: WebGLTexture): void {
     if (typeof Image === 'undefined' || !product.imageUrl) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';

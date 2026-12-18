@@ -15,5 +15,11 @@ table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 0.8
 th, td { padding: 0.875rem 1rem; text-align: left; border-bottom: 1px solid #eaeaea; }
 th { background: #f8f7f4; color: #475569; font-weight: 700; font-size: 0.8125rem; }
 .verify-btn { padding: 0.375rem 0.75rem; border: 0; border-radius: 6px; background: #f47721; color: #fff; font-weight: 700; font-size: 0.8125rem; cursor: pointer; }
+.verify-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .done-text { color: #64748b; font-size: 0.8125rem; font-weight: 600; }
+.empty-state, .confirmation { padding: 1.25rem; }
+.confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.confirmation h2, .confirmation p { flex-basis: 100%; margin: 0; }
+.confirmation button { padding: 0.5rem 0.875rem; border: 0; border-radius: 6px; background: #f47721; color: #fff; font-weight: 700; cursor: pointer; }
+.confirmation button + button { background: #64748b; }
 

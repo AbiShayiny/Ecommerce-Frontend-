@@ -22,7 +22,7 @@ describe('public product catalogue', () => {
     TestBed.configureTestingModule({ imports: [ProductsComponent], providers: [provideRouter([]), provideHttpClient(withInterceptors([apiAuthInterceptor])), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { paramMap: params } }] });
     http = TestBed.inject(HttpTestingController); urls = TestBed.inject(ApiUrl);
   });
-  afterEach(() => http.verify({ ignoreCancelled: true }));
+  afterEach(() => { for (const request of http.match(req => req.url === urls.resolve('products/brands'))) if (!request.cancelled) request.flush([]); http.verify({ ignoreCancelled: true }); });
   function setup() {
     const fixture = TestBed.createComponent(ProductsComponent); fixture.detectChanges();
     const categoriesRequest = http.expectOne(urls.resolve('categories')); categoriesRequest.flush(categories); fixture.detectChanges();
@@ -30,13 +30,63 @@ describe('public product catalogue', () => {
   }
   const listRequest = () => http.expectOne(req => req.url === urls.resolve('products'));
   const page = (items = [product], current = 1, totalPages = 2) => ({ items, page: current, pageSize: 20, totalCount: items.length, totalPages });
+
+  it('loads brands for each category and resets an unavailable selection', () => {
+    const fixture = setup();
+    listRequest().flush(page());
+
+    http.expectOne(req =>
+      req.url === urls.resolve('products/brands') &&
+      !req.params.has('categoryId')
+    ).flush(['ASUS', 'Samsung']);
+
+    fixture.detectChanges();
+
+    const brand = fixture.nativeElement.querySelector('#filter-brand') as HTMLSelectElement;
+    brand.value = 'ASUS';
+    brand.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const filtered = listRequest();
+    expect(filtered.request.params.get('brand')).toBe('ASUS');
+    filtered.flush(page());
+
+    const category = fixture.nativeElement.querySelector('#filter-category') as HTMLSelectElement;
+    category.value = 'phones';
+    category.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    http.expectOne(req =>
+      req.url === urls.resolve('products/brands') &&
+      req.params.get('categoryId') === '17'
+    ).flush(['Samsung']);
+
+    fixture.detectChanges();
+    expect(brand.value).toBe('');
+
+    const requests = http.match(req => req.url === urls.resolve('products'));
+    const current = requests.find(req => !req.cancelled);
+
+    expect(current?.request.params.get('categoryId')).toBe('17');
+    expect(current?.request.params.has('brand')).toBe(false);
+    current?.flush(page());
+  });
+
   it('renders real products for guests with their cover image and numeric detail link', () => {
-    const fixture = setup(); expect(fixture.nativeElement.textContent).toContain('Loading products');
-    const req = listRequest(); expect(req.request.headers.has('Authorization')).toBe(false); req.flush(page()); fixture.detectChanges();
+    const fixture = setup();
+    expect(fixture.nativeElement.textContent).toContain('Loading products');
+
+    const req = listRequest();
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    expect(req.request.params.has('minimumRating')).toBe(false);
+    expect(fixture.nativeElement.querySelector('#filter-rating')).toBeNull();
+    req.flush(page());
+    fixture.detectChanges();
+
     expect(fixture.nativeElement.textContent).toContain('Actual product');
     expect(fixture.debugElement.query(By.directive(ProductCardComponent)).componentInstance.product().id).toBe(42);
-    expect(fixture.nativeElement.querySelector('.public-product-card img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8');
-    expect(fixture.nativeElement.querySelector('.public-product-card .product-title').getAttribute('href')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.product-card img')?.getAttribute('src')).toBe('https://localhost:7279/api/products/42/images/8');
+    expect(fixture.nativeElement.querySelector('.product-card .product-title').getAttribute('href')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Image unavailable');
   });
   it('uses the category ID from a category route and cancels stale results', () => {
@@ -53,8 +103,10 @@ describe('public product catalogue', () => {
     const price = fixture.nativeElement.querySelector('#filter-price') as HTMLSelectElement;
     price.value = 'under-100k'; price.dispatchEvent(new Event('change')); fixture.detectChanges();
     expect(first.cancelled).toBe(true);
-    const filtered = listRequest(); expect(filtered.request.params.get('maxPrice')).toBe('99999'); expect(filtered.request.params.get('minPrice')).toBeNull(); filtered.flush(page()); fixture.detectChanges();
+    const filtered = listRequest(); expect(filtered.request.params.get('maxPrice')).toBe('99999.99'); expect(filtered.request.params.get('minPrice')).toBeNull(); filtered.flush(page()); fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.active-chips-bar')?.textContent).toContain('Under LKR 100,000');
+    price.value = 'above-300k'; price.dispatchEvent(new Event('change')); fixture.detectChanges();
+    const above = listRequest(); expect(above.request.params.get('minPrice')).toBe('300000.01'); above.flush(page());
   });
   it('ignores a response arriving after search changes but before the next render', () => {
     const fixture = setup(); const first = listRequest();

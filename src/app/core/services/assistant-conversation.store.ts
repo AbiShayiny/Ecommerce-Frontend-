@@ -1,31 +1,465 @@
+
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { AssistantApi, AssistantConversationList, AssistantHistory, AssistantHistoryMessage } from '../api/assistant-api';
+import {
+  AssistantApi,
+  AssistantHistory,
+  AssistantHistoryMessage,
+  AssistantSendResponse,
+} from '../api/assistant-api';
 import { AuthService } from './auth.service';
-const guid=/^(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-interface Snapshot {version:number;userId:string;id:string;messages:AssistantHistoryMessage[];next:number|null;}
-@Injectable({providedIn:'root'})
+
+const guid =
+  /^(?!00000000-0000-0000-0000-000000000000$)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const missingConfigurationTitle =
+  'The AI assistant is not configured. Set GEMINI_API_KEY on the backend.';
+
+function isMissingConfigurationResponse(error: HttpErrorResponse): boolean {
+  const problem = error.error;
+  return error.status === 503 &&
+    !!problem && typeof problem === 'object' &&
+    'title' in problem && problem.title === missingConfigurationTitle;
+}
+
+interface Snapshot {
+  version: number;
+  userId: string;
+  id: string;
+  messages: AssistantHistoryMessage[];
+  next: number | null;
+}
+
+@Injectable({ providedIn: 'root' })
 export class AssistantConversationStore {
- private readonly api=inject(AssistantApi);private readonly auth=inject(AuthService);private generation=0;private request=0;private listRequest=0;private sessionKey:string|null=null;
- private readonly snapshot=signal<Snapshot|null>(null);private readonly listSnapshot=signal<{version:number;value:AssistantConversationList}|null>(null);
- readonly conversation=computed(()=>{const s=this.auth.session(),v=this.snapshot();return s.status==='authenticated'&&s.role==='Buyer'&&s.expiresAt>Date.now()&&v?.version===this.auth.sessionVersion()&&v.userId===s.userId?v:null;});
- readonly conversations=computed(()=>{const s=this.auth.session(),v=this.listSnapshot();return s.status==='authenticated'&&s.role==='Buyer'&&s.expiresAt>Date.now()&&v?.version===this.auth.sessionVersion()?v.value:null;});
- readonly status=signal<'idle'|'discovering'|'creating'|'loading'|'ready'|'error'|'uncertain'>('idle');readonly error=signal(''); readonly listStatus=signal<'idle'|'loading'|'error'>('idle'); readonly listError=signal(''); private listPage=1;
- constructor(){effect(()=>{const session=this.auth.session(),version=this.auth.sessionVersion();const key=session.status==='authenticated'&&session.role==='Buyer'?`${version}:${session.userId}:${session.role}`:null;if(key===this.sessionKey)return;this.sessionKey=key;this.generation++;this.request++;this.listRequest++;this.snapshot.set(null);this.listSnapshot.set(null);this.error.set('');this.status.set('idle');this.listStatus.set('idle');this.listError.set('');if(key)queueMicrotask(()=>{if(this.sessionKey===key)this.discover(1);});});}
- private identity(){const s=this.auth.session();return s.status==='authenticated'&&s.role==='Buyer'&&s.expiresAt>Date.now()?{version:this.auth.sessionVersion(),userId:s.userId}:null;}
- private valid(g:number,r:number,version:number,userId:string){const s=this.identity();return g===this.generation&&r===this.request&&s?.version===version&&s.userId===userId;}
- private validListRequest(g:number,r:number,version:number,userId:string){const s=this.identity();return g===this.generation&&r===this.listRequest&&s?.version===version&&s.userId===userId;}
- discover(page=1,_preserveUncertain=false):void {const s=this.identity();if(!s||this.listStatus()==='loading'||!Number.isSafeInteger(page)||page<1)return;const g=this.generation,r=++this.listRequest;this.listPage=page;this.listStatus.set('loading');this.listError.set('');this.api.list(page).subscribe({next:value=>{if(!this.validListRequest(g,r,s.version,s.userId))return;if(!this.validList(value,page)){this.listStatus.set('error');this.listError.set('Conversation list could not be verified.');return;}this.listSnapshot.set({version:s.version,value});this.listStatus.set('idle');},error:()=>{if(!this.validListRequest(g,r,s.version,s.userId))return;this.listStatus.set('error');this.listError.set('Conversations are unavailable. Retry discovery.');}});}
- retryConversations():void {this.discover(this.listPage);}
- newerConversations():void {const l=this.conversations();if(l&&l.page>1)this.discover(l.page-1);}
- olderConversations():void {const l=this.conversations();if(l&&l.page<l.totalPages)this.discover(l.page+1);}
- select(id:string):void {const l=this.conversations();if(!l?.items.some(x=>x.conversationId.toLowerCase()===id.toLowerCase()))return;const s=this.identity();if(!s)return;this.snapshot.set({...s,id,messages:[],next:null});this.read(null);}
- start():void {const s=this.identity();if(!s||this.status()==='creating'||this.status()==='uncertain'||this.conversation())return;const g=this.generation,r=++this.request;this.status.set('creating');this.error.set('');this.api.create().subscribe({next:value=>{if(!this.valid(g,r,s.version,s.userId))return;if(!value||!guid.test(value.conversationId)||typeof value.createdAtUtc!=='string'||Number.isNaN(Date.parse(value.createdAtUtc))){this.status.set('uncertain');this.error.set('The conversation result could not be confirmed. Refresh the conversation list to recover it.');this.discover(1,true);return;}this.snapshot.set({...s,id:value.conversationId,messages:[],next:null});this.discover(1);this.read(null);},error:(e:HttpErrorResponse)=>{if(!this.valid(g,r,s.version,s.userId))return;const definite=[400,401,403,415,429].includes(e.status);this.status.set(definite?'idle':'uncertain');this.error.set(definite?'Conversation creation was rejected or rate limited.':'The conversation outcome could not be confirmed. Refresh the conversation list to recover it.');if(!definite)this.discover(1,true);}});}
- refresh():void {if(this.conversation()&&this.status()!=='loading'&&this.status()!=='creating')this.read(null);}
- send(rawMessage:string):void {const message=rawMessage.trim(),value=this.conversation(),identity=this.identity();if(!message||message.length>2000||!value||!identity||this.status()==='loading'||this.status()==='creating'||this.status()==='uncertain')return;const g=this.generation,r=++this.request,lastSequence=value.messages.reduce((max,item)=>Math.max(max,item.sequenceNumber),0);this.status.set('loading');this.error.set('');this.api.submit(value.id,message).subscribe({next:submission=>{if(!this.valid(g,r,identity.version,identity.userId))return;const buyer=submission?.buyerMessage,assistant=submission?.assistantMessage;if(!this.validSubmittedMessage(buyer,'Buyer',lastSequence)||!this.validSubmittedMessage(assistant,'Assistant',buyer?.sequenceNumber??-1)||buyer?.content.trim()!==message){this.status.set('error');this.error.set('The Assistant response could not be verified.');return;}this.snapshot.set({...value,messages:[...value.messages,buyer!,assistant!],next:value.next});this.status.set('ready');},error:(e:HttpErrorResponse)=>{if(!this.valid(g,r,identity.version,identity.userId))return;this.status.set('error');this.error.set(e.status===400||e.status===401||e.status===403||e.status===415||e.status===429?'The Assistant message was rejected or rate limited.':'AI replies are currently unavailable while the provider is unconfigured.');}});}
- older():void {const value=this.conversation();if(value?.next&&this.status()==='ready')this.read(value.next);}
- private read(before:number|null):void {const value=this.conversation();if(!value)return;const g=this.generation,r=++this.request;this.status.set('loading');this.error.set('');this.api.history(value.id,before).subscribe({next:history=>{if(!this.valid(g,r,value.version,value.userId))return;if(!this.validHistory(history,value.id,before)){this.status.set('error');this.error.set('Conversation history could not be verified.');return;}const messages=before===null?history.messages:[...history.messages,...value.messages];this.snapshot.set({...value,messages,next:history.pagination.nextBeforeSequence});this.status.set('ready');},error:(e:HttpErrorResponse)=>{if(!this.valid(g,r,value.version,value.userId))return;this.status.set('error');this.error.set(e.status===404?'Conversation not found or unavailable.':'Conversation history is unavailable.');}});}
- private validSubmittedMessage(message:AssistantHistoryMessage|undefined,role:AssistantHistoryMessage['role'],after:number):boolean{return !!message&&guid.test(message.messageId)&&message.role===role&&Number.isSafeInteger(message.sequenceNumber)&&message.sequenceNumber>after&&typeof message.content==='string'&&message.content.trim().length>0&&typeof message.createdAtUtc==='string'&&!Number.isNaN(Date.parse(message.createdAtUtc));}
- private validList(l:AssistantConversationList,page:number):boolean {return !!l&&l.page===page&&Number.isInteger(l.pageSize)&&l.pageSize>=1&&l.pageSize<=100&&Number.isInteger(l.totalCount)&&l.totalCount>=0&&Number.isInteger(l.totalPages)&&l.totalPages>=0&&Array.isArray(l.items)&&l.items.length<=l.pageSize&&l.items.every(i=>i&&guid.test(i.conversationId)&&typeof i.createdAtUtc==='string'&&!Number.isNaN(Date.parse(i.createdAtUtc)));}
- private validHistory(h:AssistantHistory,id:string,before:number|null):boolean {if(!h||typeof h.conversationId!=='string'||h.conversationId.toLowerCase()!==id.toLowerCase()||!Array.isArray(h.messages)||!h.pagination||!Number.isInteger(h.pagination.pageSize)||h.pagination.pageSize<1||h.pagination.pageSize>100||h.messages.length>h.pagination.pageSize||typeof h.pagination.hasMore!=='boolean')return false;const n=h.pagination.nextBeforeSequence;if(h.pagination.hasMore?(!Number.isSafeInteger(n)||n!<=0):n!==null)return false;let last=0;const known=new Set(before===null?[]:(this.conversation()?.messages??[]).map(m=>m.messageId.toLowerCase()));for(const m of h.messages){if(!m||typeof m.messageId!=='string'||!guid.test(m.messageId)||known.has(m.messageId.toLowerCase())||!Number.isSafeInteger(m.sequenceNumber)||m.sequenceNumber<=last||(before!==null&&m.sequenceNumber>=before)||(m.role!=='Buyer'&&m.role!=='Assistant')||typeof m.content!=='string'||typeof m.createdAtUtc!=='string'||Number.isNaN(Date.parse(m.createdAtUtc)))return false;known.add(m.messageId.toLowerCase());last=m.sequenceNumber;}return !h.pagination.hasMore||(h.messages.length>0&&n===h.messages[0].sequenceNumber);}
+  private readonly api = inject(AssistantApi);
+  private readonly auth = inject(AuthService);
+
+  private generation = 0;
+  private request = 0;
+  private sessionKey: string | null = null;
+
+  private readonly snapshot = signal<Snapshot | null>(null);
+
+  readonly conversation = computed(() => {
+    const session = this.auth.session();
+    const value = this.snapshot();
+
+    return session.status === 'authenticated' &&
+      session.role === 'Buyer' &&
+      session.expiresAt > Date.now() &&
+      value?.version === this.auth.sessionVersion() &&
+      value.userId === session.userId
+      ? value
+      : null;
+  });
+
+  readonly status = signal<
+    'idle' | 'creating' | 'loading' |
+    'sending' | 'ready' | 'error' | 'uncertain'
+  >('idle');
+
+  readonly error = signal('');
+  readonly providerStatus = signal<'unknown' | 'available' | 'unavailable'>('unknown');
+
+  constructor() {
+    effect(() => {
+      const session = this.auth.session();
+      const version = this.auth.sessionVersion();
+
+      const key =
+        session.status === 'authenticated' && session.role === 'Buyer'
+          ? `${version}:${session.userId}:${session.role}`
+          : null;
+
+      if (key === this.sessionKey) return;
+
+      this.sessionKey = key;
+      this.generation++;
+      this.request++;
+
+      this.snapshot.set(null);
+
+      this.error.set('');
+      this.status.set('idle');
+      this.providerStatus.set('unknown');
+
+
+    });
+  }
+
+  private identity() {
+    const session = this.auth.session();
+
+    return session.status === 'authenticated' &&
+      session.role === 'Buyer' &&
+      session.expiresAt > Date.now()
+      ? {
+          version: this.auth.sessionVersion(),
+          userId: session.userId,
+        }
+      : null;
+  }
+
+  private valid(
+    generation: number,
+    request: number,
+    version: number,
+    userId: string,
+  ) {
+    const session = this.identity();
+
+    return generation === this.generation &&
+      request === this.request &&
+      session?.version === version &&
+      session.userId === userId;
+  }
+
+  start(): void {
+    const session = this.identity();
+
+    if (
+      !session ||
+      this.status() === 'creating' ||
+      this.status() === 'uncertain' ||
+      this.conversation()
+    ) {
+      return;
+    }
+
+    const generation = this.generation;
+    const request = ++this.request;
+
+    this.status.set('creating');
+    this.error.set('');
+
+    this.api.create().subscribe({
+      next: value => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            session.version,
+            session.userId,
+          )
+        ) {
+          return;
+        }
+
+        if (
+          !value ||
+          !guid.test(value.conversationId) ||
+          typeof value.createdAtUtc !== 'string' ||
+          Number.isNaN(Date.parse(value.createdAtUtc))
+        ) {
+          this.status.set('uncertain');
+          this.error.set(
+            'The conversation outcome could not be confirmed. No conversation ID is available; do not start another automatically.',
+          );
+          return;
+        }
+
+        this.snapshot.set({
+          ...session,
+          id: value.conversationId,
+          messages: [],
+          next: null,
+        });
+
+        this.read(null);
+      },
+
+      error: (error: HttpErrorResponse) => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            session.version,
+            session.userId,
+          )
+        ) {
+          return;
+        }
+
+        const definite = [400, 401, 403, 415, 429].includes(error.status);
+
+        this.status.set(definite ? 'idle' : 'uncertain');
+
+        this.error.set(
+          definite
+            ? 'Conversation creation was rejected or rate limited.'
+            : 'The conversation outcome could not be confirmed. No conversation ID is available; do not start another automatically.',
+        );
+
+      },
+    });
+  }
+
+  refresh(): void {
+    if (
+      this.conversation() &&
+      this.status() !== 'loading' &&
+      this.status() !== 'creating' &&
+      this.status() !== 'sending' &&
+      this.status() !== 'uncertain'
+    ) {
+      this.read(null);
+    }
+  }
+
+  older(): void {
+    const value = this.conversation();
+
+    if (value?.next && this.status() === 'ready') {
+      this.read(value.next);
+    }
+  }
+
+  send(rawMessage: string): void {
+    const message = rawMessage.trim();
+    const value = this.conversation();
+    const session = this.identity();
+
+    if (
+      !message ||
+      message.length > 2000 ||
+      !value ||
+      !session ||
+      this.status() === 'loading' ||
+      this.status() === 'creating' ||
+      this.status() === 'sending' ||
+      this.status() === 'uncertain'
+    ) {
+      return;
+    }
+
+    const generation = this.generation;
+    const request = ++this.request;
+
+    const lastSequence = value.messages.reduce(
+      (max, item) => Math.max(max, item.sequenceNumber),
+      0,
+    );
+
+    this.status.set('sending');
+    this.error.set('');
+
+    this.api.send(value.id, message).subscribe({
+      next: (response: AssistantSendResponse) => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            session.version,
+            session.userId,
+          )
+        ) {
+          return;
+        }
+
+        if (!this.validSend(response, lastSequence, message)) {
+          this.status.set('uncertain');
+          this.error.set('The message outcome could not be confirmed. Do not resend it; a history read cannot prove this request succeeded.');
+          return;
+        }
+
+        this.snapshot.set({
+          ...value,
+          messages: [
+            ...value.messages,
+            response.userMessage,
+            response.assistantMessage,
+          ],
+        });
+
+        this.providerStatus.set('available');
+        this.status.set('ready');
+      },
+
+      error: (error: HttpErrorResponse) => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            session.version,
+            session.userId,
+          )
+        ) {
+          return;
+        }
+
+        if (isMissingConfigurationResponse(error)) {
+          this.providerStatus.set('unavailable');
+          this.status.set('error');
+          this.error.set('The assistant provider is unavailable because its backend configuration is missing or invalid. Your message was not sent.');
+          return;
+        }
+
+        const definite = [400, 401, 403, 404, 429].includes(error.status);
+        this.status.set(definite ? 'error' : 'uncertain');
+        this.error.set(definite
+          ? 'The message was rejected or rate limited.'
+          : 'The message outcome could not be confirmed. Do not resend it; a history read cannot prove this request succeeded.');
+      },
+    });
+  }
+
+  private read(before: number | null): void {
+    const value = this.conversation();
+    if (!value) return;
+
+    const generation = this.generation;
+    const request = ++this.request;
+
+    this.status.set('loading');
+    this.error.set('');
+
+    this.api.history(value.id, before).subscribe({
+      next: history => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            value.version,
+            value.userId,
+          )
+        ) {
+          return;
+        }
+
+        if (!this.validHistory(history, value.id, before)) {
+          this.status.set('error');
+          this.error.set('Conversation history could not be verified.');
+          return;
+        }
+
+        const messages =
+          before === null
+            ? history.messages
+            : [...history.messages, ...value.messages];
+
+        this.snapshot.set({
+          ...value,
+          messages,
+          next: history.pagination.nextBeforeSequence,
+        });
+
+        this.status.set('ready');
+      },
+
+      error: (error: HttpErrorResponse) => {
+        if (
+          !this.valid(
+            generation,
+            request,
+            value.version,
+            value.userId,
+          )
+        ) {
+          return;
+        }
+
+        this.status.set('error');
+
+        this.error.set(
+          error.status === 404
+            ? 'Conversation not found or unavailable.'
+            : 'Conversation history is unavailable.',
+        );
+      },
+    });
+  }
+
+  private validHistory(
+    history: AssistantHistory,
+    id: string,
+    before: number | null,
+  ): boolean {
+    if (
+      !history ||
+      typeof history.conversationId !== 'string' ||
+      history.conversationId.toLowerCase() !== id.toLowerCase() ||
+      !Array.isArray(history.messages) ||
+      !history.pagination ||
+      !Number.isInteger(history.pagination.pageSize) ||
+      history.pagination.pageSize < 1 ||
+      history.pagination.pageSize > 100 ||
+      history.messages.length > history.pagination.pageSize ||
+      typeof history.pagination.hasMore !== 'boolean'
+    ) {
+      return false;
+    }
+
+    const next = history.pagination.nextBeforeSequence;
+
+    if (
+      history.pagination.hasMore
+        ? !Number.isSafeInteger(next) || next! <= 0
+        : next !== null
+    ) {
+      return false;
+    }
+
+    let last = 0;
+
+    const known = new Set(
+      before === null
+        ? []
+        : (this.conversation()?.messages ?? []).map(
+            message => message.messageId.toLowerCase(),
+          ),
+    );
+
+    for (const message of history.messages) {
+      if (
+        !message ||
+        typeof message.messageId !== 'string' ||
+        !guid.test(message.messageId) ||
+        known.has(message.messageId.toLowerCase()) ||
+        !Number.isSafeInteger(message.sequenceNumber) ||
+        message.sequenceNumber <= last ||
+        (before !== null && message.sequenceNumber >= before) ||
+        (message.role !== 'Buyer' && message.role !== 'Assistant') ||
+        typeof message.content !== 'string' ||
+        typeof message.createdAtUtc !== 'string' ||
+        Number.isNaN(Date.parse(message.createdAtUtc))
+      ) {
+        return false;
+      }
+
+      known.add(message.messageId.toLowerCase());
+      last = message.sequenceNumber;
+    }
+
+    return !history.pagination.hasMore ||
+      (history.messages.length > 0 &&
+        next === history.messages[0].sequenceNumber);
+  }
+
+  private validSend(
+    response: AssistantSendResponse,
+    lastSequence: number,
+    message: string,
+  ): boolean {
+    const userMessage = response?.userMessage;
+    const assistantMessage = response?.assistantMessage;
+
+    return !!response &&
+      !!userMessage &&
+      !!assistantMessage &&
+      guid.test(userMessage.messageId) &&
+      guid.test(assistantMessage.messageId) &&
+      userMessage.role === 'Buyer' &&
+      assistantMessage.role === 'Assistant' &&
+      Number.isSafeInteger(userMessage.sequenceNumber) &&
+      Number.isSafeInteger(assistantMessage.sequenceNumber) &&
+      userMessage.sequenceNumber > lastSequence &&
+      assistantMessage.sequenceNumber === userMessage.sequenceNumber + 1 &&
+      userMessage.content.trim() === message &&
+      typeof assistantMessage.content === 'string' &&
+      assistantMessage.content.trim().length > 0 &&
+      typeof userMessage.createdAtUtc === 'string' &&
+      !Number.isNaN(Date.parse(userMessage.createdAtUtc)) &&
+      typeof assistantMessage.createdAtUtc === 'string' &&
+      !Number.isNaN(Date.parse(assistantMessage.createdAtUtc));
+  }
 }

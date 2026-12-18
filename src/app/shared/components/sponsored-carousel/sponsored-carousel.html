@@ -1,9 +1,18 @@
 <section class="sponsored-showcase" aria-labelledby="sponsored-heading">
-  <div class="container"><div class="glass-shell" role="region" aria-label="Featured Sponsored Products">
-    <div class="showcase-head"><div class="head-copy"><div class="badge-row"><span class="sponsored-pill">Sponsored</span><span class="verified-note">Paid &amp; Verified Electronics Showcase</span></div><h2 id="sponsored-heading">Featured Sponsored Products</h2></div></div>
-    @if (status() === 'loading') { <div class="sponsored-empty-box" role="status"><p>Loading verified sponsored products...</p></div> }
-    @else if (status() === 'error') { <div class="sponsored-empty-box" role="alert"><p>Sponsored promotions are not currently available.</p></div> }
-    @else if (items().length) { <div class="sponsored-grid">@for (item of items(); track item.promotionId) { <app-product-card [product]="product(item)" [categoryName]="item.category" [sponsored]="true" (addToCart)="add($event)" (buyNow)="buy($event)" /> }</div> }
-    @else { <div class="sponsored-empty-box" role="status"><p>Sponsored promotions are not yet available in the live catalogue. This space will remain empty until a verified promotion API is connected.</p></div> }
-  </div></div>
+  <div class="container">
+    <div class="glass-shell" role="region" aria-label="Featured Sponsored Products">
+      <div class="showcase-head">
+        <div class="head-copy">
+          <div class="badge-row">
+            <span class="sponsored-pill">Sponsored</span>
+            <span class="verified-note">Backend support required</span>
+          </div>
+          <h2 id="sponsored-heading">Featured Sponsored Products</h2>
+        </div>
+      </div>
+      <div class="sponsored-empty-box" role="status">
+        <p>Sponsored promotions are not yet available.</p>
+      </div>
+    </div>
+  </div>
 </section>

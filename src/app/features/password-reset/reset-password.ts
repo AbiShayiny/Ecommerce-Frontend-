@@ -6,11 +6,13 @@ import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/rout
 import { filter, take } from 'rxjs';
 import { AuthenticationApi } from '../../core/api/authentication-api';
 import { AuthService } from '../../core/services/auth.service';
-import { NEW_PASSWORD_MAX_LENGTH, NEW_PASSWORD_MIN_LENGTH, validPassword } from '../../core/services/registration-validation';
+import { NEW_PASSWORD_MAX_LENGTH, validPassword } from '../../core/services/registration-validation';
 import { takeResetLink, validResetEmail } from './reset-link';
 import { SYNTHETIC_PASSWORD_RESET } from './password-reset-synthetic-preparation';
 import { DevelopmentPasswordResetIntegration } from '../../core/services/development-password-reset-integration';
 import { environment } from '../../../environments/environment';
+
+const PASSWORD_RESET_MIN_LENGTH = 15;
 
 @Component({ selector: 'app-reset-password', standalone: true, imports: [FormsModule, RouterLink], styles: [`.reset-card{max-width:32rem;margin:3rem auto;padding:2rem}form{display:grid;gap:.75rem}input{padding:.7rem}button{padding:.7rem}`], template: `
   <main class="reset-card">
@@ -33,7 +35,7 @@ import { environment } from '../../../environments/environment';
   </main>
 ` })
 export class ResetPasswordComponent {
-  protected readonly passwordMin = NEW_PASSWORD_MIN_LENGTH;
+  protected readonly passwordMin = PASSWORD_RESET_MIN_LENGTH;
   protected readonly passwordMax = NEW_PASSWORD_MAX_LENGTH;
   private readonly api = inject(AuthenticationApi);
   private readonly auth = inject(AuthService);
@@ -79,7 +81,7 @@ export class ResetPasswordComponent {
   ngOnDestroy(): void { this.destroyed = true; this.synthetic?.dispose(); this.clearSecrets(); }
   protected submit(): void {
     if (this.loading() || this.uncertain() || this.success() || !this.linkValid()) return;
-    if (!validPassword(this.newPassword) || !this.newPassword.trim() || this.newPassword !== this.confirmPassword) { this.error.set(`Passwords must match and contain ${this.passwordMin} to ${this.passwordMax} characters.`); return; }
+    if (this.newPassword.length < this.passwordMin || !validPassword(this.newPassword) || !this.newPassword.trim() || this.newPassword !== this.confirmPassword) { this.error.set(`Passwords must match and contain ${this.passwordMin} to ${this.passwordMax} characters.`); return; }
     const version = this.auth.sessionVersion();
     const before = this.auth.session();
     this.loading.set(true); this.error.set('');

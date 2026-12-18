@@ -1,17 +1,18 @@
 <div class="adm-page">
-  <div class="page-head"><h1>Product &amp; Image Moderation</h1><p>Review pending images and manage moderation for their products. A complete Admin product list is not available.</p></div>
+  <div class="page-head"><h1>Product &amp; Image Moderation</h1><p>Review images and manage moderation for their products. A complete Admin product list is not available.</p></div>
   @if (feedback()) { <div class="info-banner" role="status">{{ feedback() }}</div> }
   @if (error()) { <p role="alert">{{ error() }}</p> }
+  <div class="action-row"><input type="search" placeholder="Search product or supplier" [ngModel]="search()" (ngModelChange)="search.set($event)" (keyup.enter)="applyFilters()" /><select [ngModel]="status()" (ngModelChange)="status.set($event); applyFilters()"><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Rejected">Rejected</option><option value="All">All statuses</option></select><button type="button" [disabled]="loading() || saving()" (click)="applyFilters()">Search</button></div>
   <div class="split-layout">
     <div class="table-card card">
-      @if (loading()) { <p role="status">Loading pending images...</p> }
+      @if (loading()) { <p role="status">Loading {{ status() === 'All' ? 'all' : status().toLowerCase() }} images...</p> }
       @if (listError()) { <p role="alert">{{ listError() }} <button type="button" (click)="load()">Retry</button></p> }
       @if (result(); as data) {
-        @if (!data.items.length) { <p>No pending images on this page.</p> }
+        @if (!data.items.length) { <p>No {{ status() === 'All' ? '' : status().toLowerCase() + ' ' }}images on this page.</p> }
         @else { <table><thead><tr><th>Product</th><th>Supplier</th><th>Image</th><th>Action</th></tr></thead><tbody>
           @for (item of data.items; track item.imageId) { <tr><td><strong>{{ item.productName }}</strong><div class="sub">Product #{{ item.productId }}</div></td><td>{{ item.supplierBusinessName }}</td><td>#{{ item.imageId }} � {{ item.moderationStatus }}</td><td><button type="button" class="link-btn" [disabled]="saving()" (click)="inspect(item)">Review</button></td></tr> }
         </tbody></table> }
-        <div><button type="button" [disabled]="saving() || !data.hasPreviousPage" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} � {{ data.totalCount }} pending images <button type="button" [disabled]="saving() || !data.hasNextPage" (click)="go(data.page + 1)">Next</button></div>
+        <div><button type="button" [disabled]="saving() || !data.hasPreviousPage" (click)="go(data.page - 1)">Previous</button> Page {{ data.page }} � {{ data.totalCount }} {{ status() === 'All' ? '' : status().toLowerCase() + ' ' }}images <button type="button" [disabled]="saving() || !data.hasNextPage" (click)="go(data.page + 1)">Next</button></div>
       }
     </div>
     @if (selected(); as item) { <aside class="detail-card card">
@@ -19,7 +20,8 @@
       <app-admin-image-preview [authorityVersion]="dataVersion" [productId]="item.productId" [imageId]="item.imageId" />
       <div class="kv-list"><div><span>Supplier</span><strong>{{ item.supplierBusinessName }} (#{{ item.supplierId }})</strong></div><div><span>Product status</span><strong>{{ item.productStatus }}</strong></div><div><span>Product moderation</span><strong>{{ item.productModerationStatus }}</strong></div><div><span>Supplier approval</span><strong>{{ item.supplierApprovalStatus }}</strong></div><div><span>Supplier account</span><strong>{{ item.supplierAccountActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Category</span><strong>{{ item.categoryActive ? 'Active' : 'Inactive' }}</strong></div><div><span>Image order</span><strong>{{ item.displayOrder }}</strong></div></div>
       <p>Image approval does not itself publish the product. Existing approved images remain governed by the backend.</p>
-      <div class="action-row"><button type="button" class="btn-adm-primary" [disabled]="saving()" (click)="confirm('approve-image')">Approve image</button><button type="button" class="btn-adm-danger" [disabled]="saving()" (click)="confirm('reject-image')">Reject image</button></div>
+      @if (item.moderationStatus === 'Pending') { <div class="action-row"><button type="button" class="btn-adm-primary" [disabled]="saving()" (click)="confirm('approve-image')">Approve image</button><button type="button" class="btn-adm-danger" [disabled]="saving()" (click)="confirm('reject-image')">Reject image</button></div> }
+      @if (historyError()) { <p role="alert">{{ historyError() }} <button type="button" (click)="loadSelectedHistory()">Retry history</button></p> } @if (!history() && !historyLoading() && !historyError()) { <button type="button" [disabled]="saving()" (click)="loadSelectedHistory()">View moderation history</button> } @if (historyLoading()) { <p role="status">Loading moderation history...</p> } @else if (history(); as events) { <div><strong>Moderation history</strong>@if (!events.length) { <p>No moderation history.</p> } @else { <ul>@for (event of events; track event.id) { <li>{{ event.previousStatus }} → {{ event.newStatus }} · {{ event.occurredAtUtc | date:'medium' }}@if (event.reason) { · {{ event.reason }} }</li> }</ul> }</div> }
       <div class="action-row">@if (item.productModerationStatus === 'Active') { <button type="button" [disabled]="saving()" (click)="confirm('suspend-product')">Suspend product</button> } @else if (item.productModerationStatus === 'Suspended') { <button type="button" [disabled]="saving()" (click)="confirm('reinstate-product')">Reinstate product</button> }</div>
     </aside> }
   </div>

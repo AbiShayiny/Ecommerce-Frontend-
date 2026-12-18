@@ -1,46 +1,23 @@
-import { provideHttpClient } from '@angular/common/http';
+﻿import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Subject } from 'rxjs';
 import { ApiUrl } from '../../../../core/api/api-url';
 import { AuthService } from '../../../../core/services/auth.service';
-import { SUPPLIER_BIDDING_MUTATIONS_ENABLED, SupplierBiddingComponent } from './supplier-bidding';
+import { BiddingMutationCoordinator } from '../../../../core/services/bidding-mutation-coordinator';
+import { SupplierBiddingComponent } from './supplier-bidding';
 
-describe('Supplier bidding page', () => {
-  it('loads owned ranking feedback with lossless IDs and ignores a stale session',()=>{
-    const version=signal(1),approved=signal(true);TestBed.configureTestingModule({imports:[SupplierBiddingComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{sessionVersion:version,isApprovedSupplier:approved}}]});
-    const fixture=TestBed.createComponent(SupplierBiddingComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl),c=fixture.componentInstance as any,id='9223372036854775807';fixture.detectChanges();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/requests/v2')).flush({items:[],page:1,pageSize:25,totalCount:0});
-    const bid={id,biddingRequestId:id,requestTitle:'Synthetic',status:'Active',requestStatus:'Open',rowVersion:'AQIDBAUGBwg=',items:[],totalAmount:12,revisionNumber:1};c.showOffers();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/bids/v2')).flush({items:[bid],page:1,pageSize:25,totalCount:1});c.loadOffer(id);http.expectOne(urls.resolve(`supplier/bidding/bids/v2/${id}`)).flush(bid);c.loadFeedback(id);let req=http.expectOne(urls.resolve(`supplier/bidding/bids/v2/${id}/ranking-feedback`));req.flush({supplierBidId:id,biddingRequestId:id,feedbackAvailable:false,message:'Not enough comparable offers',itemFeedback:[],improvementSuggestions:[],explanation:'Synthetic explanation'});fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Not enough comparable offers');
-    c.loadFeedback(id);req=http.expectOne(urls.resolve(`supplier/bidding/bids/v2/${id}/ranking-feedback`));version.set(2);approved.set(false);fixture.detectChanges();req.flush({supplierBidId:id,biddingRequestId:id,feedbackAvailable:true,message:'Stale feedback',itemFeedback:[],improvementSuggestions:[],explanation:''});fixture.detectChanges();expect(fixture.nativeElement.textContent).not.toContain('Stale feedback');http.verify();fixture.destroy();
-  });
-  it('loads opportunities with exact string IDs and keeps transactions gated', () => {
-    const version = signal(1), approved = signal(true);
-    TestBed.configureTestingModule({ imports: [SupplierBiddingComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });
-    const fixture = TestBed.createComponent(SupplierBiddingComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl);
-    fixture.detectChanges();
-    http.expectOne(r => r.url === urls.resolve('supplier/bidding/requests/v2')).flush({ items: [{ id: '9223372036854775807', title: 'Open request', startAtUtc: null, endAtUtc: null, itemCount: 1, applicableItemCount: 1 }], page: 1, pageSize: 25, totalCount: 1 });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Open request');
-    (fixture.componentInstance as any).loadOpportunity('9223372036854775807');
-    http.expectOne(urls.resolve('supplier/bidding/requests/v2/9223372036854775807')).flush({ request: { id: '9223372036854775807', title: 'Open request', startAtUtc: null, endAtUtc: null, itemCount: 1, applicableItemCount: 1 }, targetBudget: null, items: [{ id: '9223372036854775807', categoryId: 1, referenceProductId: null, productName: 'Keyboard', quantity: 1, specifications: 'USB', targetBudget: null, canQuote: true }], ownBid: null });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('9223372036854775807');
-    expect(fixture.nativeElement.textContent).toContain('gated pending transaction-integrity approval');
-    const submit = Array.from(fixture.nativeElement.querySelectorAll('button')).find((button: any) => button.textContent.includes('Submit offer')) as HTMLButtonElement | undefined;
-    expect(submit?.disabled).toBe(true);
-    expect(TestBed.inject(SUPPLIER_BIDDING_MUTATIONS_ENABLED)).toBe(false);
-    fixture.destroy(); http.verify();
-  });
-
-  it('discards an opportunity response after the supplier session changes', () => {
-    const version = signal(1), approved = signal(true);
-    TestBed.configureTestingModule({ imports: [SupplierBiddingComponent], providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { sessionVersion: version, isApprovedSupplier: approved } }] });
-    const fixture = TestBed.createComponent(SupplierBiddingComponent), http = TestBed.inject(HttpTestingController), urls = TestBed.inject(ApiUrl);
-    fixture.detectChanges(); const pending = http.expectOne(r => r.url === urls.resolve('supplier/bidding/requests/v2'));
-    version.set(2); approved.set(false); fixture.detectChanges();
-    pending.flush({ items: [{ id: '9', title: 'Old session', startAtUtc: null, endAtUtc: null, itemCount: 1, applicableItemCount: 1 }], page: 1, pageSize: 25, totalCount: 1 });
-    expect(fixture.nativeElement.textContent).not.toContain('Old session');
-    fixture.destroy(); http.verify();
-  });
+describe('Supplier bidding production page', () => {
+  function setup(){const version=signal(1),approved=signal(true),changes=new Subject<void>(),pending=vi.fn().mockResolvedValue([]);TestBed.configureTestingModule({imports:[SupplierBiddingComponent],providers:[provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{sessionVersion:version,isApprovedSupplier:approved,session:()=>({status:'authenticated',role:'Supplier',userId:'supplier'})}},{provide:BiddingMutationCoordinator,useValue:{changes,pending,confirmedConversions:vi.fn().mockResolvedValue([])}}]});const fixture=TestBed.createComponent(SupplierBiddingComponent),http=TestBed.inject(HttpTestingController),urls=TestBed.inject(ApiUrl),c=fixture.componentInstance as any;fixture.detectChanges();return {fixture,http,urls,c,version,approved};}
+  const opportunity={id:3,status:'Open',startAtUtc:'2026-12-18T00:00:00Z',endAtUtc:'2026-12-19T00:00:00Z',items:[{id:5,categoryId:2,categoryName:'Phones',quantity:2}]};
+  const offer={id:7,biddingRequestId:3,status:'Submitted',totalAmount:50,currency:'LKR',createdAtUtc:'2026-12-18T00:00:00Z',updatedAtUtc:'2026-12-18T00:00:00Z',rowVersion:'AQIDBAUGBwg=',requestStatus:'Open',startAtUtc:opportunity.startAtUtc,endAtUtc:opportunity.endAtUtc,items:[{biddingRequestItemId:5,quantity:2,unitPrice:25,lineTotal:50}]};
+  const page=(items:unknown[])=>({items,page:1,pageSize:25,totalCount:items.length,totalPages:1});
+  it('loads opportunities, details and submits an offer then refreshes offers',()=>{const {fixture,http,urls,c}=setup();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([opportunity]));c.loadOpportunity('3');http.expectOne(urls.resolve('supplier/bidding/opportunities/3')).flush(opportunity);fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Phones');c.prices['5']=25;c.submitOffer();const req=http.expectOne(urls.resolve('supplier/bidding/opportunities/3/offers'));expect(req.request.body).toEqual({items:[{biddingRequestItemId:5,unitPrice:25}]});req.flush(offer);http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([offer]));fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Offer saved');http.verify();fixture.destroy();});
+  it('loads offer details and uses rowversion for revision and withdrawal',()=>{const {fixture,http,urls,c}=setup();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([]));c.showOffers();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([offer]));c.loadOffer('7');http.expectOne(urls.resolve('supplier/bidding/offers/7')).flush(offer);c.prices['5']=30;c.updateOffer();let req=http.expectOne(urls.resolve('supplier/bidding/offers/7'));expect(req.request.method).toBe('PUT');expect(req.request.body.rowVersion).toBe(offer.rowVersion);req.flush(offer);http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([offer]));c.loadOffer('7');http.expectOne(urls.resolve('supplier/bidding/offers/7')).flush(offer);c.withdrawOffer();req=http.expectOne(urls.resolve('supplier/bidding/offers/7/withdraw'));expect(req.request.body).toEqual({rowVersion:offer.rowVersion});req.flush({},{status:409,statusText:'Conflict'});fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('offer changed');http.verify();fixture.destroy();});
+  it('discards a response from an earlier supplier session',()=>{const {fixture,http,urls,version,approved}=setup();const pending=http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities'));version.set(2);approved.set(false);fixture.detectChanges();pending.flush(page([opportunity]));fixture.detectChanges();expect(fixture.nativeElement.textContent).not.toContain('Opportunity 3');http.verify();fixture.destroy();});
+  it('shows empty results and refreshes after a successful withdrawal',()=>{const {fixture,http,urls,c}=setup();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([]));fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('No open opportunities');c.showOffers();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([offer]));c.loadOffer('7');http.expectOne(urls.resolve('supplier/bidding/offers/7')).flush(offer);c.withdrawOffer();http.expectOne(urls.resolve('supplier/bidding/offers/7/withdraw')).flush({...offer,status:'Withdrawn'});http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([]));fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('You have no offers');http.verify();fixture.destroy();});
+  it('blocks further mutations after an uncertain failure',()=>{const {fixture,http,urls,c}=setup();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([opportunity]));c.loadOpportunity('3');http.expectOne(urls.resolve('supplier/bidding/opportunities/3')).flush(opportunity);c.prices['5']=25;c.submitOffer();http.expectOne(urls.resolve('supplier/bidding/opportunities/3/offers')).flush({},{status:503,statusText:'Unavailable'});fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('outcome is uncertain');c.submitOffer();http.expectNone(urls.resolve('supplier/bidding/opportunities/3/offers'));http.verify();fixture.destroy();});
+  it('refreshes Supplier offers and opportunity availability after recovered submission',async()=>{const {fixture,http,urls,c}=setup();http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([opportunity]));c.opportunity.set({...opportunity,id:'3'});c.prices['5']=25;c.recoverSubmittedOffer({opportunityId:'3',offerId:'8'});http.expectOne(r=>r.url===urls.resolve('supplier/bidding/offers')).flush(page([offer]));http.expectOne(r=>r.url===urls.resolve('supplier/bidding/opportunities')).flush(page([{...opportunity,status:'Closed'}]));await new Promise(resolve=>setTimeout(resolve,0));expect(c.view()).toBe('offers');expect(c.opportunity()).toBeNull();expect(c.offers().items).toHaveLength(1);expect(c.opportunities().items[0].status).toBe('Closed');expect(c.mutationBlocked()).toBe(false);http.verify();fixture.destroy();});
 });

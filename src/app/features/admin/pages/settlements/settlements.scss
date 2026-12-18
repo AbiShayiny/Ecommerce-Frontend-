@@ -1,0 +1,5 @@
+.table-card { overflow-x: auto; }
+.table-card table { width: 100%; border-collapse: collapse; }
+.table-card th, .table-card td { padding: .75rem; text-align: left; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.table-card button, .filters-bar button, .detail-card button { margin: .15rem; }
+.detail-card { margin-top: 1rem; padding: 1rem; }

@@ -37,7 +37,6 @@
           <a routerLink="/notifications">Notifications</a>
           <a routerLink="/orders" class="buyer-orders-link">My Orders</a>
           <a routerLink="/saved-products">Saved products</a>
-          <a routerLink="/bidding">Reverse bidding</a>
           <a routerLink="/profile" class="buyer-name">{{ profile.profile()?.name || (profile.status() === 'loading' ? 'Loading account...' : 'Account details unavailable') }}</a>
           <button type="button" class="btn btn-ghost btn-sm signout-pill-btn" (click)="signOutBuyer()">Sign out</button>
         </div>
@@ -78,7 +77,6 @@
         <a routerLink="/profile" (click)="closeMobileMenu()">My Profile</a>
         <a routerLink="/orders" (click)="closeMobileMenu()">My Orders</a>
           <a routerLink="/saved-products" (click)="closeMobileMenu()">Saved products</a>
-        <a routerLink="/bidding" (click)="closeMobileMenu()">Reverse bidding</a>
         <a routerLink="/notifications" (click)="closeMobileMenu()">Notifications</a>
         <button type="button" class="mobile-nav-btn" (click)="signOutBuyer()">Sign out</button>
       } @else {
@@ -91,7 +89,7 @@
 @if (supplierModalOpen()) {
   <div class="supplier-modal-backdrop" (click)="closeSupplierModal()">
     <div class="supplier-modal-frame" role="dialog" aria-modal="true" aria-label="Supplier Registration" (click)="$event.stopPropagation()">
-      <button type="button" class="supplier-modal-close" aria-label="Close Supplier registration" (click)="closeSupplierModal()">✕</button>
+      <button type="button" class="supplier-modal-close" aria-label="Close Supplier registration" (click)="closeSupplierModal()">âœ•</button>
       <app-supplier-register
         (busyChange)="supplierBusy.set($event)"
         [modalMode]="true"

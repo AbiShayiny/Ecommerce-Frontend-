@@ -63,9 +63,60 @@ describe('SupplierLoginComponent (LO1)', () => {
     const fixture = TestBed.createComponent(SupplierLoginComponent);
     const comp = fixture.componentInstance as any;
     await comp.login(); expect(comp.error()).toContain('enter both');
-    comp.email.set('supplier@example.invalid'); comp.password.set('short'); await comp.login();
+    comp.email.set('  supplier@example.invalid  '); comp.password.set('short'); await comp.login();
     expect(login).toHaveBeenCalledWith('Supplier', { email: 'supplier@example.invalid', password: 'short' });
     expect(nav).toHaveBeenCalledWith('/supplier/dashboard');
+    expect(comp.password()).toBe('');
+  });
+
+  it('rejects a phone number or malformed email before making an authentication request', async () => {
+    const auth = TestBed.inject(AuthService);
+    const login = vi.spyOn(auth, 'loginDetailed').mockResolvedValue({ ok: false, reason: 'credentials' });
+    const fixture = TestBed.createComponent(SupplierLoginComponent);
+    const comp = fixture.componentInstance as any;
+    comp.email.set('+94771234567'); comp.password.set('some-password'); await comp.login();
+    expect(comp.error()).toContain('valid email');
+    expect(login).not.toHaveBeenCalled();
+    comp.email.set('not-an-email'); await comp.login();
+    expect(comp.error()).toContain('valid email');
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('retains email and password after authentication failure', async () => {
+    const auth = TestBed.inject(AuthService);
+    const login = vi.spyOn(auth, 'loginDetailed').mockResolvedValue({ ok: false, reason: 'credentials' });
+    const fixture = TestBed.createComponent(SupplierLoginComponent);
+    const comp = fixture.componentInstance as any;
+    comp.email.set('supplier@example.invalid'); comp.password.set('retry-secret');
+    await comp.login();
+    expect(login).toHaveBeenCalledOnce();
+    expect(login).toHaveBeenCalledWith('Supplier', { email: 'supplier@example.invalid', password: 'retry-secret' });
+    expect(comp.email()).toBe('supplier@example.invalid');
+    expect(comp.password()).toBe('retry-secret');
+    expect(comp.error()).toContain('not accepted');
+  });
+
+  it('prevents duplicate Supplier login while the first attempt is pending', async () => {
+    const auth = TestBed.inject(AuthService);
+    let resolveLogin!: (result: { ok: false; reason: 'credentials' }) => void;
+    const login = vi.spyOn(auth, 'loginDetailed').mockImplementation(() => new Promise(resolve => { resolveLogin = resolve; }));
+    const fixture = TestBed.createComponent(SupplierLoginComponent);
+    const comp = fixture.componentInstance as any;
+    comp.email.set('supplier@example.invalid'); comp.password.set('retry-secret');
+    const first = comp.login();
+    await comp.login();
+    expect(login).toHaveBeenCalledOnce();
+    expect(comp.password()).toBe('retry-secret');
+    resolveLogin({ ok: false, reason: 'credentials' });
+    await first;
+    expect(comp.password()).toBe('retry-secret');
+  });
+
+  it('clears the password when the Supplier login page is explicitly left', () => {
+    const fixture = TestBed.createComponent(SupplierLoginComponent);
+    const comp = fixture.componentInstance as any;
+    comp.password.set('leave-page-secret');
+    fixture.destroy();
     expect(comp.password()).toBe('');
   });
 });

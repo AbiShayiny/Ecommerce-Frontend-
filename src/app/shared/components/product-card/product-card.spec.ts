@@ -3,7 +3,10 @@ import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { PublicProductSummary } from '../../../core/api/public-products.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { ProductCardComponent } from './product-card';
+import { ProductCardComponent, productApiId } from './product-card';
+import { BuyerCartStore } from '../../../core/services/buyer-cart.store';
+import { SavedProductsStore } from '../../../core/services/saved-products.store';
+import { Router } from '@angular/router';
 
 describe('ProductCardComponent', () => {
   const product: PublicProductSummary = {
@@ -45,6 +48,14 @@ describe('ProductCardComponent', () => {
     expect(selected).toHaveBeenCalledWith(product);
   });
 
+  it('shows a placeholder when a product image fails', () => {
+    const fixture = TestBed.createComponent(ProductCardComponent);
+    fixture.componentRef.setInput('product', product); fixture.detectChanges();
+    fixture.nativeElement.querySelector('.product-media img').dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.media-placeholder').textContent).toContain('Image unavailable');
+  });
+
   it('does not bypass buyer authentication for Buy Now', () => {
     const auth = TestBed.inject(AuthService);
     const signIn = vi.spyOn(auth, 'openGoogleSignIn');
@@ -54,4 +65,27 @@ describe('ProductCardComponent', () => {
     (fixture.nativeElement.querySelector('.buy-now-btn') as HTMLButtonElement).click();
     expect(signIn).toHaveBeenCalled();
   });
+  it('validates numeric and string API identifiers without coercing malformed values', () => {
+    expect(productApiId(42)).toBe(42); expect(productApiId('42')).toBe(42);
+    for (const id of ['', '0', '01', '1e2', '-1', ' 42', 0, 1.5, 2147483648]) expect(productApiId(id)).toBeNull();
+  });
+
+  it('uses validated IDs for cart, buy now and wishlist actions', () => {
+    const add = vi.fn(), toggle = vi.fn();
+    TestBed.overrideProvider(AuthService, { useValue: { isBuyerSignedIn: () => true, session: () => ({status:'authenticated'}) } });
+    TestBed.overrideProvider(BuyerCartStore, { useValue: { busy: () => false, status: () => 'ready', cart: () => ({}), add } });
+    TestBed.overrideProvider(SavedProductsStore, { useValue: { isSaved: () => false, toggle } });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ProductCardComponent); fixture.componentRef.setInput('product', product); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.add-to-cart-btn') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.wishlist-btn') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.buy-now-btn') as HTMLButtonElement).click();
+    expect(add).toHaveBeenCalledTimes(2); expect(add).toHaveBeenCalledWith(42, 1);
+    expect(toggle).toHaveBeenCalledWith(42); expect(navigate).toHaveBeenCalledWith(['/cart']);
+    fixture.componentRef.setInput('product', {...product, id: 0}); fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.add-to-cart-btn') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.wishlist-btn') as HTMLButtonElement).click();
+    expect(add).toHaveBeenCalledTimes(2); expect(toggle).toHaveBeenCalledTimes(1);
+  });
+
 });

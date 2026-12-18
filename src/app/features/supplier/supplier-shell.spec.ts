@@ -59,6 +59,8 @@ describe('SupplierShellComponent', () => {
     await router.navigateByUrl('/supplier/orders');
     fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Dummy Route');
+    expect(fixture.nativeElement.textContent).not.toContain('Reverse Bidding');
+    expect(fixture.nativeElement.querySelector('a[href="/supplier/bidding"]')).toBeNull();
   });
 
   function getActiveLabels(root: HTMLElement): string[] {

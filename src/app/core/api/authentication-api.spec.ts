@@ -48,11 +48,21 @@ describe('authentication API transport', () => {
       req.flush({});
     });
   });
+  it('sends the supplier email using the backend LoginRequest JSON contract', () => {
+    api.supplierLogin({ email: '  supplier@example.test  ', password: 'secret' }).subscribe();
+    const req = backend.expectOne(urls.resolve('supplier/login'));
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ email: 'supplier@example.test', password: 'secret' });
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.headers.get('X-CSRF-Protection')).toBe('1');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush({ userId: 'supplier-id', role: 'Supplier', accessToken: 'token', tokenType: 'Bearer', expiresIn: 300 });
+  });
   it('sends buyer registration and password reset without forwarding credentials or bearer tokens', () => {
     api.registerBuyer({ fullName: 'Synthetic User', email: 'synthetic@example.invalid', mobileNumber: '123456789', password: 'synthetic-password', confirmPassword: 'synthetic-password', address: 'Example', district: 'Example' }).subscribe();
     api.requestPasswordReset('synthetic@example.invalid').subscribe();
     api.confirmPasswordReset({ email: 'synthetic@example.invalid', token: 'synthetic', newPassword: 'synthetic-password', confirmPassword: 'synthetic-password' }).subscribe();
-    for (const path of ['auth/register/buyer', 'auth/password-reset', 'auth/password-reset/confirm']) {
+    for (const path of ['auth/register/buyer', 'auth/forgot-password', 'auth/reset-password']) {
       const req = backend.expectOne(urls.resolve(path));
       expect(req.request.withCredentials).toBe(false);
       expect(req.request.headers.has('Authorization')).toBe(false);
@@ -73,17 +83,34 @@ describe('authentication API transport', () => {
       backend.expectNone(urls.resolve(path));
     }
   });
+  it('sends the Google challenge and sign-in requests with the browser cookie but no bearer token', () => {
+    api.googleChallenge().subscribe();
+    const challenge = backend.expectOne(urls.resolve('auth/google/challenge'));
+    expect(challenge.request.method).toBe('POST');
+    expect(challenge.request.body).toBeNull();
+    expect(challenge.request.withCredentials).toBe(true);
+    expect(challenge.request.headers.has('Authorization')).toBe(false);
+    challenge.flush({ nonce: 'n'.repeat(43), expiresAtUtc: '2026-12-13T00:00:00Z' });
+
+    api.googleSignIn('google-id-token').subscribe();
+    const signIn = backend.expectOne(urls.resolve('auth/google/sign-in'));
+    expect(signIn.request.method).toBe('POST');
+    expect(signIn.request.body).toEqual({ credential: 'google-id-token' });
+    expect(signIn.request.withCredentials).toBe(true);
+    expect(signIn.request.headers.has('Authorization')).toBe(false);
+    signIn.flush({});
+  });
   it('maps both reset requests exactly and never retries a failed confirmation', () => {
     const body = { email: 'synthetic@example.invalid', token: 'synthetic+/%2F', newPassword: 'synthetic-password', confirmPassword: 'synthetic-password' };
     api.requestPasswordReset(body.email).subscribe();
-    const request = backend.expectOne(urls.resolve('auth/password-reset'));
+    const request = backend.expectOne(urls.resolve('auth/forgot-password'));
     expect(request.request.method).toBe('POST'); expect(request.request.body).toEqual({ email: body.email });
     expect(request.request.headers.has('Authorization')).toBe(false); expect(request.request.withCredentials).toBe(false); request.flush({});
     api.confirmPasswordReset(body).subscribe({ error: () => {} });
-    const confirm = backend.expectOne(urls.resolve('auth/password-reset/confirm'));
+    const confirm = backend.expectOne(urls.resolve('auth/reset-password'));
     expect(confirm.request.method).toBe('POST'); expect(confirm.request.body).toEqual(body);
     expect(confirm.request.headers.has('Authorization')).toBe(false); expect(confirm.request.withCredentials).toBe(false);
-    confirm.flush({}, { status: 503, statusText: 'Unavailable' }); backend.expectNone(urls.resolve('auth/password-reset/confirm'));
+    confirm.flush({}, { status: 503, statusText: 'Unavailable' }); backend.expectNone(urls.resolve('auth/reset-password'));
   });
 
 });

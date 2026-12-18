@@ -1,7 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ApiUrl } from '../../../core/api/api-url';
 import { SponsoredCarouselComponent } from './sponsored-carousel';
 
 describe('SponsoredCarouselComponent', () => {
@@ -9,8 +8,7 @@ describe('SponsoredCarouselComponent', () => {
     await TestBed.configureTestingModule({ imports: [SponsoredCarouselComponent], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
     const fixture = TestBed.createComponent(SponsoredCarouselComponent);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne(TestBed.inject(ApiUrl).resolve('promotions/public')).flush([]);
-    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectNone(request => request.url.includes('/promotions/'));
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.sponsored-showcase')).toBeTruthy();
     expect(el.querySelector('.sponsored-pill')?.textContent?.trim()).toBe('Sponsored');

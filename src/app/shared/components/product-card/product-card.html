@@ -1,17 +1,145 @@
-<article class="product-card card public-product-card" [class.is-landscape]="landscape()" [class.is-clickable]="quickViewMode()" (click)="onCardContainerClick($event)">
-  <a [routerLink]="quickViewMode() ? null : ['/products', product().id]" class="product-media" (click)="onCardSelect($event)">
-    @if (product().imageUrl) { <img [src]="product().imageUrl" [alt]="product().name" loading="lazy" /> } @else { <span role="status">Image unavailable</span> }<button type="button" class="wishlist-btn" [class.is-wishlisted]="saved.isSaved(product().id)" [attr.aria-label]="saved.isSaved(product().id) ? 'Remove from saved products' : 'Save product'" (click)="toggleSaved($event)">{{ saved.isSaved(product().id) ? '♥' : '♡' }}</button>
+
+<article
+  class="product-card card"
+  [class.is-sponsored]="sponsored()"
+  [class.is-landscape]="landscape()"
+  [class.is-clickable]="quickViewMode()"
+  (click)="onCardContainerClick($event)"
+>
+  <a
+    [routerLink]="quickViewMode() ? null : ['/products', product().id]"
+    class="product-media"
+    (click)="onCardSelect($event)"
+  >
+    @if (imageAvailable()) {
+      <img
+        [src]="product().imageUrl"
+        [alt]="product().name"
+        loading="lazy"
+        (error)="failedImageUrl.set(product().imageUrl ?? null)"
+      />
+    } @else {
+      <span class="media-placeholder">Image unavailable</span>
+    }
+
     <span class="pickup-tag">Click &amp; Collect</span>
+
+    @if (sponsored()) {
+      <span class="sponsored-tag">Sponsored</span>
+    }
+
+    <button
+      type="button"
+      class="wishlist-btn"
+      [class.is-wishlisted]="isSaved()"
+      [attr.aria-label]="isSaved() ? 'Remove from saved products' : 'Save product'"
+      (click)="toggleSaved($event)"
+    >
+      {{ isSaved() ? '♥' : '♡' }}
+    </button>
   </a>
 
   <div class="product-body">
-    <a [routerLink]="quickViewMode() ? null : ['/products', product().id]" class="product-title" [title]="product().name" (click)="onCardSelect($event)">{{ product().name }}</a>
-    <div class="product-meta"><span class="brand">{{ product().brand || categoryName() }}</span><span class="model-sku">Warranty {{ product().warrantyDurationMonths }} months</span></div>
-    <div class="product-rating">@if (product().averageRating !== null && product().averageRating !== undefined) { <span>{{ product().averageRating | number:'1.1-1' }} ★ ({{ product().reviewCount ?? 0 }})</span> } @else { <span class="rating-placeholder">Ratings unavailable — no reviews yet</span> }</div>
+    <a
+      [routerLink]="quickViewMode() ? null : ['/products', product().id]"
+      class="product-title"
+      [title]="product().name"
+      (click)="onCardSelect($event)"
+    >
+      {{ product().name }}
+    </a>
+
+    <div class="product-meta">
+      <span class="brand">
+        {{ product().brand || categoryName() }}
+      </span>
+      <span class="model-sku">
+        {{ warranty() }}
+      </span>
+    </div>
+
+    <div class="product-rating">
+      @if ((rating() ?? 0) > 0) {
+        <span>
+          {{ rating() | number:'1.1-1' }} ★
+          ({{ product().reviewCount }})
+        </span>
+      } @else {
+        <span class="rating-placeholder">
+          Ratings unavailable — no reviews yet
+        </span>
+      }
+    </div>
+
+    @if (recommendationReason()) {
+      <p class="product-reason">{{ recommendationReason() }}</p>
+    }
+
     <div class="product-footer">
-      <div class="price-block"><span class="price">LKR {{ product().price | number:'1.2-2' }}</span><span class="old-price is-empty" aria-hidden="true">&nbsp;</span></div>
-      <span class="stock-label" [class.out]="!product().isInStock">{{ product().isInStock ? 'In Stock' : 'Out of Stock' }}</span>
-      <div class="card-actions"><button type="button" class="btn btn-primary btn-sm add-to-cart-btn" [disabled]="!product().isInStock" (click)="onAddToCart($event)">{{ product().isInStock ? 'Add to Cart' : 'Out of Stock' }}</button><button type="button" class="btn btn-sm buy-now-btn" [disabled]="!product().isInStock" (click)="onBuyNow($event)">Buy Now</button></div>
+      <div class="price-block">
+        <span class="price">
+          LKR {{ product().price | number:'1.2-2' }}
+        </span>
+
+        <span
+          class="old-price"
+          [class.is-empty]="!oldPrice()"
+          [attr.aria-hidden]="!oldPrice() ? 'true' : null"
+        >
+          @if (oldPrice()) {
+            LKR {{ oldPrice() | number:'1.2-2' }}
+          } @else {
+            &nbsp;
+          }
+        </span>
+      </div>
+
+      <span
+        class="stock-label"
+        [class.out]="!inStock()"
+      >
+        {{ inStock() ? 'In Stock' : 'Out of Stock' }}
+      </span>
+
+      <div class="card-actions">
+        <button
+          type="button"
+          class="quick-view-link-btn"
+          (click)="onQuickView($event)"
+        >
+          Quick View
+        </button>
+
+        <div class="card-action-row">
+          <button
+            type="button"
+            class="btn btn-sm add-to-cart-btn"
+            [disabled]="!inStock()"
+            (click)="onAddToCart($event)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <circle cx="9" cy="20" r="1.5" />
+              <circle cx="17" cy="20" r="1.5" />
+              <path d="M3 4h2l2.4 10.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 1.9-1.4L21 8H7" />
+            </svg>
+            <span class="sr-only">Add to Cart</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-sm buy-now-btn"
+            [disabled]="!inStock()"
+            (click)="onBuyNow($event)"
+          >
+            <span>Buy Now</span>
+          </button>
+          @if ('isInStock' in product() && apiId() !== null) {
+            <button type="button" class="btn btn-sm bid-btn" (click)="onBid($event)">Bid</button>
+          }
+        </div>
+      </div>
     </div>
   </div>
 </article>
