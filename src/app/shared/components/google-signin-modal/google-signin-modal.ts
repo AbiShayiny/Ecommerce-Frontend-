@@ -25,7 +25,6 @@ export class GoogleSignInModalComponent {
   protected readonly syntheticGoogleStatus = signal('');
   protected readonly googleConfigured = Boolean(environment.googleClientId);
   private readonly developmentGoogle = inject(DevelopmentGoogleIntegration);
-  private googleScript?: Promise<GoogleIdentityApi>;
   @HostListener('document:keydown.escape') protected onEscape(): void { if (this.auth.googleModalOpen() && !this.loading()) this.close(); }
   protected async signIn(): Promise<void> {
     if (this.loading()) return;
@@ -33,9 +32,9 @@ export class GoogleSignInModalComponent {
     this.loading.set(true); this.error.set('');
     try {
       const result = await this.auth.loginDetailed('Buyer', { email: this.email().trim(), password: this.password() });
-      this.password.set('');
       if (!result.ok) { this.error.set(loginError(result)); return; }
       if (!this.auth.isBuyerSignedIn()) { this.error.set('The session changed. Please sign in again.'); return; }
+      this.password.set('');
       this.registering.set(true); this.registrationComplete.set(false); this.error.set('');
       this.auth.closeGoogleSignIn();
       const current = this.router.parseUrl(this.router.url);
@@ -43,59 +42,21 @@ export class GoogleSignInModalComponent {
       if (target && !target.startsWith('/admin') && !target.startsWith('/supplier')) await this.router.navigateByUrl(target);
     } finally { this.loading.set(false); }
   }
-  protected forgotPassword(): void { if (!this.loading()) { this.close(); void this.router.navigateByUrl('/forgot-password'); } }
-  protected beginGoogleSignIn(): void {
+  protected async signInWithGoogle(): Promise<void> {
     if (this.loading() || !this.googleConfigured) return;
     this.loading.set(true); this.error.set('');
-    void this.auth.prepareGoogleChallenge()
-      .then(challenge => this.loadGoogleIdentity().then(google => ({ challenge, google })))
-      .then(({ challenge, google }) => {
-        google.accounts.id.initialize({
-          client_id: environment.googleClientId,
-          nonce: challenge.nonce,
-          callback: response => { void this.completeGoogleSignIn(response.credential); },
-          auto_select: false,
-          cancel_on_tap_outside: true,
-          use_fedcm_for_prompt: true,
-        });
-        google.accounts.id.prompt(notification => {
-          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-            this.loading.set(false);
-            this.error.set('Google sign-in is unavailable in this browser.');
-          }
-        });
-      })
-      .catch(() => {
-        this.loading.set(false);
-        this.error.set('Google sign-in is currently unavailable.');
-      });
+    try {
+      const result = await this.auth.loginWithGoogle();
+      if (!result.ok) { this.error.set(loginError(result)); return; }
+      if (!this.auth.isBuyerSignedIn()) { this.error.set('The session changed. Please sign in again.'); return; }
+      this.auth.closeGoogleSignIn();
+      this.registering.set(true); this.registrationComplete.set(false); this.error.set('');
+      const current = this.router.parseUrl(this.router.url);
+      const target = safeReturnUrl(current.queryParams['returnUrl'] ?? '');
+      if (target && !target.startsWith('/admin') && !target.startsWith('/supplier')) await this.router.navigateByUrl(target);
+    } finally { this.loading.set(false); }
   }
-  private loadGoogleIdentity(): Promise<GoogleIdentityApi> {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return Promise.reject(new Error('Browser unavailable'));
-    if (window.google) return Promise.resolve(window.google);
-    if (this.googleScript) return this.googleScript;
-    this.googleScript = new Promise<GoogleIdentityApi>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.async = true; script.defer = true;
-      script.onload = () => window.google ? resolve(window.google) : reject(new Error('Google Identity Services unavailable'));
-      script.onerror = () => reject(new Error('Google Identity Services could not load'));
-      document.head.appendChild(script);
-    });
-    return this.googleScript;
-  }
-  private async completeGoogleSignIn(credential: string): Promise<void> {
-    if (!this.loading()) return;
-    const result = await this.auth.completeGoogleSignIn(credential);
-    if (!result.ok) {
-      this.loading.set(false); this.error.set(loginError(result)); return;
-    }
-    this.loading.set(false);
-    this.auth.closeGoogleSignIn();
-    const current = this.router.parseUrl(this.router.url);
-    const target = safeReturnUrl(current.queryParams['returnUrl'] ?? '');
-    if (target && !target.startsWith('/admin') && !target.startsWith('/supplier')) await this.router.navigateByUrl(target);
-  }
+  protected forgotPassword(): void { if (!this.loading()) { this.close(); void this.router.navigateByUrl('/forgot-password'); } }
   protected prepareSyntheticGoogleChallenge(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticGoogleStatus.set('Preparing synthetic Google challenge...'); void this.developmentGoogle.prepareChallenge().then(message => this.syntheticGoogleStatus.set(message)); }
   protected completeSyntheticGoogleSignIn(): void { if (this.loading() || !this.syntheticDevelopmentEnabled) return; this.syntheticGoogleStatus.set('Completing synthetic Google sign-in...'); void this.developmentGoogle.signIn().then(message => this.syntheticGoogleStatus.set(message)); }
   private resetScroll(): void { const card = this.modalCard()?.nativeElement; if (card) card.scrollTop = 0; }

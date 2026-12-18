@@ -5,20 +5,29 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AuthenticationApi, LoginResponse } from '../api/authentication-api';
 import { ApiAccessToken } from '../api/api-auth.interceptor';
 import { AuthService, COOKIE_OPERATION_MARKER } from './auth.service';
+import { GoogleIdentityCancelledError, GoogleIdentityService } from './google-identity.service';
 
 const response = (role = 'Buyer'): LoginResponse => ({ userId: 'a23c7ab3-7f95-47a5-8138-a7547e730430', role, accessToken: 'test-token', tokenType: 'Bearer', expiresIn: 900 });
 Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_name: string, _options: unknown, callback: () => unknown) => callback() } });
 
 describe('real session core', () => {
   let auth: AuthService;
-  let api: { login: ReturnType<typeof vi.fn>; supplierLogin: ReturnType<typeof vi.fn>; refresh: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
+  let api: { login: ReturnType<typeof vi.fn>; supplierLogin: ReturnType<typeof vi.fn>; refresh: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn>; googleChallenge: ReturnType<typeof vi.fn>; googleSignIn: ReturnType<typeof vi.fn> };
+  let googleIdentity: { signIn: ReturnType<typeof vi.fn> };
   beforeEach(() => {
     localStorage.removeItem(COOKIE_OPERATION_MARKER);
-    api = { login: vi.fn(() => of(response())), supplierLogin: vi.fn(() => of(response('Supplier'))), refresh: vi.fn(() => of(response())), logout: vi.fn(() => of(undefined)) };
-    TestBed.configureTestingModule({ providers: [{ provide: AuthenticationApi, useValue: api }] });
+    api = { login: vi.fn(() => of(response())), supplierLogin: vi.fn(() => of(response('Supplier'))), refresh: vi.fn(() => of(response())), logout: vi.fn(() => of(undefined)), googleChallenge: vi.fn(() => of({ nonce: 'n'.repeat(43), expiresAtUtc: '2026-12-13T00:00:00Z' })), googleSignIn: vi.fn(() => of(response())) };
+    googleIdentity = { signIn: vi.fn(() => Promise.resolve('google-id-token')) };
+    TestBed.configureTestingModule({ providers: [{ provide: AuthenticationApi, useValue: api }, { provide: GoogleIdentityService, useValue: googleIdentity }] });
     auth = TestBed.inject(AuthService);
   });
   afterEach(() => localStorage.removeItem(COOKIE_OPERATION_MARKER));
+  it('runs a pending buyer action after successful password sign-in', async () => {
+    const action = vi.fn();
+    auth.openGoogleSignIn(action);
+    expect(await auth.loginBuyerSession({ email: 'x', password: 'x' })).toBe(true);
+    expect(action).toHaveBeenCalledTimes(1);
+  });
   it('restores a validated backend session and holds the access token only in memory', async () => {
     await auth.initialize();
     expect(auth.session().status).toBe('authenticated');
@@ -72,6 +81,72 @@ describe('real session core', () => {
     expect(auth.isBuyerSignedIn()).toBe(false);
     expect(auth.isAdminSignedIn()).toBe(false);
     expect(auth.isApprovedSupplier()).toBe(false);
+  });
+  it('completes Google challenge, browser credential, backend sign-in, and Buyer session acceptance', async () => {
+    expect(await auth.loginWithGoogle()).toEqual({ ok: true });
+    expect(api.googleChallenge).toHaveBeenCalledOnce();
+    expect(googleIdentity.signIn).toHaveBeenCalledWith('n'.repeat(43));
+    expect(api.googleSignIn).toHaveBeenCalledWith('google-id-token');
+    expect(auth.isBuyerSignedIn()).toBe(true);
+    expect(TestBed.inject(ApiAccessToken).get()).toBe('test-token');
+  });
+  it('rejects a delayed Google challenge after the session changes', async () => {
+    const challenge = new Subject<{ nonce: string; expiresAtUtc: string }>();
+    api.googleChallenge.mockReturnValue(challenge);
+    const callback = vi.fn(); auth.openGoogleSignIn(callback);
+    const attempt = auth.loginWithGoogle();
+    await vi.waitFor(() => expect(api.googleChallenge).toHaveBeenCalledOnce());
+    auth.invalidate();
+    challenge.next({ nonce: 'n'.repeat(43), expiresAtUtc: '2026-12-13T00:00:00Z' }); challenge.complete();
+    expect((await attempt).ok).toBe(false);
+    expect(googleIdentity.signIn).not.toHaveBeenCalled();
+    expect(api.googleSignIn).not.toHaveBeenCalled();
+    expect(callback).not.toHaveBeenCalled();
+  });
+  it('rejects a delayed provider callback after an account change and blocks duplicate attempts', async () => {
+    let resolve!: (credential: string) => void;
+    googleIdentity.signIn.mockReturnValue(new Promise<string>(done => { resolve = done; }));
+    const callback = vi.fn(); auth.openGoogleSignIn(callback);
+    const attempt = auth.loginWithGoogle();
+    await vi.waitFor(() => expect(googleIdentity.signIn).toHaveBeenCalledOnce());
+    expect((await auth.loginWithGoogle()).ok).toBe(false);
+    const login = auth.loginAdminSession({ email: 'admin@example.invalid', password: 'password' });
+    api.login.mockReturnValue(of(response('Admin')));
+    resolve('stale-token');
+    expect((await attempt).ok).toBe(false);
+    expect(await login).toBe(true);
+    expect(api.googleSignIn).not.toHaveBeenCalled();
+    expect(callback).not.toHaveBeenCalled();
+    expect(auth.isAdminSignedIn()).toBe(true);
+  });
+  it('rejects a late Google credential response and clears its stale cookie', async () => {
+    const pending = new Subject<LoginResponse>(); api.googleSignIn.mockReturnValue(pending);
+    const callback = vi.fn(); auth.openGoogleSignIn(callback);
+    const attempt = auth.loginWithGoogle();
+    await vi.waitFor(() => expect(api.googleSignIn).toHaveBeenCalledOnce());
+    auth.invalidate(); pending.next(response()); pending.complete();
+    expect((await attempt).ok).toBe(false);
+    expect(auth.isBuyerSignedIn()).toBe(false);
+    expect(callback).not.toHaveBeenCalled();
+    expect(api.logout).toHaveBeenCalledTimes(2);
+  });
+  it('handles Google cancellation, invalid token, origin denial, rate limiting, and network failure', async () => {
+    googleIdentity.signIn.mockRejectedValueOnce(new GoogleIdentityCancelledError());
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'cancelled' });
+
+    api.googleSignIn.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })));
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'credentials' });
+
+    api.googleChallenge.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'forbidden' });
+
+    api.googleChallenge.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 429 })));
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'rate-limit' });
+
+    api.googleChallenge.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await auth.loginWithGoogle()).toEqual({ ok: false, reason: 'unavailable' });
+    expect(api.googleChallenge).toHaveBeenCalledTimes(5);
   });
   it('orders a new login after an in-flight refresh and discards the old result', async () => {
     const subject = new Subject<LoginResponse>();
@@ -211,10 +286,18 @@ describe('real session core', () => {
     expect(await auth.loginDetailed('Buyer', input)).toEqual({ ok: false, reason: 'rate-limit' });
   });
 
+  it('clears the previous session before sending Buyer credentials', async () => {
+    const sequence: string[] = [];
+    api.logout.mockImplementation(() => { sequence.push('logout'); return of(undefined); });
+    api.login.mockImplementation(() => { sequence.push('login'); return of(response()); });
+    expect(await auth.loginDetailed('Buyer', { email: 'buyer@example.invalid', password: 'synthetic' })).toEqual({ ok: true });
+    expect(sequence).toEqual(['logout', 'login']);
+  });
+
   it('does not submit new credentials when previous-cookie cleanup fails', async () => {
     api.logout.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
     const result = await auth.loginDetailed('Buyer', { email: 'synthetic@example.invalid', password: 'synthetic' });
-    expect(result).toEqual({ ok: false, reason: 'unavailable' });
+    expect(result).toEqual({ ok: false, reason: 'session-uncertain' });
     expect(api.login).not.toHaveBeenCalled();
     expect(auth.isBuyerSignedIn()).toBe(false);
   });
@@ -229,6 +312,55 @@ describe('real session core', () => {
     expect(api.refresh).toHaveBeenCalledTimes(1);
     expect(anotherTab.session().status).toBe('invalidated');
   });
+
+  it('reconciles an uncertain refresh only after acquiring the shared lock and confirming logout', async () => {
+    const sequence: string[] = [];
+    api.refresh.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    expect(await auth.refresh()).toBe(false);
+    expect(localStorage.getItem(COOKIE_OPERATION_MARKER)).toBe('pending');
+    api.logout.mockImplementation(() => { sequence.push('logout'); return of(undefined); });
+    api.login.mockImplementation(() => { sequence.push('login'); return of(response()); });
+
+    expect(await auth.loginDetailed('Buyer', { email: 'buyer@example.invalid', password: 'synthetic' })).toEqual({ ok: true });
+    expect(sequence).toEqual(['logout', 'login']);
+    expect(localStorage.getItem(COOKIE_OPERATION_MARKER)).toBeNull();
+    expect(auth.isBuyerSignedIn()).toBe(true);
+  });
+
+  it('retains an unresolved marker and blocks login when recovery logout is not confirmed', async () => {
+    api.refresh.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    expect(await auth.refresh()).toBe(false);
+    api.logout.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+    const result = await auth.loginDetailed('Buyer', { email: 'buyer@example.invalid', password: 'synthetic' });
+    expect(result).toEqual({ ok: false, reason: 'session-uncertain' });
+    expect(api.login).not.toHaveBeenCalled();
+    expect(localStorage.getItem(COOKIE_OPERATION_MARKER)).toBe('pending');
+  });
+
+  it('waits for another tab to release the shared lock before reconciling a pending marker', async () => {
+    const originalLocks = navigator.locks;
+    let tail: Promise<unknown> = Promise.resolve();
+    let release!: () => void;
+    const active = new Promise<void>(resolve => { release = resolve; });
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (_name: string, _options: unknown, callback: () => unknown) => {
+      const next = tail.then(callback); tail = next.catch(() => undefined); return next;
+    } } });
+    try {
+      const anotherTabOperation = navigator.locks.request('bidlify-session-cookie-v1', { mode: 'exclusive' }, () => active);
+      await new Promise(resolve => setTimeout(resolve, 0));
+      localStorage.setItem(COOKIE_OPERATION_MARKER, 'pending');
+      const login = auth.loginDetailed('Buyer', { email: 'buyer@example.invalid', password: 'synthetic' });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(api.logout).not.toHaveBeenCalled();
+      expect(api.login).not.toHaveBeenCalled();
+      release();
+      await anotherTabOperation;
+      expect(await login).toEqual({ ok: true });
+      expect(api.logout).toHaveBeenCalledOnce();
+      expect(api.login).toHaveBeenCalledOnce();
+    } finally { release(); Object.defineProperty(navigator, 'locks', { configurable: true, value: originalLocks }); }
+  });
+
   it('retains the marker while a refresh is in flight and clears it after a definite result', async () => {
     const pending = new Subject<LoginResponse>(); api.refresh.mockReturnValue(pending);
     const flight = auth.refresh(); await Promise.resolve();

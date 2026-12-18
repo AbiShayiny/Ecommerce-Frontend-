@@ -1,37 +1,26 @@
 <div class="adm-page">
-  <div class="page-head">
-    <h1>Review &amp; Rating Moderation</h1>
-    <p>Moderate buyer reviews and preserve valid electronics feedback.</p>
-  </div>
-
+  <div class="page-head"><h1>Review &amp; Rating Moderation</h1><p>Moderate buyer reviews and preserve valid electronics feedback.</p></div>
   <div class="filters-bar card">
     <input type="search" placeholder="Search reviewer, product, or comment..." [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-      <option value="all">All Statuses</option>
-      <option value="Approved">Approved</option>
-      <option value="Hidden">Hidden</option>
-    </select>
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); load()">
+      <option value="all">All Statuses</option><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Hidden">Hidden</option><option value="Rejected">Rejected</option>
+    </select><button type="button" (click)="page.set(1); load()">Search</button>
   </div>
-
+  @if (loading()) { <p role="status">Loading reviews...</p> }
+  @else if (error()) { <p role="alert">{{ error() }} <button type="button" (click)="load()">Retry</button></p> }
+  @else if (!filteredReviews().length) { <p role="status">No reviews match the current filters.</p> }
   <div class="reviews-list">
     @for (rev of filteredReviews(); track rev.id) {
       <article class="review-card card">
-        <div class="rev-top">
-          <div>
-            <strong>{{ productName(rev.productId) }}</strong>
-            <span>By {{ rev.buyerName }} • {{ rev.createdAt }}</span>
-          </div>
-          <app-status-badge [status]="rev.status" />
-        </div>
+        <div class="rev-top"><div><strong>{{ rev.productName }}</strong><span>By {{ rev.reviewerDisplayName }} · {{ rev.createdAtUtc | date:'mediumDate' }}</span></div><app-status-badge [status]="statusName(rev.moderationStatus)" /></div>
         <app-rating-stars [rating]="rev.rating" />
-        <p>{{ rev.comment }}</p>
-        <div class="rev-actions">
-          <button type="button" class="link-btn" (click)="catalog.setReviewStatus(rev.id, 'Approved')">Approve</button>
-          <button type="button" class="link-btn" (click)="catalog.setReviewStatus(rev.id, 'Hidden')">Hide</button>
-          <button type="button" class="del-btn" (click)="catalog.removeReview(rev.id)">Remove</button>
-        </div>
+        @if (rev.comment) { <p>{{ rev.comment }}</p> }
+        @if (rev.moderationReason) { <p>Reason: {{ rev.moderationReason }}</p> }
+        <input type="text" maxlength="1000" placeholder="Optional moderation reason" [ngModel]="reason()" (ngModelChange)="reason.set($event)" />
+        <div class="rev-actions"><button type="button" class="link-btn" [disabled]="saving() === rev.id" (click)="moderate(rev, 'Approved')">Approve</button><button type="button" class="link-btn" [disabled]="saving() === rev.id" (click)="moderate(rev, 'Hidden')">Hide</button><button type="button" class="link-btn" [disabled]="saving() === rev.id" (click)="moderate(rev, 'Rejected')">Reject</button><button type="button" class="link-btn" (click)="showHistory(rev)">History</button></div>
+        @if (historyReviewId() === rev.id) { @if (history(); as events) { @if (!events.length) { <p>No moderation history.</p> } @else { <ul>@for (event of events; track event.id) { <li>{{ statusName(event.previousStatus) }} → {{ statusName(event.newStatus) }} · {{ event.createdAtUtc | date:'medium' }}@if (event.reason) { · {{ event.reason }} }</li> }</ul> } } @else { <p role="status">Loading moderation history...</p> } }
       </article>
     }
   </div>
+  @if (!loading() && totalPages() > 1) { <nav aria-label="Review pages"><button type="button" (click)="previousPage()" [disabled]="page() <= 1">Previous</button> Page {{ page() }} of {{ totalPages() }} <button type="button" (click)="nextPage()" [disabled]="page() >= totalPages()">Next</button></nav> }
 </div>
-

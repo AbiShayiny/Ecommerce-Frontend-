@@ -17,9 +17,9 @@ function setup(query: Record<string, string> | null, response: any = of(success)
   return { api, auth, c, fixture };
 }
 describe('password reset confirmation', () => {
-  it.each([[0, false], [7, false], [8, true], [15, true], [128, true], [129, false]])('handles a %i-character new password (accepted: %s)', (length, accepted) => {
+  it.each([[0, false], [14, false], [15, true], [16, true], [128, true], [129, false]])('handles a %i-character new password (accepted: %s)', (length, accepted) => {
     const { api, c, fixture } = setup({ email: 'synthetic@example.invalid', token: 'synthetic' });
-    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#new-password').minLength).toBe(8);
+    fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#new-password').minLength).toBe(15);
     const password = 'x'.repeat(length); c.newPassword = password; c.confirmPassword = password; c.submit();
     expect(api.confirmPasswordReset).toHaveBeenCalledTimes(accepted ? 1 : 0);
     if (accepted) expect(api.confirmPasswordReset.mock.calls[0][0]).toMatchObject({ newPassword: password, confirmPassword: password });

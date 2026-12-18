@@ -22,6 +22,7 @@ describe('navbar catalogue navigation', () => {
     await fixture.whenStable(); fixture.detectChanges();
     expect(router.url).toBe('/products');
     http.expectOne(urls.resolve('categories')).flush([]);
+    http.expectOne(urls.resolve('products/brands')).flush([]);
     const request = http.expectOne(req => req.url === urls.resolve('products'));
     expect(request.request.params.get('search')).toBe('camera');
     request.flush({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 }); fixture.detectChanges();

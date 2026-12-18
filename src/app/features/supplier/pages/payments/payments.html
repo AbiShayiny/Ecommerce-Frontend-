@@ -2,53 +2,76 @@
   <div class="page-head">
     <div>
       <h1>Payment &amp; Settlement</h1>
-      <p>Mock payment overview, platform commission (5%), and supplier settlement history.</p>
+      <p>Review payment records for your orders and confirm receipt when the order is eligible.</p>
     </div>
   </div>
 
   <div class="kpi-grid">
-    <div class="kpi-card card"><span>Gross Order Value</span><strong>LKR {{ grossEarnings() | number }}</strong></div>
-    <div class="kpi-card card"><span>Platform Commission (5%)</span><strong>LKR {{ totalCommission() | number }}</strong></div>
-    <div class="kpi-card card accent"><span>Net Supplier Earnings</span><strong>LKR {{ netEarnings() | number }}</strong></div>
+    <div class="kpi-card card"><span>Total Order Value</span><strong>LKR {{ totalOrderValue() | number:'1.2-2' }}</strong></div>
+    <div class="kpi-card card"><span>Awaiting Confirmation</span><strong>{{ awaitingConfirmation() }}</strong></div>
+    <div class="kpi-card card accent"><span>Confirmed Payments</span><strong>{{ confirmedPayments() }}</strong></div>
   </div>
 
-  <div class="table-card card">
-    <table>
-      <thead>
-        <tr>
-          <th>Order Ref</th>
-          <th>Payment Method</th>
-          <th>Reference</th>
-          <th>Gross (LKR)</th>
-          <th>Commission</th>
-          <th>Net Settlement</th>
-          <th>Payment Status</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (o of supplierOrders(); track o.id) {
-          <tr>
-            <td><strong>{{ o.orderNumber }}</strong></td>
-            <td>{{ o.paymentMethod }}</td>
-            <td>{{ o.paymentReference || '—' }}</td>
-            <td>{{ o.totalAmount | number }}</td>
-            <td>{{ o.totalAmount * commissionRate | number:'1.0-0' }}</td>
-            <td><strong>{{ o.totalAmount * (1 - commissionRate) | number:'1.0-0' }}</strong></td>
-            <td><app-status-badge [status]="o.paymentStatus" /></td>
-            <td>
-              @if (o.paymentStatus === 'Pending') {
-                <button type="button" class="verify-btn" (click)="verifyPayment(o.id)">
-                  Verify Payment
-                </button>
-              } @else {
-                <span class="done-text">Settled</span>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+  @if (loading()) { <p role="status">Loading payment records...</p> }
+  @if (message()) { <p role="status">{{ message() }}</p> }
+  @if (error()) { <p role="alert">{{ error() }} <button type="button" [disabled]="saving()" (click)="load()">Reload payment records</button></p> }
+
+  @if (page(); as result) {
+    @if (!result.items.length) { <p class="card empty-state">No payment records are available for your orders.</p> }
+    @else {
+      <div class="table-card card">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Payment Method</th>
+              <th>Amount Due</th>
+              <th>Payment Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of supplierOrders(); track o.orderId) {
+              <tr>
+                <td><strong>{{ o.orderId }}</strong></td>
+                <td>{{ paymentMethod(o.paymentMethod) }}</td>
+                <td>{{ o.currency }} {{ o.total | number:'1.2-2' }}</td>
+                <td>{{ paymentStatus(o.paymentStatus) }}</td>
+                <td>
+                  @if (canConfirm(o)) {
+                    <button type="button" class="verify-btn" [disabled]="saving() || mustReload()" (click)="prepare(o.orderId)">Confirm Payment</button>
+                  } @else if (isPaid(o.paymentStatus)) {
+                    <span class="done-text">Confirmed</span>
+                  } @else {
+                    <span class="done-text">Not eligible</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <p>{{ result.totalCount }} payment records</p>
+  }
+
+  @if (confirmation(); as order) {
+    <div class="confirmation card" role="dialog" aria-modal="true" aria-labelledby="payment-confirmation-title">
+      <h2 id="payment-confirmation-title">Confirm payment receipt?</h2>
+      <p>Confirm that you received {{ order.currency }} {{ order.total | number:'1.2-2' }} for order {{ order.orderId }}.</p>
+      <button type="button" [disabled]="saving()" (click)="confirm()">{{ saving() ? 'Confirming...' : 'Confirm payment' }}</button>
+      <button type="button" [disabled]="saving()" (click)="confirmation.set(null)">Cancel</button>
+    </div>
+  }
+
+  <section class="settlements-section">
+    <div class="section-head"><div><h2>Supplier Settlements</h2><p>COD settlements are created after payment confirmation. Commission is calculated by the platform.</p></div></div>
+    @if (settlementLoading()) { <p role="status">Loading settlement records...</p> }
+    @if (settlementError()) { <p role="alert">{{ settlementError() }} <button type="button" (click)="loadSettlements()">Retry settlements</button></p> }
+    @if (settlementPage(); as settlements) {
+      @if (!settlements.items.length) { <p class="card empty-state">No settlement records are available yet.</p> }
+      @else { <div class="table-card card"><table><thead><tr><th>Order ID</th><th>Order Amount</th><th>Commission (5%)</th><th>Net Amount</th><th>Status</th><th>Created</th></tr></thead><tbody>@for (settlement of settlements.items; track settlement.settlementId) { <tr><td><strong>{{ settlement.orderId }}</strong></td><td>{{ settlement.currency }} {{ settlement.orderAmount | number:'1.2-2' }}</td><td>{{ settlement.currency }} {{ settlement.commissionAmount | number:'1.2-2' }}</td><td>{{ settlement.currency }} {{ settlement.netAmount | number:'1.2-2' }}</td><td>{{ settlementStatus(settlement.settlementStatus) }}</td><td>{{ settlement.createdAtUtc | date:'mediumDate' }}</td></tr>}</tbody></table></div> }
+      <p>{{ settlements.totalCount }} settlement records</p>
+    }
+  </section>
 </div>
-

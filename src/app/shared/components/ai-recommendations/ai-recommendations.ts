@@ -3,12 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { AssistantApi, AssistantRecommendation } from '../../../core/api/assistant-api';
 import { ApiUrl } from '../../../core/api/api-url';
 import { AuthService } from '../../../core/services/auth.service';
-import { ProductCardComponent } from '../product-card/product-card';
+import { CardProduct, ProductCardComponent } from '../product-card/product-card';
+import { ProductQuickViewModalComponent } from '../product-quick-view-modal/product-quick-view-modal';
 
 @Component({
   selector: 'app-ai-recommendations',
   standalone: true,
-  imports: [FormsModule, ProductCardComponent],
+  imports: [FormsModule, ProductCardComponent, ProductQuickViewModalComponent],
   templateUrl: './ai-recommendations.html',
   styleUrl: './ai-recommendations.scss',
 })
@@ -17,6 +18,7 @@ export class AiRecommendationsComponent {
   private readonly api = inject(AssistantApi, { optional: true });
   private readonly urls = inject(ApiUrl, { optional: true });
   private readonly auth = inject(AuthService, { optional: true });
+  protected readonly quickViewProduct = signal<CardProduct | null>(null);
   protected readonly prompt = signal('Recommend in-stock electronics for me.');
   protected readonly status = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   protected readonly error = signal('');

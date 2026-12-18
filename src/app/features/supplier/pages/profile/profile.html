@@ -21,12 +21,31 @@
       @if (confirmProfile()) { <div role="group" aria-label="Confirm profile update"><p>Save these profile changes?</p><button type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="saving()" (click)="confirmProfile.set(false)">Cancel</button></div> }
     </form>
   }
+  <section class="profile-card card">
+    <h2>Collection information</h2>
+    <p>Provide the actual location where Buyers collect orders. These details are copied to each order when it is placed.</p>
+    @if (collectionLoading()) { <p role="status">Loading collection information...</p> }
+    @if (collectionError()) { <p role="alert">{{ collectionError() }} @if (!collectionUncertain()) { <button type="button" (click)="loadCollection()" [disabled]="collectionSaving()">Reload collection information</button> }</p> }
+    @if (!collectionLoading() && !collectionError() && canSaveCollection()) {
+      @if (collection(); as c) { <p>Current location: {{ c.collectionAddress }}, {{ c.collectionDistrict }}<br>{{ c.collectionInstructions || 'No additional instructions.' }}<br>Last confirmed {{ c.collectionDetailsAttestedAtUtc | date:'medium' }}</p> } @else { <p>No collection information has been saved yet.</p> }
+      <form (ngSubmit)="prepareCollection()">
+        <div class="grid-2">
+          <div class="form-field"><label for="collection-address">Collection address</label><input id="collection-address" name="collectionAddress" [(ngModel)]="collectionForm.collectionAddress" required maxlength="500"></div>
+          <div class="form-field"><label for="collection-district">Collection district</label><input id="collection-district" name="collectionDistrict" [(ngModel)]="collectionForm.collectionDistrict" required maxlength="100"></div>
+        </div>
+        <div class="form-field"><label for="collection-instructions">Collection instructions (optional)</label><textarea id="collection-instructions" name="collectionInstructions" [(ngModel)]="collectionForm.collectionInstructions" maxlength="1000"></textarea></div>
+        <label><input type="checkbox" name="confirmsActualCollectionLocation" [(ngModel)]="collectionForm.confirmsActualCollectionLocation"> I confirm these details describe the actual collection location.</label>
+        <button type="submit" class="btn-sup-primary" [disabled]="collectionSaving()">Review collection information</button>
+        @if (confirmCollection()) { <div role="group" aria-label="Confirm collection information update"><p>Save these collection details?</p><button type="button" [disabled]="collectionSaving()" (click)="saveCollection()">{{ collectionSaving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="collectionSaving()" (click)="confirmCollection.set(false)">Cancel</button></div> }
+      </form>
+    }
+  </section>
   <section class="profile-card card"><h2>Assigned categories</h2>
     @if (categoryLoading()) { <p role="status">Loading categories...</p> }
-    @if (categoryError()) { <p role="alert">{{ categoryError() }} <button type="button" (click)="loadCategories()" [disabled]="categorySaving()">Retry</button></p> }
+    @if (categoryError()) { <p role="alert">{{ categoryError() }} @if (!categoryUncertain()) { <button type="button" (click)="loadCategories()" [disabled]="categorySaving()">Retry</button> }</p> }
     @if (!categoryLoading() && !categoryError()) {
       @if (assigned().length) { <ul>@for (id of assigned(); track id) { <li>{{ categoryName(id) }}</li> }</ul> } @else { <p>No categories assigned.</p> }
-      <p>Select eligible active subcategories. The server verifies every assignment when you save.</p>
+      <p>Select eligible active categories. The server verifies every assignment when you save.</p>
       @for (category of eligible(); track category.id) { <label><input type="checkbox" [checked]="selection().includes(category.id)" (change)="toggle(category.id, $any($event.target).checked)" [disabled]="categorySaving()"> {{ category.name }}</label> }
       <p>Existing unavailable assignments are retained unless removed below.</p>
       @for (id of selection(); track id) { @if (!isEligible(id)) { <label><input type="checkbox" checked (change)="toggle(id, false)" [disabled]="categorySaving()"> {{ categoryName(id) }}</label> } }
@@ -34,12 +53,5 @@
       @if (confirmCategories()) { <div role="group" aria-label="Confirm category update"><p>Replace your assigned categories with the selected categories?</p><button type="button" [disabled]="categorySaving()" (click)="saveCategories()">{{ categorySaving() ? 'Saving...' : 'Confirm' }}</button> <button type="button" [disabled]="categorySaving()" (click)="confirmCategories.set(false)">Cancel</button></div> }
     }
   </section>
-  <section class="profile-card card"><h2>Collection information</h2><p>These details may be copied into an order when a Buyer is awarded. Updating them does not confirm that an order was collected.</p>
-    @if (!collection()) { <button type="button" (click)="loadCollection()" [disabled]="collectionLoading()">{{ collectionLoading() ? 'Loading...' : 'Load current collection information' }}</button> }
-    @if (collectionError()) { <p role="alert">{{ collectionError() }} <button type="button" (click)="loadCollection()" [disabled]="collectionLoading() || collectionSaving()">Reload current details</button></p> }
-    @if (collection(); as current) { <p>Last confirmed {{ current.collectionDetailsAttestedAtUtc | date:'medium' }}</p><form (ngSubmit)="prepareCollection()"><label for="collection-address">Collection address</label><textarea id="collection-address" name="collectionAddress" [(ngModel)]="collectionForm.collectionAddress" maxlength="500" required></textarea><label for="collection-district">District</label><input id="collection-district" name="collectionDistrict" [(ngModel)]="collectionForm.collectionDistrict" maxlength="100" required><label for="collection-instructions">Instructions (optional)</label><textarea id="collection-instructions" name="collectionInstructions" [(ngModel)]="collectionForm.collectionInstructions" maxlength="1000"></textarea><label><input type="checkbox" name="attest" [(ngModel)]="collectionAttestation"> I confirm these details describe the actual collection location.</label><button type="submit" [disabled]="!collectionAttestation || collectionSaving()">Review collection changes</button></form>
-      @if(collectionMessage()){<p role="status">{{collectionMessage()}}</p>}
-      @if(confirmCollection()){<div role="group" aria-label="Confirm collection information update"><p>Save the updated collection details?</p><button type="button" (click)="saveCollection()" [disabled]="collectionSaving()">{{collectionSaving()?'Saving...':'Confirm'}}</button><button type="button" (click)="confirmCollection.set(false)" [disabled]="collectionSaving()">Cancel</button></div>}
-    }
-  </section>
+
 </div>

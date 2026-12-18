@@ -42,7 +42,7 @@ export class SupplierRegisterComponent implements OnInit, OnDestroy {
           const byId = new Map(values.map(item => [item.id, item]));
           const eligible = values.filter(item => {
             const parent = item.parentId === null ? undefined : byId.get(item.parentId);
-            const root = parent?.parentId === null || parent?.parentId === undefined ? undefined : byId.get(parent.parentId);
+            const root = parent?.parentId == null ? parent : byId.get(parent.parentId);
             return item.isActive && parent?.isActive && root?.isActive && root.parentId === null && root.code === 'electronics';
           });
           this.categories.set(eligible); this.categoryStatus.set('ready');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_ROUTES } from './admin/admin.routes';
-import { AdminUnavailableComponent } from './admin/admin-unavailable';
+import { AdminReportsComponent } from './admin/pages/reports/reports';
+import { AdminReviewsComponent } from './admin/pages/reviews/reviews';
 import { SUPPLIER_ROUTES } from './supplier/supplier.routes';
 import { SupplierProductsComponent } from './supplier/pages/products/products';
 
@@ -11,10 +12,9 @@ describe('business route safety', () => {
       .toBe(SupplierProductsComponent);
   });
 
-  it('does not expose simulated reports or review moderation', () => {
+  it('routes reports and review moderation to backend-backed pages', () => {
     const children = ADMIN_ROUTES.find(route => route.children)?.children;
-    for (const path of ['reports', 'reviews']) {
-      expect(children?.find(route => route.path === path)?.component).toBe(AdminUnavailableComponent);
-    }
+    expect(children?.find(route => route.path === 'reports')?.component).toBe(AdminReportsComponent);
+    expect(children?.find(route => route.path === 'reviews')?.component).toBe(AdminReviewsComponent);
   });
 });

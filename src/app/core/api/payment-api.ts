@@ -6,4 +6,5 @@ export interface PaymentResponse { orderId:string; method:number|string; status:
 export class PaymentApi {
  private readonly http=inject(HttpClient); private readonly urls=inject(ApiUrl);
  submitReference(id:string,transactionReference:string){return this.http.put<PaymentResponse>(this.urls.resolve(`orders/${id}/payment/submission`),{transactionReference});}
+ confirm(id:string,fundsReceived:boolean,receivedAmount:number){return this.http.post<PaymentResponse>(this.urls.resolve(`supplier/orders/${id}/payment/confirm`),{fundsReceived,receivedAmount});}
 }

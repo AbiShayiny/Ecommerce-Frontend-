@@ -43,4 +43,15 @@ describe('ProductQuickViewModalComponent', () => {
     (fixture.nativeElement.querySelector('.qv-view-details-btn') as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(['/products', 42]);
   });
+
+  it('shows a fallback for a failed thumbnail without hiding other images', () => {
+    const fixture = TestBed.createComponent(ProductQuickViewModalComponent);
+    fixture.componentRef.setInput('product', summary); fixture.detectChanges();
+    http.expectOne(urls.resolve('products/42')).flush({ ...detail, images: [...detail.images, {id:9,imageUrl:null,displayOrder:1,isCoverImage:false}] });
+    fixture.detectChanges();
+    const thumbs = fixture.nativeElement.querySelectorAll('.qv-thumb-btn');
+    thumbs[0].querySelector('img').dispatchEvent(new Event('error')); fixture.detectChanges();
+    expect(thumbs[0].textContent).toContain('Image unavailable');
+    expect(thumbs[1].querySelector('img')).toBeTruthy();
+  });
 });

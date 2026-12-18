@@ -4,9 +4,11 @@
 
     <aside class="filters-panel card" [class.is-open]="mobileFiltersOpen()" aria-label="Product filters">
       <div class="filters-header"><h2>Filters</h2><button type="button" class="clear-link" (click)="clearFilters()">Clear All Filters</button></div>
+
       <details class="filter-group" open><summary>Electronics Category</summary><div class="filter-group-body"><label for="filter-category" class="sr-only">Category</label><select id="filter-category" [value]="category()" (change)="setCategory($any($event.target).value)"><option value="all">All Electronics</option>@for (item of categories(); track item.id) { <option [value]="item.code">{{ item.name }}</option> }</select>@if (categoryStatus() === 'loading') { <span class="field-hint" role="status">Loading categories...</span> } @if (categoryStatus() === 'error') { <span class="field-hint" role="alert">Categories are unavailable. <button type="button" (click)="loadCategories()">Retry</button></span> }</div></details>
       <details class="filter-group" open><summary>Price Range (LKR)</summary><div class="filter-group-body"><label for="filter-price" class="sr-only">Price Range</label><select id="filter-price" [ngModel]="selectedPriceRange()" (ngModelChange)="setPriceRange($event)"><option value="all">Any Price</option><option value="under-100k">Under LKR 100,000</option><option value="100k-300k">LKR 100,000 – 300,000</option><option value="above-300k">Above LKR 300,000</option></select><form class="filter-group custom-price-form" (ngSubmit)="applyPrice()"><label for="min-price">Custom minimum</label><input id="min-price" name="minPrice" inputmode="decimal" [(ngModel)]="minInput" placeholder="Any" /><label for="max-price">Custom maximum</label><input id="max-price" name="maxPrice" inputmode="decimal" [(ngModel)]="maxInput" placeholder="Any" /><button type="submit" class="btn btn-outline btn-sm">Apply custom range</button></form></div></details>
-      <details class="filter-group" open><summary>Brand &amp; rating</summary><div class="filter-group-body"><label for="filter-brand">Brand</label><input id="filter-brand" name="brand" maxlength="100" [ngModel]="brand()" (ngModelChange)="setBrand($event)" placeholder="Any brand" /><label for="filter-rating">Minimum review rating</label><select id="filter-rating" [ngModel]="minimumRating() ?? ''" (ngModelChange)="setMinimumRating($event)"><option value="">Any rating</option><option [value]="5">5 stars</option><option [value]="4">4 stars &amp; up</option><option [value]="3">3 stars &amp; up</option><option [value]="2">2 stars &amp; up</option><option [value]="1">1 star &amp; up</option></select><span class="field-hint">Filters use approved catalogue brand and public review data.</span></div></details>
+      <details class="filter-group" open><summary>Brand</summary><div class="filter-group-body"><label for="filter-brand">Brand</label><select id="filter-brand" name="brand" [ngModel]="brand()" (ngModelChange)="setBrand($event)"><option value="">Any brand</option>@for (item of brands(); track item) { <option [value]="item">{{ item }}</option> }</select>@if (brandStatus() === 'error') { <button type="button" (click)="retryBrands()">Retry brands</button> }</div></details>
+
     </aside>
 
     <div class="results-column">
@@ -19,9 +21,32 @@
       @else if (status() === 'error') { <p role="alert">{{ error() }} <button type="button" (click)="retry()">Retry</button></p> }
       @else if (status() === 'invalid') { <p role="alert">{{ error() }}</p> }
       @else if (result(); as data) {
-        @if (data.items.length) { <div class="product-grid product-grid--catalog">@for (product of data.items; track product.id) { <app-product-card [product]="product" [categoryName]="categoryName(product)" [quickViewMode]="true" (cardSelect)="openQuickView($event)" /> }</div> }
-        @else { <app-empty-state title="No products match these filters" description="Try adjusting your search keywords or clearing active filters." actionLabel="Clear All Filters" (actionClick)="clearFilters()" /> }
-        <nav class="pagination" aria-label="Product pages"><button type="button" (click)="previousPage()" [disabled]="page() <= 1">Previous</button><span>Page {{ data.page }} of {{ data.totalPages || 1 }}</span><button type="button" (click)="nextPage()" [disabled]="page() >= data.totalPages">Next</button></nav>
+
+        @if (data.items.length) {
+          <div class="product-grid product-grid--catalog">
+            @for (product of data.items; track product.id) {
+              <app-product-card
+                [product]="product"
+                [quickViewMode]="true"
+                (cardSelect)="openQuickView(product)"
+                (quickView)="openQuickView(product)"
+              />
+            }
+          </div>
+        } @else {
+          <app-empty-state
+            title="No products match these filters"
+            description="Try adjusting your search keywords or clearing active filters."
+            actionLabel="Clear All Filters"
+            (actionClick)="clearFilters()"
+          />
+        }
+        <nav class="pagination" aria-label="Product pages">
+          <button type="button" (click)="previousPage()" [disabled]="page() <= 1">Previous</button>
+          <span>Page {{ data.page }} of {{ data.totalPages || 1 }}</span>
+          <button type="button" (click)="nextPage()" [disabled]="page() >= data.totalPages">Next</button>
+        </nav>
+
       }
 
       <div class="ai-rec-wrapper"><app-ai-recommendations /></div>

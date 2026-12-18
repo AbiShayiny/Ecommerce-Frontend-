@@ -76,12 +76,12 @@
 
       <form class="login-form" (ngSubmit)="login()">
         <div class="form-field">
-          <label for="sup-email">Email or Phone Number *</label>
+          <label for="sup-email">Email Address *</label>
           <input
             id="sup-email"
-            type="text"
+            type="email"
             name="email"
-            placeholder="Email or Phone Number"
+            placeholder="Email Address"
             [ngModel]="email()"
             (ngModelChange)="email.set($event)"
             required

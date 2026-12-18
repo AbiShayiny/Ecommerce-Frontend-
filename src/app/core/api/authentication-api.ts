@@ -44,7 +44,8 @@ export class AuthenticationApi {
     return this.http.post<GoogleSignInResponse>(this.urls.resolve('auth/google/sign-in'), body, this.sessionOptions());
   }
   supplierLogin(request: LoginRequest) {
-    return this.http.post<LoginResponse>(this.urls.resolve('supplier/login'), request, this.sessionOptions());
+    const body: LoginRequest = { email: request.email.trim(), password: request.password };
+    return this.http.post<LoginResponse>(this.urls.resolve('supplier/login'), body, this.sessionOptions());
   }
   refresh() {
     return this.http.post<LoginResponse>(this.urls.resolve('auth/refresh'), null, this.sessionOptions());
@@ -63,9 +64,9 @@ export class AuthenticationApi {
   }
   requestPasswordReset(email: string) {
     const body: PasswordResetRequest = { email };
-    return this.http.post<PasswordResetResponse>(this.urls.resolve('auth/password-reset'), body, { context: this.anonymous() });
+    return this.http.post<PasswordResetResponse>(this.urls.resolve('auth/forgot-password'), body, { context: this.anonymous() });
   }
   confirmPasswordReset(request: PasswordResetConfirmation) {
-    return this.http.post<PasswordResetConfirmationResponse>(this.urls.resolve('auth/password-reset/confirm'), request, { context: this.anonymous() });
+    return this.http.post<PasswordResetConfirmationResponse>(this.urls.resolve('auth/reset-password'), request, { context: this.anonymous() });
   }
 }

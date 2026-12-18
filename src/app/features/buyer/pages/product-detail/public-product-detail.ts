@@ -24,7 +24,7 @@ type DetailState = { status: 'loading' | 'not-found' | 'error' } | { status: 'lo
           <div class="gallery-col">
             <div class="main-image">
               @if (selectedImage() !== null && !imageFailed()) {
-                <img [src]="imageUrl(item.id, selectedImage()!)" [alt]="item.name" (error)="imageFailed.set(true)" />
+                <img [src]="imageUrl(item, selectedImage()!)" [alt]="item.name" (error)="imageFailed.set(true)" />
               } @else { <p role="status">Product image unavailable.</p> }
             </div>
             @if (item.images.length > 1) { <div class="thumb-row" aria-label="Product images">
@@ -79,6 +79,11 @@ export class PublicProductDetailComponent {
     });
   }
   protected product(): PublicProductDetail | null { const state = this.state(); return state.status === 'loaded' ? state.product : null; }
-  protected imageUrl(productId: number, imageId: number): string { return this.api.imageUrl(productId, imageId); }
+  protected imageUrl(item: PublicProductDetail, imageId: number): string {
+    const image = item.images.find(candidate => candidate.id === imageId);
+    return image?.imageUrl
+      ? (this.api.resolveImageUrl ? this.api.resolveImageUrl(image.imageUrl) : this.api.imageUrl(item.id, imageId))
+      : this.api.imageUrl(item.id, imageId);
+  }
   protected selectImage(id: number): void { this.selectedImage.set(id); this.imageFailed.set(false); }
 }

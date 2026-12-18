@@ -16,7 +16,7 @@
       @if (listError()) { <p role="alert">{{ listError() }} <button type="button" (click)="load()">Retry</button></p> }
       @if (loaded() && !categories().length) { <p>No categories found.</p> }
       @if (categories().length) { <table><thead><tr><th>Category hierarchy</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        @for (row of rows(); track row.category.id) { <tr><td [style.padding-left.rem]="1 + row.depth"><strong>{{ row.category.name }}</strong><div class="sub">{{ row.category.code }}</div></td><td><app-status-badge [status]="row.category.isActive ? 'Active' : 'Inactive'" /></td><td><button class="link-btn" type="button" [disabled]="saving()" (click)="view(row.category.id)">View</button></td></tr> }
+        @for (row of rows(); track row.category.id) { <tr><td [style.padding-left.rem]="1 + row.depth"><strong>{{ row.category.name }}</strong><div class="sub">{{ row.category.code }}</div></td><td>@if (row.category.isActive) { <app-status-badge status="Active" /> } @else { <span class="inactive-badge">Inactive</span> }</td><td><button class="link-btn" type="button" [disabled]="saving()" (click)="view(row.category.id)">View</button></td></tr> }
       </tbody></table> }
     </div>
   </div>

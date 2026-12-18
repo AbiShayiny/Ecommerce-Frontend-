@@ -1,4 +1,4 @@
-import { HttpHeaders, provideHttpClient } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -45,6 +45,6 @@ describe('production payment gate',()=>{it('defaults to disabled without a test 
 it('connects an eligible order item to the Buyer review action',()=>{
  const {fixture,http,urls}=setup(OrderDetailComponent);
  http.expectOne(urls.resolve('orders/'+id)).flush({...detail,orderPaymentState:2,payment:{...detail.payment,status:3},fulfillmentProgress:'Collected',readyAtUtc:'2026-01-01T00:00:00Z',collectedAtUtc:'2026-01-02T00:00:00Z'});fixture.detectChanges();
- http.expectOne(urls.resolve('orders/'+id+'/pickup')).flush({orderId:id,payment:{},eligibility:{canArriveForPickup:false,canConfirmCollection:false,reasonCodes:[]}});fixture.detectChanges();http.expectOne(urls.resolve('orders/'+id+'/reviews/7')).flush(null,{status:404,statusText:'Not Found'});
- const panel=fixture.debugElement.query(By.css('app-buyer-review'));expect(panel).toBeTruthy();const c=panel.componentInstance as any;c.rating=5;c.comment='Order review';c.prepare('create');c.submit();const req=http.expectOne(urls.resolve('orders/'+id+'/review'));expect(req.request.body).toEqual({productId:7,rating:5,comment:'Order review'});req.flush({id:'42',rating:5,comment:'Order review',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous'},{headers:new HttpHeaders({ETag:'"review-639029376000000000"'})});fixture.detectChanges();expect(panel.nativeElement.textContent).toContain('Order review');http.verify();fixture.destroy();
+ http.expectOne(urls.resolve('orders/'+id+'/pickup')).flush({orderId:id,payment:{},eligibility:{canArriveForPickup:false,canConfirmCollection:false,reasonCodes:[]}});fixture.detectChanges();http.expectOne(r=>r.url===urls.resolve('reviews/mine')).flush({items:[],page:1,pageSize:100,totalCount:0,totalPages:0});
+ const panel=fixture.debugElement.query(By.css('app-buyer-review'));expect(panel).toBeTruthy();const c=panel.componentInstance as any;c.rating=5;c.comment='Order review';c.prepare('create');c.submit();const req=http.expectOne(urls.resolve('orders/'+id+'/review'));expect(req.request.body).toEqual({productId:7,rating:5,comment:'Order review'});req.flush({id:42,orderId:id,productId:7,rating:5,comment:'Order review',createdAtUtc:'2026-01-01T00:00:00Z',reviewerDisplayName:'Anonymous',etag:'"AAAAAAAAAAE="'});fixture.detectChanges();expect(panel.nativeElement.textContent).toContain('Order review');http.verify();fixture.destroy();
 });

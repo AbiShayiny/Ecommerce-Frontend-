@@ -19,6 +19,36 @@ function setup(reapply = false, categoryResponse = of(all)) {
   return { api, c, auth: TestBed.inject(AuthService), fixture };
 }
 describe('Supplier applications', () => {
+  it('captures typed password and confirmation and sends both unchanged', async () => {
+    const { api, c, fixture } = setup();
+    c.front = new File(['front'], 'front.jpg', { type: 'image/jpeg' });
+    c.back = new File(['back'], 'back.png', { type: 'image/png' });
+    fixture.detectChanges(); await fixture.whenStable();
+    const password = fixture.nativeElement.querySelector('[name="password"]') as HTMLInputElement;
+    const confirmation = fixture.nativeElement.querySelector('[name="confirmation"]') as HTMLInputElement;
+    password.value = 'Example123'; password.dispatchEvent(new Event('input'));
+    confirmation.value = 'Example123'; confirmation.dispatchEvent(new Event('input'));
+    expect(c.form.Password).toBe('Example123');
+    expect(c.form.ConfirmPassword).toBe('Example123');
+    c.submit();
+    const data = api.registerSupplier.mock.calls[0][0] as FormData;
+    expect(data.get('Password')).toBe('Example123');
+    expect(data.get('ConfirmPassword')).toBe('Example123');
+  });
+  it('shows active main categories and submits selected IDs without subcategories', () => {
+    const mains = Array.from({ length: 12 }, (_, index) => category(index + 2, 1, `main-${index}`));
+    const inactive = { ...category(20, 1, 'inactive'), isActive: false };
+    const otherRoot = category(21, null, 'other-root');
+    const outside = category(22, 21, 'outside');
+    const { api, c, fixture } = setup(false, of([category(1, null, 'electronics'), ...mains, inactive, otherRoot, outside]));
+    fixture.detectChanges();
+    expect(c.categories().map((item: { id: number }) => item.id)).toEqual(mains.map(item => item.id));
+    c.selected.set([2, 5, 13]);
+    c.front = new File(['front'], 'front.jpg', { type: 'image/jpeg' });
+    c.back = new File(['back'], 'back.png', { type: 'image/png' });
+    c.submit();
+    expect((api.registerSupplier.mock.calls[0][0] as FormData).getAll('CategoryIds')).toEqual(['2', '5', '13']);
+  });
   it.each([[0, false], [7, false], [8, true], [15, true], [128, true], [129, false]])('handles a %i-character new password (accepted: %s)', (length, accepted) => {
     const { api, c, fixture } = setup();
     c.front = new File(['front'], 'front.jpg', { type: 'image/jpeg' }); c.back = new File(['back'], 'back.png', { type: 'image/png' });

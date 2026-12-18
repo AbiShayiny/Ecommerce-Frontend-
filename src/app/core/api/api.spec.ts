@@ -2,7 +2,7 @@ import { provideHttpClient, withInterceptors, HttpClient, HttpErrorResponse, Htt
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ApiAccessToken, apiAuthInterceptor } from './api-auth.interceptor';
 import { ApiUrl } from './api-url';
 import { normalizeApiError } from './api-error';
@@ -80,6 +80,17 @@ describe('API foundation', () => {
     service.list().subscribe({ error: () => failed = true }); backend.expectOne(urls.resolve('categories')).flush({}, { status: 503, statusText: 'Unavailable' }); expect(failed).toBe(true);
     failed = false;
     service.list().subscribe({ error: () => failed = true }); backend.expectOne(urls.resolve('categories')).error(new ProgressEvent('error')); expect(failed).toBe(true);
+  });
+  it('loads public categories without refreshing an expired authenticated session', () => {
+    const auth = TestBed.inject(AuthService);
+    const refresh = vi.spyOn(auth, 'refresh');
+    vi.spyOn(auth, 'session').mockReturnValue({ status: 'authenticated', role: 'Buyer', userId: 'buyer', expiresAt: 1 });
+    TestBed.inject(ApiAccessToken).set('expired-token');
+    TestBed.inject(PublicCategoriesService).list().subscribe();
+    const request = backend.expectOne(urls.resolve('categories'));
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush([]);
+    expect(refresh).not.toHaveBeenCalled();
   });
   it('never retries failed mutations and clears the in-memory token', () => {
     const token = TestBed.inject(ApiAccessToken);
